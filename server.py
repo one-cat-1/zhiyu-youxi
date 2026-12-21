@@ -255,7 +255,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         if os.environ.get("COOP_QUIET") == "1":
             return
-        sys.stderr.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
+        ip = "?"
+        try: ip = self.client_address[0]
+        except Exception: pass
+        sys.stderr.write("[%s] [%s] %s\n" % (time.strftime("%H:%M:%S"), ip, fmt % args))
 
     def _send(self, code, body=b"", ctype="text/plain; charset=utf-8", extra=None):
         self.send_response(code)
@@ -275,6 +278,17 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(parsed.path)
         if path == "/api/health":
             self._send(200, json.dumps({"ok": True, "rooms": len(rooms), "time": int(time.time())}).encode("utf-8"), "application/json; charset=utf-8"); return
+        if path == "/api/whoami":
+            # 手机/局域网连接自检：手机浏览器打开 http://<电脑IP>:8787/api/whoami 能看到 JSON 就说明网络已通
+            self._send(200, json.dumps({"ok": True, "yourIp": self.client_address[0], "serverIp": self.connection.getsockname()[0], "ua": (self.headers.get("User-Agent") or "")[:160]}, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8"); return
+        if path == "/phone":
+            html = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<title>手机已连上电脑</title><style>body{background:#08111a;color:#e8efe9;font-family:sans-serif;padding:28px;line-height:1.8}'
+                    'a{display:inline-block;margin-top:18px;padding:14px 26px;background:#7fd0c0;color:#06201c;border-radius:8px;font-weight:700;text-decoration:none;font-size:20px}'
+                    'code{color:#ffd79a}</style></head><body><h1>✓ 手机已连上电脑</h1><p>你打开的是手机自检页，网络是通的。</p>'
+                    '<p>接下来点下面的按钮打开游戏（横屏、竖屏都可，建议横屏）。</p><a href="/">打开《完美人生：一号公寓》</a>'
+                    '<p style="margin-top:26px;color:#9fb3b8">如果不能打开游戏，请把这行字发回给电脑：<code>连上了自检页</code></p></body></html>')
+            self._send(200, html.encode("utf-8"), "text/html; charset=utf-8"); return
         if path == "/ws" or self.headers.get("Upgrade", "").lower() == "websocket":
             key = self.headers.get("Sec-WebSocket-Key")
             if not key:

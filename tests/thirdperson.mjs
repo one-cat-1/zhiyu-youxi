@@ -18,7 +18,7 @@ try {
   await ev('document.querySelector(\'[data-action="avatar-confirm"]\').click()'); await sleep(350);
   await ev('document.querySelector(\'[data-action="intro-enter"]\').click()'); await sleep(900);
   await wait('Game3D.info.frames > 10', 6000);
-  check(await ev('__WMRS__.state.avatar === "nv2" && __WMRS__.avatarModelReady("nv2")'), '本局形象为荷花少女（混元3D GLB 已就绪）');
+  check(await ev('__WMRS__.state.avatar === "nv2" && __WMRS__.avatarModelReady("nv2")'), '本局形象为荷花少女（你绑定骨骼动作的带动画 GLB 已就绪）');
   check(await ev('document.getElementById("viewState").textContent === "第一人称" && !document.getElementById("viewState").classList.contains("on")'), 'HUD 状态栏显示「第一人称」');
   await ev('(()=>{const s=__WMRS__.state; s.flashlight=true; s.battery=100;})()'); await sleep(350);
   check(await ev('__WMRS__.get3DInfo().three.thirdPerson === false && __WMRS__.runtime.cam3p === null'), '第一人称下没有第三人称相机数据');
@@ -31,7 +31,7 @@ try {
   const camT = infoT.three.cam3p || {};
   const camRel = await ev(`(()=>{const w=__WMRS__,s=w.state,p=s.player,feet=Game3D.worldPos(s.map,p.x,p.y,0),cam=Game3D.engine.camera.position; const bx=Math.sin(p.yaw),bz=Math.cos(p.yaw); const vx=cam.x-feet.x,vz=cam.z-feet.z; return {horiz:Math.hypot(vx,vz),dot:(vx*bx+vz*bz),feetY:feet.y,camY:cam.y,camX:cam.x,camZ:cam.z,fov:Game3D.engine.camera.fov,actualY:cam.y,dist:${JSON.stringify(camT.dist || 0)}};})()`);
   check(infoT.viewMode === 'third' && infoT.three.thirdPerson === true && !!(camT.x !== undefined), '按 V → 切换为第三人称（runtime.viewMode=third，Game3D.thirdPerson=true，存在 cam3p 位姿）', { viewMode: infoT.viewMode, third: infoT.three.thirdPerson });
-  check(selfT.vis && selfT.avatar === 'nv2' && selfT.status === 'ready' && selfT.mixerTime > 0.05 && selfT.actions.join(',') === 'Greet,Idle,PlayFlute,Run,Twirl,Walk' && selfT.clip === 'Idle' && selfT.children === 1 && selfT.tag === false, '第三人称显示自己的角色：荷花少女 GLB 深克隆 + AnimationMixer，6 个动作可用，默认 Idle，无队友名牌', selfT);
+  check(selfT.vis && selfT.avatar === 'nv2' && selfT.status === 'ready' && selfT.mixerTime > 0.05 && selfT.actions.join(',') === 'CrouchIdle,CrouchWalk,Idle,Jump,Run,Walk' && selfT.clip === 'Idle' && selfT.children === 1 && selfT.tag === false, '第三人称显示自己的角色：带骨骼动作的荷花少女 GLB 深克隆 + AnimationMixer，你的 6 个动作可用（Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk），默认 Idle，无队友名牌', selfT);
   check(camRel.horiz > 1.8 && camRel.horiz < 3.4 && camRel.dot > 0.9 * camRel.horiz && camRel.camY > camRel.feetY + 0.3, '相机位于角色后上方（后退方向约 '+camRel.horiz.toFixed(2)+'m、高于脚底 '+ (camRel.camY-camRel.feetY).toFixed(2) +'m），正对角色上身', camRel);
   check(camRel.fov === 62, '第三人称使用 62° 视野（第一人称 72°），画面更适合看全身角色', camRel.fov);
   check(await ev('document.getElementById("viewState").textContent === "第三人称" && document.getElementById("viewState").classList.contains("on")'), 'HUD 状态栏切换为「第三人称」');
@@ -52,15 +52,24 @@ try {
   await page.key('ShiftLeft', 'Shift', { up: true }); await page.key('KeyW', 'w', { up: true }); await sleep(450);
   const idleSt = await ev('Game3D.engine.selfLayer.children[0].userData.activeClip');
   check(idleSt === 'Idle', '松开按键停止移动：自动淡回 Idle 待机');
-  await page.press('KeyG', 'g'); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Greet"', 1500, 80);
-  const gT = await ev('({clip:Game3D.engine.selfLayer.children[0].userData.activeClip,emote:__WMRS__.runtime.myEmote&&__WMRS__.runtime.myEmote.name,seq:__WMRS__.runtime.myEmoteSeq})');
-  check(gT.clip === 'Greet' && gT.emote === 'Greet' && gT.seq >= 1, '按 G：第三人称下自己的荷花少女做 Greet 屈膝礼（单机也能直接看到动作）', gT);
-  await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Idle"', 3000, 100);
-  await page.press('KeyH', 'h'); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "PlayFlute"', 1500, 80); await sleep(450);
-  check((await ev('Game3D.engine.selfLayer.children[0].userData.activeClip')) === 'PlayFlute', '按 H：自己的模型切到 PlayFlute 吹笛动作');
-  await page.press('KeyZ', 'z'); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Twirl"', 1500, 80); await sleep(350);
-  check((await ev('Game3D.engine.selfLayer.children[0].userData.activeClip')) === 'Twirl', '按 Z：自己的模型切到 Twirl 转圈动作（即时打断吹笛）');
-  await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Idle"', 3200, 100);
+  // 空格：跳跃 Jump（你的 GLB 里烘焙了蓄力/腾空/落地）
+  await page.press('Space', ' '); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Jump"', 1500, 80);
+  const jT = await ev('({clip:Game3D.engine.selfLayer.children[0].userData.activeClip,emote:__WMRS__.runtime.myEmote&&__WMRS__.runtime.myEmote.name,seq:__WMRS__.runtime.myEmoteSeq})');
+  check(jT.clip === 'Jump' && jT.emote === 'Jump' && jT.seq >= 1, '按 空格：第三人称下自己的荷花少女播放你烘焙的 Jump 跳跃（单机也能直接看到动作）', jT);
+  await hideDust(); await sleep(160); await page.screenshot('tp-jump');
+  await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Idle"', 3300, 100);
+  // C：蹲下 CrouchIdle；蹲下移动 → CrouchWalk；再按 C 站起
+  await page.press('KeyC', 'c'); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "CrouchIdle"', 1500, 80); await sleep(250);
+  const crouchT = await ev('({clip:Game3D.engine.selfLayer.children[0].userData.activeClip,crouch:__WMRS__.state.crouch})');
+  check(crouchT.clip === 'CrouchIdle' && crouchT.crouch === true, '按 C 蹲下：自身模型切到你烘焙的 CrouchIdle 蹲姿', crouchT);
+  await hideDust(); await page.screenshot('tp-crouchidle');
+  await page.key('KeyW', 'w'); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "CrouchWalk"', 1800, 80); await sleep(320);
+  const crouchWalkT = await ev('({clip:Game3D.engine.selfLayer.children[0].userData.activeClip,crouch:__WMRS__.state.crouch,moving:__WMRS__.state.player.moving,running:__WMRS__.runtime.myRunning})');
+  check(crouchWalkT.clip === 'CrouchWalk' && crouchWalkT.crouch && crouchWalkT.moving && crouchWalkT.running === false, '蹲下时按住 W 前进：自身模型自动切换到 CrouchWalk 蹲行动画（不播 Run）', crouchWalkT);
+  await hideDust(); await page.screenshot('tp-crouchwalk');
+  await page.key('KeyW', 'w', { up: true }); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "CrouchIdle"', 1800, 80);
+  await page.press('KeyC', 'c'); await wait('Game3D.engine.selfLayer.children[0].userData.activeClip === "Idle"', 1800, 80);
+  check((await ev('({clip:Game3D.engine.selfLayer.children[0].userData.activeClip,crouch:__WMRS__.state.crouch})')).clip === 'Idle', '松开 W、再按 C 站起：回到 Idle 待机');
 
   log('\n=== 4. 公寓与街道：镜头跟随、墙体避障、楼板/天花板限制 ===');
   await ev('__WMRS__.teleport(300,3810,"apartment"); __WMRS__.state.flags.visited_apt=true; __WMRS__.runtime.invulnT=99999; __WMRS__.state.flashlight=true; __WMRS__.state.battery=100; __WMRS__.setLook(-0.5,0.05);'); await sleep(900);

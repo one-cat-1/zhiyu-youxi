@@ -23,7 +23,7 @@
 2. 推荐桌面版 **Microsoft Edge / Chrome**（需要 WebGL；近几年的显卡/浏览器均支持），横屏、佩戴耳机。已在无头 Edge 159（1440×900）完成自动化验收。若浏览器无法创建 WebGL 上下文，会给出控制台错误并自动回退到旧版 2D 俯视世界，剧情与存档不受影响。
 3. 进入游戏后 **点击 3D 画面锁定鼠标** 即可环视：移动鼠标转头，`W/S` 沿视线前进/后退，`A/D` 相对镜头左右横移。打开手记、背包、地图、对话、选择界面时鼠标自动释放；**关闭界面或结束对话后会自动重新请求并接回鼠标锁定**，连续对话只在最后一段结束后接回，不需要每段对话后都点一次画面。首次引导大卡片只在还没成功锁定过鼠标时出现，之后不会反复弹出；HUD 底栏始终保留“鼠标 第一人称环视 / 点击锁定”。若浏览器/内嵌环境拒绝指针锁定，点一下画面或**按住左键在 3D 画面上拖动也能环视**。
 4. 首次点击页面后才会启用 WebAudio 环境音；进度保存在浏览器 `localStorage`（新键 `wmrs_save_v2`，**旧版 v1 存档不兼容**，也不会误读旧档）。存档新增 `yaw / pitch` 镜头朝向；旧 v2 存档缺少这两个字段时会默认面向北。
-5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 银发白衣骑士），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入混元3D生成的 GLB 模型**（21,813 三角面、11 根骨骼、6 组骨骼动画：待机 / 行走 / 奔跑 / 屈膝礼 / 吹笛 / 转圈）；在形象选择里选中她并点「动作预览」可实时查看和切换动作，联机时队友在 3D 场景中看到的就是这个模型，并会随你的移动与动作实时播放对应动画。其余 3 套尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`），放入对应 GLB 并在清单登记后自动替换。模型与动作详见下文「玩家形象与混元3D」。
+5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 银发白衣骑士），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入你自己绑定骨骼与动作的模型**：8 根骨骼（Hips / Spine / 左右大腿·小腿·脚）与 6 组动作（待机 Idle / 行走 Walk / 奔跑 Run / 跳跃 Jump / 蹲下 CrouchIdle / 蹲行 CrouchWalk），由你提供的 `荷花少女已做骨骼和动作可复用.zip` 内 `huajian-girl.glb` 优化而来（约 2.18 万三角面、1.81MB）。在形象选择里选中她并点「动作预览」可实时查看、切换六组动作；游戏中按 `空格` 跳跃、`C` 蹲下（移动时自动蹲行）、`V` 切换第三人称可直接看到自己，联机时队友在 3D 场景中看到的就是这个模型并实时同步移动 / 跳跃 / 蹲下动作。其余 3 套尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`）。模型与动作详见下文「玩家形象与混元3D」。
 6. **双人联机**：双击 [开始联机.bat](开始联机.bat)（等价于 `python server.py --host 0.0.0.0 --port 8787`），浏览器自动打开 `http://127.0.0.1:8787/`。玩家 A：标题 →「联机模式 · 双人」→ 填昵称、选形象 →「创建双人房间」→ 把 4 位房间号和服务器地址告诉 B；玩家 B 用同一网址（局域网用服务器窗口打印的 `http://<主机IP>:8787/`）→ 同一面板输入房间号 →「加入房间」。两人到齐后房主点「开始双人探索」。**同一台电脑测试请用一个普通窗口 + 一个 InPrivate 窗口**（或两个不同浏览器），避免两号共用同一份本地存档。联机只转发消息、不落盘；断线后可继续单人当前进度。`file://` 直接打开的页面无法建立联机时，会回退尝试 `ws://127.0.0.1:8787/ws`，因此需要本机运行服务器。
 
 > 也可以在本目录执行 `python -m http.server 8080`，再打开 `http://127.0.0.1:8080/`。  
@@ -47,13 +47,13 @@
 | `T` | 打开 **444 号聊天室**（Lv.3 + 已结识黄赢 + 里世界时间 03:59–04:01；不在时段可在界面里选择等到 03:58） |
 | `1` / `2` / `3` | 快速使用红烛（烛光 +80，幸运有概率不消耗）/ 安神汤 / 徐琴的招牌菜（首次食用永久魅力 -1） |
 | `4` / `5` | 快速使用房东的戒指（灵视脉冲：读出最近鬼怪方位/距离/状态）/ 孟诗的护身符（回精神并获得一次减伤） |
-| `空格`（过场动画中） | 立即跳过当前剧情过场；不操作也会自动播完淡出 |
+| `空格` | 过场动画中：立即跳过当前剧情过场（不操作也会自动播完淡出）；正常探索中：触发一次 **Jump 跳跃** 动作（表演，不改变碰撞/位置） |
+| `C` | 切换潜行 / 蹲下（原潜行机制）：站立不动 → CrouchIdle 蹲姿；蹲下移动 → CrouchWalk 蹲行动画；第三人称/联机均实时同步 |
 | `Esc` | 暂停 / 关闭当前界面；结局界面不支持 Esc 误触关闭 |
 | `X` | 收起右侧停靠的选择面板或对话框（世界不暂停，仍可 `WASD` 移动；顶部出现「待处理事件」提示条，再按 X 或点提示条展开）；对话中也可点对话框的 × 收起 |
 | `U`（联机） | 打开 / 关闭队伍聊天面板；输入框聚焦时只打字，不会触发移动或交互；`Enter` 发送、`Esc` 关闭 |
 | `L`（联机） | 随时发布自己的当前位置（楼层/区域/坐标），双方联机面板与聊天里都会出现位置标记（45 秒有效） |
 | `V` | **切换视角：第一人称 ↔ 第三人称**（探索或对话中均可；也可在 `Esc` 暂停菜单点「切换视角」）。偏好保存在 `wmrs_view_mode_v1`；HUD 状态栏显示当前视角 |
-| `G` / `H` / `Z` | 表演动作：屈膝礼 / 吹笛 / 转圈（第三人称下直接看到自己的模型播放；联机时队友也实时可见；仅表演不影响玩法） |
 
 > **重要行为变化**：选择面板（右侧停靠）与对话打开时，**世界不再暂停**——WASD 可移动，电视仪式/躲藏倒计时按真实时间继续，追逐与鬼怪不会因为你在看文字就停下来。背包、手记、地图、暂停、商店仍是会暂停玩法的全屏面板。危险倒计时在暂停时仍按真实时间计算（不会因打开暂停而冰封）。
 
@@ -223,32 +223,39 @@
 - **面对面物品交换**：同一地图且双方距离 ≤130px（公寓约 3.3m）才能通过右侧「🎁 交换」或弹窗接受请求。交易状态机：发起方填写报价（`tradeRequest`，列出背包可交易物与数量）→ 对方小弹窗接受（`tradeAccept`）→ 双方各自在窗口中调整自己的报价（`tradeUpdate`）→ 各自点「确认交换」锁定（`tradeLock`）→ **双方都锁定后**，发起方校验并本地结算，再发 `tradeCommit {aOffer,bOffer}`，对方按提交结算；任一方校验失败则 `tradeCancel`。支持可叠加物（红烛/安神汤/招牌菜/人蛹按数量）与唯一物品（戒指/钥匙/护身符/工作证/教师证/合照/作业/鱼缸/剧本等按旗标迁移；护身符已碎或鱼缸已赠予则不可接收；拼图不可交易）。交换可能改变 `equipped`（卸下/自动佩戴）；全程每步 UI 与系统聊天记录可见。
 - **共同影响世界 / 双人看电视**：A 与 B 各自可自由探索、推进共享任务；最直接的双人玩法是 44 台：A 选完魏有福台词后，`GameMP.inviteTvRitual()` 向 B 发红色危险邀请弹窗（20 秒、必须各坐一侧沙发并面向电视）。B 接受 → `tvAccept` → A 发 `tvStart` → 两端 `startTvRitualLocal({mode:'coop', seat:0/1, duration:20000})` 同步开始；每一帧用 `runtime.myTvSeated` 上报自己是否坐好，`updateTvRitual` 的 `peerOk` 要求队友同图且 `coopPeer.tvSeated !== false`，任何一方没坐好都会暂停进度并显示“等待队友坐好”。任一方离座/扭头触发暴动 → `notifyTvViolation({reason,chain})`：`chain` 依据队友距离（离座者距队友 <140px，或暴动/阶段过程中 <135px，或队友未坐好）；被波及者收到后播放同样的 `tvRiot` 过场并计入死亡，未波及者则收到警告且 1.5 秒后因队友倒下而中止仪式。正常完成由先完成方发 `tvComplete`，另一方若仍在仪式中且未暴动则同步完成。双方各自进入第二阶段并各自领取奖励；连坐死亡则各自回 1044 旧床并可重新组织。另有 `notifyDeath` / `notifyChainDeath` 用于其他死亡（如躲藏开门）的通知与连坐。
 
-### 7. 玩家形象与混元3D（荷花少女 nv2 已接入真实模型与骨骼动作）
+### 7. 玩家形象与混元3D（荷花少女 nv2：已接入用户绑定骨骼动作的 GLB）
 
-- **数据**：`js/data.js` 的 `AVATARS` 4 条：`nv1 白裙小提琴手（女1）`、`nv2 荷花少女（女2，原名薄荷色长笛手）`、`nan1 紫衣长发客（男1）`、`nan2 银发白衣骑士（男2）`；每条含正面裁剪 `ref`、原始三视图 `source`、`views.front/side/back`、`model:'assets/models/players/<id>.glb'`、主题色、描述。裁剪图由 Pillow 从原图等比裁出（不是生成模型），尺寸 1024 高。
-- **接入状态**：`assets/models/players/nv2.glb`（1,784,452 字节，约 1.78MB）已生成并登记到 `manifest.json` 的 `models.nv2.ready=true`；形象卡显示「混元3D模型已接入」。其余 3 套（nv1 / nan1 / nan2）尚无 GLB，显示「当前：初始内置模型 · 混元3D可升级」，由 `render3d.js` 的 `makePerson('player_<id>')` 程序化低模代用；GLB 放入并登记后会自动替换（联机端 `getPeerTemplate()` 优先 GLB，加载中/失败才回退内置低模）。四套内置低模：`player_nv1`（白裙/蓝蝴蝶结/棕发双髻/简化小提琴）、`player_nv2`（薄荷裙/浅绿长发/长笛，仅在 GLB 不可用时作回退）、`player_nan1`（紫色长袍/束腰/长发）、`player_nan2`（白衣金肩/红围巾/灰发马尾）。
-- **模型来源与优化管线（`tools/build_hehua_avatar.py`，Blender 4.2.23 LTS 后台执行；原始 FBX 保持原样）**：
-  - 原始文件：`玩家形象参考/形象2 荷花少女/3d模型/q07J999S8mQsUTSyvV3JN.fbx`（75.08MB），来自腾讯混元3D高模生成：**638,913 顶点 / 997,420 三角面、单网格、单材质、4 张 2048 PNG（底色 / 法线 / 粗糙度 / 金属度），只有 1 个 Model、无任何骨骼/动画**。
-  - 归一化：统一缩放到 **1.58m** 身高、脚底落在 y=0、XZ 居中；保留约 2.2 万三角面的游戏低模。
-  - 减面：先按位置焊接 FBX 在 UV/法线缝拆开的重复顶点（约 63.9 万→49.7 万），再用 Decimate Collapse 比例 0.022 得到 **21,813 三角面 / 24,536 顶点**（合并后 10,769 顶点、主体为连通网格），并清掉减面后失效的自定义拆分法线。
-  - 重新 UV + 烘焙：删掉旧 UV 后用 Smart UV Project 展开（覆盖率约 26%），以原高模的底色贴图为 Emission 源、Blender Cycles Selected-to-Active 烘焙到低模新 UV；烘焙结果缩到 **1024 JPEG（约 324KB）**。原始法线/金属基本是常量、粗糙度均值约 0.71，因此最终材质只保留烘焙底色、常量粗糙度 0.82、金属度 0，不需要额外贴图或 glTF 扩展（构建中遇到并修复了两个坑：高模源对象也被选进低模 UV 解包导致 UV 缩小；烘焙/解包需要先焊接并清掉自定义法线、再刷新 Blender 求值缓存）。
-  - 骨架 `HehuaRig`：**11 根骨骼** `root / hips / spine / chest / head` + 左右 `thigh / shin / foot`。按坐标平滑蒙皮：裙摆 0.56m 以上跟随骨盆，腿按髋 0.46–0.56 / 膝 0.33–0.45 / 踝 0.035–0.105 平滑过渡，头颈 1.15–1.24 过渡，手臂、双手与长笛刚性跟随胸腔（避免长笛被拉弯）；`root` 负责整体起伏、旋转与位移。
-  - 导出：GLB 单文件 1.78MB，包含 1 套 skin、6 个动画片段（每个 33 个通道）与 1 张 JPEG；`extensionsUsed/Required` 均为空，r128 GLTFLoader 可直接加载。原始 4 张 2048 贴图与全部高模数据未放入游戏包。
-- **六组动作（30fps，手工关键帧；Blender 中逐帧渲染检查 + 游戏内 AnimationMixer 实测）**：
-  | 片段 | 时长 | 循环 | 表现与游戏中的触发 |
+- **数据**：`js/data.js` 的 `AVATARS` 4 条：`nv1 白裙小提琴手（女1）`、`nv2 荷花少女（女2）`、`nan1 紫衣长发客（男1）`、`nan2 银发白衣骑士（男2）`；每条含正面裁剪 `ref`、原始三视图 `source`、`views.front/side/back`、`model:'assets/models/players/<id>.glb'`、主题色、描述。`nv2` 的描述已更新为「8 根骨骼 / 6 组动作」。
+- **本版接入状态（替换上一版自建骨架）**：
+  - 用户提供的 `玩家形象参考/形象2 荷花少女/3d模型/荷花少女已做骨骼和动作可复用.zip`（49.0MB，保持原样）内含 `可复用模型/huajian-girl.glb`（46.8MB：640,092 顶点 / 997,420 三角面、8 根骨骼、6 段动画、1 张 2048×2048 底色 JPEG）。**该 zip 及其内容未被修改**。
+  - 游戏使用的 `assets/models/players/nv2.glb`（1,807,948 字节，约 1.73MB）是它经减面/重展 UV/烘焙/尺度归一后的版本：**24,941 顶点 / 21,821 三角面、8 根骨骼、6 段动画、1024 JPEG 底色**；`manifest.json` 的 `models.nv2` 记录 `ready:true / joints:8 / animations:[Idle,Walk,Run,Jump,CrouchIdle,CrouchWalk] / sourceZip`。上一版由我自建 11 骨骼与 Greet/PlayFlute/Twirl 的 GLB 已被本版替换（历史保留在 git 中）。
+  - 其余 3 套（nv1 / nan1 / nan2）尚无 GLB，显示「当前：初始内置模型 · 混元3D可升级」，由 `render3d.js` 的 `makePerson('player_<id>')` 程序化低模代用；放入并登记 GLB 后自动替换。四套内置低模：`player_nv1`、`player_nv2`（仅在 GLB 不可用时回退）、`player_nan1`、`player_nan2`。
+- **保留的骨架（来自用户 GLB，未重建、未改名）**：`HuajianGirl` → `Hips`（根）→ `Spine`；`Hips` → `UpperLeg.R` → `LowerLeg.R` → `Foot.R`；`Hips` → `UpperLeg.L` → `LowerLeg.L` → `Foot.L`。共 **8 根骨骼**（骨盆 + 躯干 + 双腿大腿/小腿/脚）。用户说明：上半身保持原模型握长笛的姿势，裙摆随骨盆/大腿运动；`Jump` 的垂直位移已烘焙在 `Hips.position.y` 上。
+- **保留的 6 组动作（原始片段 → 游戏内名称，时长基本一致）**：
+  | 游戏片段 | 原始时长 → 游戏时长 | 循环 | 游戏中的触发方式与表现 |
   | --- | --- | --- | --- |
-  | `Idle` 待机 | 2.03s | 循环 | 呼吸时胸腔轻微起伏、重心左右微移、头轻点与小幅侧倾；站立默认动作 |
-  | `Walk` 行走 | 0.97s | 循环 | 左右腿交替前后摆动、膝盖屈伸、骨盆与胸腔反向扭转、重心上下起伏；队友 `moving=true` 且未奔跑时自动播放 |
-  | `Run` 奔跑 | 0.63s | 循环 | 步幅更大、前倾明显、抬膝更高、上下颠簸更强；按住 Shift 奔跑时状态带 `running=true`，自动切换 |
-  | `Greet` 屈膝礼 | 1.37s | 单次 | 轻轻下蹲、上身前倾、低头并带一点侧头，两端回到站姿；按 `G` 或试衣镜按钮触发 |
-  | `PlayFlute` 吹笛 | 3.23s | 循环/到时结束 | 埋头、胸腔呼吸、身体随节拍左右摆动与重心移动，脚尖轻点；按 `H` 或试衣镜按钮触发，持续 3.2s |
-  | `Twirl` 转圈 | 1.37s | 单次 | 轻跳 + 完整 360° 原地旋转 + 落地回正、裙摆随身体转动；按 `Z` 或试衣镜按钮触发 |
-- **动作在游戏里怎么用**：
-  - **联机队友（`render3d.js` → `peerLayer`）**：GLB 就绪后使用 `THREE.SkeletonUtils.clone` 深克隆骨骼网格并重新绑定克隆骨骼（**必须**；普通 `clone(true)` 的 skeleton 仍指向原模板骨骼，会表现为模型不可见/错位，本轮已实测并修复），为每个队友创建 `AnimationMixer` 与 6 个 actions；`peer.moving` 自动 `Idle → Walk/Run`，停止回 `Idle`；`peer.emote/emoteSeq` 触发 `Greet/PlayFlute/Twirl`，`Greet/Twirl` 播完自动淡回 `Idle`，`PlayFlute` 到动作时长或移动/新动作时结束；不同动画用 0.14s 交叉淡入淡出。非 GLB 形象继续用内置初始低模 + 程序化行走起伏，不会串用 nv2 模型；名牌高度在 GLB 就绪时由 2.12m 下移到约 1.9m 适配 1.58m 身高。
-  - **单机 / 本地动作试衣镜**：第一人称看不到自己，所以「玩家形象设置 / 暂停 → 动作预览」打开 `GameAvatarPreview`（`js/avatar-preview.js`）：独立小型 Three.js 舞台 + 真实 WebGLRenderer + GLTFLoader/AnimationMixer，可在 待机 / 行走 / 奔跑 / 屈膝礼 / 吹笛 / 转圈 间切换并观察蒙皮；关闭模态框时停止 RAF、析构 mixer 与 renderer。这是单机下查看自己形象与动作的入口。
-  - **局内快捷键**：`G` 屈膝礼、`H` 吹笛、`Z` 转圈（探索或对话中可用，聊天输入框/全屏面板聚焦时不触发）。联机时动作通过 `state` 的 `emote/emoteSeq` 广播，队友端 3D 模型实时播放并在聊天里记录「你做出动作：…」；单机按这些键会弹出提示引导去试衣镜。动作纯表演，不影响位置、精神、追逐、任务或判定。
-- **依赖**：除 `GLTFLoader.js`（96,550 字节）外新增 `js/vendor/SkeletonUtils.js`（11,872 字节，Three r128 官方 examples/js，MIT），均本地加载、无外网请求。
-- **维护 / 重建**：`tools/build_hehua_avatar.py` 保留完整 Blender 后台管线，用法示例：`blender --background --factory-startup --python tools/build_hehua_avatar.py -- <fbx> assets/models/players/nv2.glb <basecolor.jpg> 0.022 <bake_2048.png> <optional.blend>`；它需要外部安装 Blender 4.2 LTS（本轮临时下载的便携版已清理，未塞进仓库）。中间 `.blend`、原始贴图拷贝与未采用的 normal/ORM 版本已清理。`tools/hunyuan3d_generate.py` 仍保留给以后通过 TokenHub API 生成其它 3 套形象（因当时无 Key 未实际执行）；用户随后自行在混元3D网页生成并提供了荷花少女 FBX，本条已不再需要 API Key。其余三套模型仍为初始内置低模；如需接入，按 nv2 同样方式处理后放入 `assets/models/players/<id>.glb` 并登记 manifest 即可。
+  | `Idle` | 4.189s → 4.167s | 循环 | 站立默认动作：呼吸待机 |
+  | `Walk` | 0.750s → 0.750s | 循环 | 移动且未奔跑：行走一步循环（左右各一步，用户烘焙地面速度约 1.089 m/s） |
+  | `Run` | 0.500s → 0.500s | 循环 | 移动 + 按住 Shift 奔跑（用户烘焙地面速度约 2.438 m/s） |
+  | `Jump` | 1.067s → 1.042s | 单次 | 探索中按 `空格`：蓄力 → 腾空（Hips 烘焙垂直位移最高约 0.66m，缩放后约 0.88m）→ 落地缓冲；播完自动淡回 Idle / 移动状态。**仅表演动作，不改变角色碰撞、相机或任务判定** |
+  | `CrouchIdle` | 2.094s → 2.083s | 循环 | 按 `C` 蹲下且不移动：蹲姿待机（复用游戏原有潜行/蹲下状态 `state.crouch`） |
+  | `CrouchWalk` | 0.900s → 0.875s | 循环 | 蹲下时移动：蹲行（优先于 Walk/Run；蹲下时按 Shift 不会切到 Run） |
+  - 时长差异来自用 24fps 逐帧采样导出时首尾帧取整（< 0.05s），动作曲线、关键姿势、骨骼通道全部来自用户文件；未自行重做动作。
+- **模型优化管线（`tools/build_hehua_glb.py`，Blender 4.2.23 LTS 后台）**：
+  1. 解压用户 zip，导入 `可复用模型/huajian-girl.glb`（Blender 中为骨架 `HuajianGirl` + 蒙皮网格 `GirlBody`，原始高 1.1907m，带 6 个 Action 与 NLA 轨道）；移除导入附带的 Icosphere 辅助物。
+  2. 尺度归一：对骨架对象等比缩放 1.327 倍到 **1.58m**（保留骨架节点缩放，`Hips` 位移与跳跃高度随父级一起等比放大）；原始骨架、顶点组、NLA Action 保留。
+  3. 备份一份高模（保留世界变换、移除骨架修改器）用于烘焙；低模移除骨架修改器但保留 8 个顶点组 → 焊接位置重复顶点（640,092→496,381 顶点）→ Decimate Collapse 比例 0.022 → **21,841 面（导出 21,821 三角面）/ 10,815 顶点**，权重由 Blender 自动插值保留（导出后 24,941 拖尾顶点）；各顶点组非零权重顶点数：Hips 3683 / Spine 7915 / UpperLeg.R 1741 / LowerLeg.R 195 / Foot.R 214 / UpperLeg.L 1700 / LowerLeg.L 190 / Foot.L 221。
+  4. 清除减面后失效的自定义拆分法线，删除旧 UV 后用 Smart UV Project 重新展开（首次投影覆盖率 0.259），以原 2048 底色 JPEG 作为 Emission 源、Cycles Selected-to-Active 烘焙到低模新 UV，保存 2048 后缩为 **1024 PNG → 导出内嵌 JPEG（326,857 字节）**。
+  5. 重嵌单材质 `HuohuaMat`（底色贴图 + roughness 0.85 / metallic 0 / 双面，与用户原始 GLB 的 PBR 参数一致）；重新挂回 Armature 修改器，恢复 POSE 与用户动作。
+  6. 导出仅含骨架 + 低模的 GLB：6 个 Action 各自作为独立动画（每次 8 根骨骼 × translation/rotation/scale 共 24 通道）；`extensionsUsed/Required` 均为空，Three r128 GLTFLoader 可直接加载。
+- **游戏内动作系统（统一适配，不再写死旧动作名）**：
+  - `render3d.js` 新增 `isOneShotClip(name)` 与 `pickPlayerClip(acts, {moving,running,crouch,emote,emoteActive})`：优先级 `一次性 emote（Jump）→ 蹲下移动 CrouchWalk → 奔跑 Run / 行走 Walk → 蹲下待机 CrouchIdle → Idle`；查不到的片段自动回退到可用片段。自己的第三人称模型（`updateSelfLayer`）和联机队友（`updatePeerLayer`）共用同一选择器。
+  - **联机同步**：`multiplayer.js` 的 `state` 负载新增 `crouch: !!s.crouch`，队友端 `runtime.peers[0].crouch` 实时更新；`running` 原本就有；`Jump` 通过 `emote:'Jump'` + `emoteSeq` 广播。队友端 GLB 用 `SkeletonUtils.clone` 深克隆后绑定 `AnimationMixer`（普通 clone 会导致骨骼引用错误，模型不可见），Jump 播完自动回到当前移动/蹲下/待机状态；不同动画 0.14s 交叉淡入淡出。未接入 GLB 的 nv1 等仍走内置初始低模 + 程序化步伐，不会串用 nv2。
+  - **第三人称自身**：按 `V` 后显示当前 `state.avatar` 的模型；`updateSelfLayer` 同样使用你的 8 骨骼 GLB 与 6 段动画；Jump 的升空来自 Hips 动画本身，角色根节点保持在原位置。
+  - **动作试衣镜**（`js/avatar-preview.js`）：按钮按 `manifest.models[id].animations` 动态生成，依次为 待机 / 行走 / 奔跑 / 跳跃 / 蹲下 / 蹲行；`Jump` 为单次并自动淡回 Idle，其余循环；内置初始低模回退时用程序化姿态示意同样的 6 个动作（含下蹲、蹲行、跳跃起伏）。关闭预览时停止 RAF 并释放 mixer / renderer。
+  - **快捷键变化**：上一版我自加的 `G 屈膝礼 / H 吹笛 / Z 转圈` 已随旧骨架一并移除；现在是 `空格` 跳跃、`C` 蹲下 / 蹲行、`V` 视角切换。`空格` 在对话/过场中仍按原逻辑推进对话或跳过过场，只有在正常探索时触发 Jump。动作纯表演，不影响位置、精神、追逐、任务或判定（`C` 的潜行减速/隐藏仍是原机制）。
+- **依赖**：`js/vendor/GLTFLoader.js`（96,550 字节）+ `js/vendor/SkeletonUtils.js`（11,872 字节），Three r128 官方 examples/js（MIT），本地加载、无外网请求。
+- **重建**：`tools/build_hehua_glb.py` 保留完整管线：先从 zip 解压出 `huajian-girl.glb`，再运行 `blender --background --factory-startup --python tools/build_hehua_glb.py -- <huajian-girl.glb> assets/models/players/nv2.glb <bake_2048.png> 0.022 <optional.blend>`（需要外部安装 Blender 4.2 LTS；本轮临时下载的便携版、中间 blend 与未采用贴图已清理，未塞进仓库）。旧的自建骨架脚本 `build_hehua_avatar.py` 已删除；`tools/hunyuan3d_generate.py` 仅保留给以后通过 API 生成其它形象。原始 FBX 与用户 zip 均保留作为素材。
 
 ### 8. 视角切换：第一人称 ↔ 第三人称（按 V）
 
@@ -259,10 +266,10 @@
   - **高度限制**：公寓相机高度被限制在脚底 +0.28m ~ +2.68m（`APT_WALL_H` 天花板以下），表世界限制在脚底以上并 ≤ +3.8m；猛看下方/上方都不会穿出屋顶或穿入楼板。
   - 第三人称 FOV 62°（第一人称 72°）；第三人称隐藏第一人称准星与画面右下的手臂/手电筒模型，手电聚光仍随相机照亮前方（公寓内 `F` 手电照常）。切回第一人称后恢复约 1.62m（公寓）/1.68m（表世界）眼高、准星、手臂与 FOV 72°。
   - 公寓每层只渲染当前层 ±1 依赖 `engine.currentFloor`，第三人称分支同样设置 `currentFloor / floorBase / baseEye`（漏设会让整栋楼被剔除成全黑，本轮已实测并修复）。
-- **第三人称显示自己的角色（`render3d.js` → `updateSelfLayer`）**：读取当前 `state.avatar`，复用 `getPeerTemplate`：`nv2 荷花少女` 用 `SkeletonUtils.clone` 深克隆混元 GLB + `AnimationMixer`，按自身状态实时播放 `Idle / Walk / Run / Greet / PlayFlute / Twirl`；其余三套未接入 GLB 的形象显示内置初始低模 + 轻量程序化步伐。自身模型无队友名牌，位置每帧跟随 `worldPos(state.map,p.x,p.y)`，朝向与镜头一致（背后视角）；相机被挤到 <0.6m 时自动隐藏。
-- **动作现在在单机也能直接看到**：第三人称下按 `G` 屈膝礼 / `H` 吹笛 / `Z` 转圈，自己的模型立即播放；第一人称按这些键会提示按 V 切第三人称或去「动作预览」。联机仍同时通过 `emote/emoteSeq` 广播给队友。
+- **第三人称显示自己的角色（`render3d.js` → `updateSelfLayer`）**：读取当前 `state.avatar`，复用 `getPeerTemplate`：`nv2 荷花少女` 用 `SkeletonUtils.clone` 深克隆用户骨骼动作版 GLB + `AnimationMixer`，按自身状态实时播放 `Idle / Walk / Run / Jump / CrouchIdle / CrouchWalk`；其余三套未接入 GLB 的形象显示内置初始低模 + 轻量程序化步伐。自身模型无队友名牌，位置每帧跟随 `worldPos(state.map,p.x,p.y)`，朝向与镜头一致（背后视角）；相机被挤到 <0.6m 时自动隐藏。
+- **动作现在在单机也能直接看到**：第三人称下按 `空格` 播放用户烘焙的 Jump 跳跃动画（通过 `emote/emoteSeq` 同步给联机队友，播完自动回到当前状态）；按 `C` 蹲下 / 蹲行，自己的模型实时显示 CrouchIdle / CrouchWalk，队友的蹲姿也通过 `crouch` 同步。第一人称下按 `空格` 同样会触发 Jump（队友可见）。
 - **兼容性**：原有第一人称输入、指针锁定/拖动环视、WASD 相对镜头移动、碰撞、追逐、躲藏、看电视仪式、不要回头、死亡回床、联机与存档逻辑均未改动；仅切换相机位姿、FOV、HUD 指示与自身模型可见性。2D 回退模式（WebGL 初始化失败）按 V 会提示无法切换。
-- **验收**：`tests/thirdperson.mjs` 32 通过 / 0 失败；截图 `tp-01-street-third.png`（北街待机）、`tp-02-walk.png`（行走）、`tp-03-apartment.png`（1044 公寓室内跟随）、`tp-04-realworld.png`（表世界回到第三人称）。
+- **验收**：`tests/thirdperson.mjs` 33 通过 / 0 失败；截图 `tp-01-street-third.png`（北街待机）、`tp-02-walk.png`（行走）、`tp-03-apartment.png`（1044 公寓室内跟随）、`tp-04-realworld.png`（表世界第三人称）、`tp-jump.png` / `tp-crouchidle.png` / `tp-crouchwalk.png`（用户 GLB 的跳跃/蹲下/蹲行动画）。
 
 ---
 
@@ -433,7 +440,7 @@
 ├─ 开始联机.bat                  启动 server.py（0.0.0.0:8787）并打开 http://127.0.0.1:8787/
 ├─ server.py                     零依赖 Python 3 标准库联机服务器：静态文件 + 原生 WebSocket + 双人房间转发 + /api/health
 ├─ assets/style.css              16:9 舞台、HUD、手记、地图、镜神/楼长界面 + 第一人称 + 成长/背包/聊天室/过场 + 危险面板/停靠面板/未完待续 + 玩家形象/联机大厅/聊天/求援/交易样式
-├─ assets/models/players/        混元3D 玩家模型接入目录：manifest.json（nv2=ready）+ nv2.glb（荷花少女，1.78MB，11 骨骼/6 动作）；nv1/nan1/nan2 仍待接入（先用初始内置低模）
+├─ assets/models/players/        玩家模型接入目录：manifest.json（nv2=ready）+ nv2.glb（荷花少女，用户骨骼动作版，1.81MB，8 骨骼/6 动作：Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk）；nv1/nan1/nan2 仍待接入（先用初始内置低模）
 ├─ 玩家形象参考/                 4 套原始三视图（女1/女2/男1/男2）+ 裁剪/（{id}_avatar.jpg 正面头像、{id}_front/side/back.jpg 三视图 1024 高）
 ├─ js/
 │  ├─ data.js                    楼层、碰撞、交互物、拼图、回响、文书、商店、结局数据 + ITEMS(20)/ATTRS(4)/SKILLS(8×3级)/LEVELS(7)/CHAT_444/AVATARS(4)
@@ -452,8 +459,8 @@
 │  ├─ render3d-apartment.js      里世界公寓 3D 生成器：十层楼板墙体门窗楼梯、逐层装修、NPC/鬼怪、动态眼睛/烛火/镜面/闸门 + 实时电视怨灵 tvGhostMesh/怒红光环、躲藏时真实站在门外的无面鬼
 │  └─ game.js                    状态/存档迁移、第一人称输入、双世界切换、任务场景、小游戏、对话与语音联动、过场触发、背包装备与道具效果、等级/属性/技能系统、444 聊天室、手记/商店/结局 + 停靠面板/实时危险事件/死亡回床/未完待续/玩家形象/联机对接
 ├─ tools/hunyuan3d_generate.py   混元3D（TokenHub Hy3D 3.6）提交/查询/下载 GLB 并写 manifest 的脚本；缺 Key 时只打印操作提示，不调用网络、不写入密钥
-├─ tools/build_hehua_avatar.py   「荷花少女」FBX → 带骨骼/6动作的游戏 GLB 的 Blender 4.2 后台构建脚本（焊接/减面/UV 重排/烘焙/骨架/动作/导出）
-├─ screenshots/                  53 张截图：01–20 为 BUILD 3.0 展示图；21–27 为成长觉醒版；s3-*.png 14 张为第三阶段新界面；hehua-*.png 8 张为荷花少女模型展示；tp-*.png 4 张为第三人称视角（北街待机/行走、1044 公寓、表世界）
+├─ tools/build_hehua_glb.py      「荷花少女」用户带动画 GLB → 游戏优化 GLB 的 Blender 4.2 后台脚本（保留 8 骨骼与 6 段用户动作、缩放 1.58m、减面、重展 UV、烘焙底色、重嵌材质、导出）
+├─ screenshots/                  展示截图：01–20 为 BUILD 3.0；21–27 为成长觉醒版；s3-*.png 14 张为第三阶段新界面；hehua-*.png 10 张为用户骨骼动作版荷花少女（试衣镜 idle/walk/run/jump/crouchidle/crouchwalk + 联机 idle/jump/crouchidle/crouchwalk）；tp-*.png 8 张为第三人称视角（含跳/蹲/蹲行）
 ├─ tests/
 │  ├─ validate-data.mjs          纯 Node 静态校验：数据/碰撞/可达性/闸门/落点 + 3D 资源与脚本顺序/哈希校验
 │  ├─ playthrough.mjs            真实键鼠全流程验收（173 项断言，含 3D 激活检查、开局选形象、回头看即死与重试）+ playthrough-last.log
@@ -462,8 +469,8 @@
 │  ├─ file-open.mjs              file:// 直接打开、本地存储与表/里两套 3D 场景加载验证
 │  ├─ systems.mjs                成长觉醒版专项验收（89 项：背包与 13 件道具效果 / 等级特权 / 属性加点 / 技能升级与释放 / 聊天室 / 过场 / 语音 / 存档迁移）+ systems-last.log
 │  ├─ danger-coop.mjs            第三阶段验收（61 项：形象选择与内置初始低模 / 停靠面板与 X 收起 / 实时看电视正常完成与暴动死亡 / 躲藏存活与开门即死 / 未完待续 / 联机大厅·状态·3D名牌与初始模型·聊天·位置·求援画面与建议·交易·共享进度·双人看电视邀请/完成/连坐）+ danger-coop-last.log
-│  ├─ thirdperson.mjs            第三人称视角验收（32 项：V 切换 / 自身 GLB 角色与动作 / 行走奔跑同步 / 公寓与表世界镜头跟随 / 墙体避障与高度限制 / 手臂·准星·FOV / 暂停菜单按钮 / 视角持久化）+ thirdperson-last.log（同时产出 tests/shots/tp-*.png）
-│  ├─ hehua-avatar.mjs           「荷花少女」模型接入验收（32 项：GLB 结构 / 减面与扩展 / 试衣镜 6 动作切换与释放 / 联机 SkeletonUtils+Mixer 实时播放 Greet·PlayFlute·Twirl·Walk·Run·Idle·停止）+ hehua-avatar-last.log（测试同时产出 tests/shots/hehua-*.png）
+│  ├─ thirdperson.mjs            第三人称视角验收（33 项：V 切换 / 自身用户版 GLB 角色与 6 动作 / 行走奔跑同步 / 空格跳跃与 C 蹲下·蹲行同步 / 公寓与表世界镜头跟随 / 墙体避障与高度限制 / 手臂·准星·FOV / 暂停菜单按钮 / 视角持久化）+ thirdperson-last.log（同时产出 tests/shots/tp-*.png）
+│  ├─ hehua-avatar.mjs           「荷花少女」用户骨骼动作版验收（37 项：GLB 结构/8 骨骼/6 动作/时长/尺度/烘焙贴图 / 试衣镜 Idle·Walk·Run·Jump（播完自动回 Idle）·CrouchIdle·CrouchWalk / 联机队友实时 Jump·CrouchIdle·CrouchWalk·Walk·Run·Idle 与自动回落）+ hehua-avatar-last.log（同时产出 tests/shots/hehua-*.png）
 │  ├─ capture-stage3.mjs         重新生成 screenshots/s3-*.png（14 张第三阶段展示图）
 │  ├─ capture-growth.mjs         重新生成 screenshots/21–27（背包 / 成长档案 / 技能树 / 444 聊天室 / 三段过场画面）
 │  ├─ capture.mjs                生成 screenshots/ 的 01–20 展示截图（标题与开场为 2D，其余为真实 3D 场景）
@@ -490,7 +497,7 @@ node tests/firstperson.mjs       # 第一人称 3D 专项（视角 / 移动 / �
 node tests/systems.mjs           # 成长系统专项：背包装备与道具 / 等级 / 属性 / 技能 / 聊天室 / 过场动画 / 语音 / 旧档迁移
 node tests/file-open.mjs         # file:// 直接打开（表世界 + 里世界 3D）
 node tests/danger-coop.mjs      # 第三阶段：实时危险事件 / 死亡演出 / 未完待续 / 玩家形象 / 双人联机全链路（会自行启动 python server.py 于 8795 端口）
-node tests/hehua-avatar.mjs     # 荷花少女：GLB 结构 / 动作试衣镜 / 联机队友实时骨骼动画与 G/H/Z 动作广播（自行启动 python server.py 于 8799 端口）
+node tests/hehua-avatar.mjs     # 荷花少女（用户骨骼动作版）：GLB 结构 / 试衣镜六动作 / 联机队友实时 Jump（空格）·CrouchIdle·CrouchWalk·Walk·Run（自行启动 python server.py 于 8799 端口）
 node tests/thirdperson.mjs       # 第三人称视角：V 切换 / 自己的角色与动作 / 镜头跟随与墙体·天花板避让 / 暂停菜单与偏好持久化
 node tests/capture.mjs           # 重新生成 20 张展示截图
 node tests/capture-stage3.mjs    # 重新生成 screenshots/s3-*.png 14 张第三阶段截图
@@ -505,8 +512,8 @@ node tests/capture-stage3.mjs    # 重新生成 screenshots/s3-*.png 14 张第�
 | `systems.mjs` | **89 通过 / 0 失败；运行时错误 0 条**：背包分类与使用、13 件道具的实际效果、Lv.1→7 升级发点、四维属性真实生效、8 个技能升级与 Q/R 释放、招魂成功/失败分支、午夜屠夫反震、444 聊天室、18 段过场、角色语音、存档保存/读取与旧版 v2 迁移 |
 | `danger-coop.mjs` | **61 通过 / 0 失败；两个客户端运行时错误各 0 条**：4 套形象参考图加载 + GLB 未接入时使用内置初始低模（形象卡状态文案、4 套 `player_*` 模型可生成、队友 3D 模型由 `holder` 内置低模显示）；停靠面板尺寸与不吞鼠标、收起/展开/对话自由移动；单人 44 台入座/进度/离座暴动/体型狂暴增长/tvRiot 过场/回床/真实计时正常完成；躲藏时 3D 无面鬼在门外、开门处死 doorDeath 回床、坚持 12 秒存活；结局 TBC 卡与继续探索；建房/加入、2 人状态与共享进度、3D 名牌与内置初始模型代用；U 聊天与打字不移动、L 位置共享；求援弹窗/接受/实时 JPEG 帧解码显示/建议高亮不代选/本人选择后自动结束；面对面距离门槛/双方报价/单方确认不结算/双方确认后原子互换/唯一物品迁移；双人 44 台邀请/各坐一席/双方 seated/进度推进/tvComplete 同步完成/离座暴动 chain 波及两人连坐死亡回床 |
 | `file-open.mjs` | **通过**：`file://` 直接加载，标题/开场/表世界 3D（calls>0）正常，`wmrs_save_v2` 可写入；切入里世界 3D 后 `map='apartment'`、Three.js `frames>0`、`error=null`，无页面错误 |
-| `thirdperson.mjs` | **32 通过 / 0 失败；运行时错误 0 条**：默认第一人称与 HUD 指示；真实按 V 切第三人称（自身荷花少女 GLB 深克隆+Mixer/6 动作/无队友名牌、镜头位于后上方约 3.12m、FOV 62°、隐藏准星与手臂）；按住 W / Shift+W 实时切换 Walk / Run、松开回 Idle；按 G/H/Z 分别播放 Greet/PlayFlute/Twirl 并回待机；公寓内第三人称跟随并正确渲染当前楼层（修掉整栋剔除黑屏）；俯仰极端值相机高度夹在脚底 +0.28~+2.68m 内；背靠墙体镜头臂立即缩短且落点不在碰撞体内；公寓内互切验证第一人称手臂/准星/眼高/自模型隐藏；表世界第三人称恢复；切回第一人称 FOV 72°/眼高约 1.68m；暂停菜单按钮切换并即时更新文案；`wmrs_view_mode_v1` 刷新后保持第三人称；`setViewMode` 静默切换；全程零运行时错误 |
-| `hehua-avatar.mjs` | **32 通过 / 0 失败；运行时错误 0 条**：GLB 结构（21,813 三角面、11 骨骼、6 动画各 33 通道、单张 324KB JPEG、无扩展）；试衣镜加载/切换 Idle·Walk·Greet（播完自动回 Idle）·PlayFlute·Twirl 与帧计数增长、关闭释放；联机 A=荷花少女/B=nv1：队友端 `SkeletonUtils` 克隆+Mixer 加载 6 动作、动画时钟推进、真实按键 G/H/Z 与 D / Shift+D 驱动对方看到 Greet/PlayFlute/Twirl/Walk/Run/Idle 并自动回待机；nv1 仍为内置初始低模、两端零运行时错误 |
+| `thirdperson.mjs` | **33 通过 / 0 失败；运行时错误 0 条**：默认第一人称与 HUD 指示；真实按 V 切第三人称（自身荷花少女（用户 8 骨骼版）GLB 深克隆+Mixer/6 动作/无队友名牌、镜头位于后上方约 3.12m、FOV 62°、隐藏准星与手臂）；按住 W / Shift+W 实时切换 Walk / Run、松开回 Idle；按 空格 播放 Jump 并回 Idle；按 C 蹲下切 CrouchIdle、蹲下按住 W 切 CrouchWalk、松开回 CrouchIdle、再按 C 回 Idle；公寓内第三人称跟随并正确渲染当前楼层（修掉整栋剔除黑屏）；俯仰极端值相机高度夹在脚底 +0.28~+2.68m 内；背靠墙体镜头臂立即缩短且落点不在碰撞体内；公寓内互切验证第一人称手臂/准星/眼高/自模型隐藏；表世界第三人称恢复；切回第一人称 FOV 72°/眼高约 1.68m；暂停菜单按钮切换并即时更新文案；`wmrs_view_mode_v1` 刷新后保持第三人称；`setViewMode` 静默切换；全程零运行时错误 |
+| `hehua-avatar.mjs` | **37 通过 / 0 失败；运行时错误 0 条**：GLB 结构（21,821 三角面、24,941 顶点、8 骨骼：Hips/Spine/UpperLeg·LowerLeg·Foot×左右、6 动画各 ≥24 通道、时长与原始一致、单张 326KB JPEG、无扩展、身高 1.58m 根缩放 1.327）；manifest 来源指向用户 zip 且字节数一致、原 zip 保留；试衣镜加载/切换 Idle·Walk·Run·Jump（播完自动回 Idle）·CrouchIdle·CrouchWalk、按钮只含新六段、帧计数增长、关闭释放；联机 A=荷花少女/B=nv1：队友端 `SkeletonUtils` 克隆+Mixer 加载 6 动作、动画时钟推进、真实按键 空格 → Jump 广播与自动回 Idle、C → CrouchIdle 且 crouch=true 广播、蹲下按 D → CrouchWalk（松开回 CrouchIdle）、再按 C 站起、D → Walk、Shift+D → Run、松开回 Idle；nv1 仍为内置初始低模、两端零运行时错误 |
 | `capture.mjs` / `capture-stage3.mjs` | 01–20 仍为上一轮生成的 BUILD 3.0 展示截图；21–27 由 `tests/capture-growth.mjs` 生成；s3-*.png 14 张由 `tests/capture-stage3.mjs` 重新生成（含修复后的完整实时画面与不遮挡的选择面板）。`capture.mjs` 已适配开局形象弹框（新增 `02-avatar-picker.png` 入口），本轮未重跑全量旧展示图 |
 
 `systems.mjs` 实际覆盖（89 项断言，`tests/systems-last.log`）：

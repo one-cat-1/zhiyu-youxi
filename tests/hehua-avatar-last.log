@@ -1,39 +1,44 @@
-=== 1. GLB 静态结构：混元高模 → 游戏优化模型 ===
+=== 1. GLB 静态结构：用户绑定骨骼动作的 GLB → 游戏优化模型 ===
   ✓ assets/models/players/nv2.glb 存在
-  ✓ manifest.json 登记 nv2=ready，指向 nv2.glb
+  ✓ manifest.json 登记 nv2=ready：指向游戏版 nv2.glb，来源为用户的「荷花少女已做骨骼和动作可复用.zip」
+  ✓ 用户提供的原始 zip 保留在工作区（未改动）
   ✓ 合法 glTF 2.0 二进制（JSON + BIN 两个块）
-  ✓ 减面到游戏级：约 2.2 万三角面，整包 < 3MB（原 FBX 75MB / 约 99.7 万面）
+  ✓ 减面到游戏级：约 2.18 万三角面，整包 < 3MB（用户原 GLB 46.8MB / 约 99.7 万面）
+  ✓ manifest.json 记录的字节数与实际 nv2.glb 一致
   ✓ 网格带骨骼索引/权重/UV/法线（可蒙皮、可贴图）
-  ✓ 1 套骨架、11 根骨骼（含左右腿三段与躯干/头/根）
-  ✓ 6 组骨骼动画齐全：Idle / Walk / Run / Greet / PlayFlute / Twirl，均有完整位移+旋转+缩放通道
+  ✓ 保留用户原始 8 骨骼骨架：Hips / Spine / UpperLeg.R·LowerLeg.R·Foot.R / UpperLeg.L·LowerLeg.L·Foot.L
+  ✓ 保留用户 6 组动作：Idle / Walk / Run / Jump / CrouchIdle / CrouchWalk，时长与原始一致（约 4.17 / 0.75 / 0.50 / 1.04 / 2.08 / 0.875 秒），位移+旋转完整通道
   ✓ 无任何 glTF 扩展依赖；单张 1024 烘焙底色 JPEG（<500KB），可直接被本地 Three r128 GLTFLoader 加载
-  ✓ 归一化身高约 1.58m、脚底在 y≈0，适配游戏角色尺度
+  ✓ 尺度归一为 1.58m（原模型 1.19m，骨架根节点统一缩放 1.327 倍，跳跃位移同步等比缩放），脚底 y≈0
 
 === 2. 动作试衣镜（单机也能看到真实模型和动作） ===
-  ✓ 页面经 http 启动后加载模型清单，nv2=ready
+  ✓ 页面经 http 启动后加载模型清单：nv2=ready，动作列表为新 6 组
   ✓ 形象选择：荷花少女卡片显示「混元3D模型已接入」，其余三套仍诚实标注初始内置低模
-  ✓ 女2 形象正式命名为「荷花少女」
-  ✓ 打开「动作预览」：GLTFLoader 在独立小舞台加载 nv2.glb，AnimationMixer 播放 Idle，6 个片段全部就绪
+  ✓ 荷花少女形象名称与描述更新为你的 8 骨骼 / 6 动作版本
+  ✓ 打开「动作预览」：GLTFLoader 加载游戏版 nv2.glb，AnimationMixer 播放 Idle，新的 6 个片段全部就绪
+  ✓ 试衣镜六个动作按钮对应新片段（待机/行走/奔跑/跳跃/蹲下/蹲行），不再出现旧的屈膝礼/吹笛/转圈
   ✓ 试衣镜渲染循环持续推进（真实 WebGL 帧计数增长）
-  ✓ 点「行走」→ 预览切换到 Walk 骨骼动画（迈步/重心起伏）
-  ✓ 点「屈膝礼」→ 预览播放 Greet 一次性动作（下蹲/前倾/低头）
-  ✓ 一次性动作 Greet 播完后自动淡回 Idle 待机
-  ✓ 点「吹笛」→ 预览播放 PlayFlute 循环动作（埋头/摇摆/胸腔呼吸）
-  ✓ 点「转圈」→ 预览播放 Twirl（起跳 + 360° 旋转 + 落地回正）
+  ✓ 点「行走」→ 预览切换到用户烘焙的 Walk 行走动画
+  ✓ 点「奔跑」→ 预览切换到用户烘焙的 Run 奔跑动画
+  ✓ 点「跳跃」→ 预览播放用户烘焙的 Jump 一次性动作（蓄力→腾空→落地）
+  ✓ 一次性动作 Jump 播完后自动淡回 Idle 待机
+  ✓ 点「蹲下」→ 预览播放用户烘焙的 CrouchIdle 蹲姿
+  ✓ 点「蹲行」→ 预览播放用户烘焙的 CrouchWalk 蹲行动画
   ✓ 关闭预览：独立 WebGL 渲染器与 AnimationMixer 停止并释放，无残留模态框
   ✓ 单机试衣镜全程无 JavaScript 运行时错误
 
-=== 3. 联机实装：队友看到的是带骨骼动画的荷花少女 GLB ===
-  ✓ 队友客户端为荷花少女创建 SkeletonUtils 深克隆 + AnimationMixer：modelStatus=ready，6 个动作已加载，默认播放 Idle
+=== 3. 联机实装：队友看到的是你绑定骨骼动作的荷花少女 GLB ===
+  ✓ 队友客户端为荷花少女创建 SkeletonUtils 深克隆 + AnimationMixer：modelStatus=ready，你的 6 个动作已加载，默认播放 Idle
   ✓ 队友端骨骼动画时钟持续推进（不是静态模型），名牌高度按 1.58m 身高下移到约 1.9m
-  ✓ 玩家 A 按 G → 动作状态经 WebSocket 广播（emote=Greet, seq+1）→ 队友 B 端模型切到 Greet 屈膝礼
-  ✓ Greet 一次性动作播完后，队友端自动回到 Idle
-  ✓ 玩家 A 按 H → 队友 B 端模型切到 PlayFlute 吹笛循环动作
-  ✓ 玩家 A 按 Z → 队友 B 端模型切到 Twirl 转圈动作（起跳 + 360° 旋转）
+  ✓ 玩家 A 按 空格 → 动作经 WebSocket 广播（emote=Jump, seq+1）→ 队友 B 端模型切到 Jump 跳跃
+  ✓ Jump 一次性动作播完后，队友端自动回到 Idle
+  ✓ 玩家 A 按 C 切换蹲下 → 状态广播 crouch=true → 队友 B 端模型切到 CrouchIdle 蹲姿
+  ✓ 玩家 A 蹲下时按住 D 移动 → 队友 B 端模型自动切换到 CrouchWalk 蹲行动画；松开后回到 CrouchIdle
+  ✓ 玩家 A 再按 C 站起 → 队友端同步 crouch=false 并回到 Idle
   ✓ 玩家 A 真实按住 D 移动（moving=true, running=false）→ 队友 B 端自动播放 Walk 行走动画
   ✓ 玩家 A 按住 Shift 奔跑 → 队友 B 端自动切到 Run 奔跑动画
   ✓ 玩家 A 停止移动 → 队友 B 端自动回到 Idle
   ✓ 队友 B 的 nv1（尚未接入 GLB）仍由内置初始低模显示，不受 nv2 影响
   ✓ 联机两端全程无 JavaScript 运行时错误
 
-荷花少女模型与动作验收：32 通过 / 0 失败
+荷花少女模型与动作验收：37 通过 / 0 失败

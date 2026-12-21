@@ -791,6 +791,23 @@
     if (!cache.initial) { try { cache.initial = makePerson('player_' + avatarId); } catch (e) { cache.initial = null; } }
     return cache.initial;
   }
+  // 玩家 GLB 动作选择器（适配不同动作集：新荷花少女 GLB 为 Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk）
+  function isOneShotClip(name) { return name === 'Jump' || name === 'Greet' || name === 'Twirl'; }
+  function pickPlayerClip(acts, o) {
+    if (!acts) return 'Idle';
+    const has = n => !!acts[n];
+    if (o.emote && o.emoteActive && has(o.emote)) return o.emote;
+    if (o.moving) {
+      if (o.crouch && has('CrouchWalk')) return 'CrouchWalk';
+      if (o.running && has('Run')) return 'Run';
+      if (has('Walk')) return 'Walk';
+    }
+    if (o.crouch) {
+      if (has('CrouchIdle')) return 'CrouchIdle';
+      if (has('Idle')) return 'Idle';
+    }
+    return has('Idle') ? 'Idle' : (Object.keys(acts)[0] || 'Idle');
+  }
   function updatePeerLayer(state, runtime, sec, dt) {
     if (!engine.peerLayer) return;
     const peers = (runtime && runtime.peers) || []; const seen = {};
@@ -818,7 +835,7 @@
             g.userData.holder.add(clone);
             const mixer = new THREE.AnimationMixer(clone); const actions = {};
             const clips = (peerModelCache[peer.avatar] && peerModelCache[peer.avatar].clips) || [];
-            clips.forEach(cl => { const act = mixer.clipAction(cl); const once = (cl.name === 'Greet' || cl.name === 'Twirl'); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
+            clips.forEach(cl => { const act = mixer.clipAction(cl); const once = isOneShotClip(cl.name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
             g.userData.mixer = mixer; g.userData.actions = actions;
           } catch (e) { g.userData.mixer = null; }
         } else if (tpl0) { try { g.userData.holder.add(tpl0.clone(true)); } catch (e) { /* ignore */ } }
@@ -842,10 +859,7 @@
               g.userData.emoteUntil = sec + dur;
             }
           }
-          let want = 'Idle';
-          if (peer.moving) want = peer.running ? 'Run' : 'Walk';
-          else if (sec < (g.userData.emoteUntil || 0) && acts[g.userData.emoteName]) want = g.userData.emoteName;
-          if (!acts[want]) want = 'Idle';
+          const want = pickPlayerClip(acts, { moving: !!peer.moving, running: !!peer.running, crouch: !!peer.crouch, emote: g.userData.emoteName, emoteActive: sec < (g.userData.emoteUntil || 0) });
           if (g.userData.activeClip !== want) {
             const prev = g.userData.activeClip && acts[g.userData.activeClip]; const next = acts[want];
             if (next) { if (prev && prev !== next) prev.fadeOut(0.14); next.reset(); next.setEffectiveWeight(1); next.fadeIn(0.14); next.play(); g.userData.activeClip = want; }
@@ -882,7 +896,7 @@
           selfGroup.add(clone);
           const mixer = new THREE.AnimationMixer(clone); const actions = {};
           const clips = (peerModelCache[avatarId] && peerModelCache[avatarId].clips) || [];
-          clips.forEach(cl => { const act = mixer.clipAction(cl); const once = (cl.name === 'Greet' || cl.name === 'Twirl'); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
+          clips.forEach(cl => { const act = mixer.clipAction(cl); const once = isOneShotClip(cl.name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
           selfGroup.userData.mixer = mixer; selfGroup.userData.actions = actions;
         } catch (e) { selfGroup.userData.mixer = null; }
       } else if (tpl) { try { selfGroup.add(tpl.clone(true)); } catch (e) { /* ignore */ } }
@@ -905,10 +919,7 @@
           selfGroup.userData.emoteUntil = sec + dur;
         }
       }
-      let want = 'Idle';
-      if (p.moving) want = running ? 'Run' : 'Walk';
-      else if (sec < (selfGroup.userData.emoteUntil || 0) && acts[selfGroup.userData.emoteName]) want = selfGroup.userData.emoteName;
-      if (!acts[want]) want = 'Idle';
+      const want = pickPlayerClip(acts, { moving: !!p.moving, running: running, crouch: !!state.crouch, emote: selfGroup.userData.emoteName, emoteActive: sec < (selfGroup.userData.emoteUntil || 0) });
       if (selfGroup.userData.activeClip !== want) {
         const prev = selfGroup.userData.activeClip && acts[selfGroup.userData.activeClip]; const next = acts[want];
         if (next) { if (prev && prev !== next) prev.fadeOut(0.14); next.reset(); next.setEffectiveWeight(1); next.fadeIn(0.14); next.play(); selfGroup.userData.activeClip = want; }

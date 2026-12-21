@@ -1,7 +1,7 @@
 /* ============================================================
    GameAvatarPreview · 玩家形象 3D 动作试衣镜
    在「玩家形象 → 动作预览」模态框中用独立的小型 Three.js 舞台展示所选形象：
-   - 混元3D GLB（manifest ready）→ GLTFLoader + AnimationMixer，可切换 Idle / Walk / Run / Greet / PlayFlute / Twirl
+   - 带动画 GLB（manifest ready）→ GLTFLoader + AnimationMixer，可切换 Idle / Walk / Run / Jump / CrouchIdle / CrouchWalk
    - 尚未接入 GLB 的形象 → 游戏内置初始人物低模（makePerson）+ 简单的程序化姿态
    ============================================================ */
 (function () {
@@ -9,7 +9,8 @@
   let renderer = null, scene = null, camera = null, canvasEl = null, clock = null;
   let mixer = null, clips = [], actions = {}, currentAction = null, activeName = '';
   let current = null, mode = 'none', avatarId = null, raf = 0, generation = 0, builtinT = 0, onResize = null;
-  const CLIP_LABELS = { Idle: '待机', Walk: '行走', Run: '奔跑', Greet: '屈膝礼', PlayFlute: '吹笛', Twirl: '转圈' };
+  const CLIP_LABELS = { Idle: '待机', Walk: '行走', Run: '奔跑', Jump: '跳跃', CrouchIdle: '蹲下', CrouchWalk: '蹲行' };
+  const isOneShot = name => name === 'Jump' || name === 'Greet' || name === 'Twirl';
 
   function publish(extra) {
     const base = { mode: mode, avatarId: avatarId, frames: (window.__AVATAR_PREVIEW__ && window.__AVATAR_PREVIEW__.frames) || 0, clips: clips.map(c => c.name), current: activeName, hasModel: !!current };
@@ -84,7 +85,7 @@
             scene.add(root); current = root; mode = 'glb'; clips = gltf.animations || [];
             mixer = new THREE.AnimationMixer(root); actions = {};
             clips.forEach(cl => { const a = mixer.clipAction(cl); actions[cl.name] = a; });
-            if (mixer && mixer.addEventListener) mixer.addEventListener('finished', ev => { if (activeName === 'Greet' || activeName === 'Twirl') { if (play('Idle')) highlight('Idle'); } });
+            if (mixer && mixer.addEventListener) mixer.addEventListener('finished', ev => { if (isOneShot(activeName)) { if (play('Idle')) highlight('Idle'); } });
             publish({ ready: true, animationNames: clips.map(c => c.name + ':' + c.duration.toFixed(2)) });
             if (!play('Idle')) { mode = 'builtin'; }
           } catch (e) { console.warn('动作预览加载模型失败', e); makeFallback(); }
@@ -99,7 +100,7 @@
       const next = actions[name]; if (!next) return false;
       if (currentAction && currentAction !== next) currentAction.fadeOut(0.16);
       next.reset(); next.enabled = true; next.setEffectiveTimeScale(1); next.setEffectiveWeight(1);
-      const once = (name === 'Greet' || name === 'Twirl');
+      const once = isOneShot(name);
       next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); next.clampWhenFinished = once;
       next.fadeIn(0.14).play(); currentAction = next; activeName = name; if (window.__AVATAR_PREVIEW__) window.__AVATAR_PREVIEW__.current = name;
       return true;
@@ -110,9 +111,13 @@
   function animateBuiltin(dt) {
     if (!current) return; builtinT += dt;
     current.rotation.set(0, 0, 0); current.position.set(0, 0, 0);
-    if (activeName === 'Greet') { current.rotation.x = Math.sin(Math.min(Math.PI, builtinT * 2.2)) * 0.18; current.position.y = -0.02 * Math.sin(Math.min(Math.PI, builtinT * 2.2)); }
-    else if (activeName === 'Twirl') { current.rotation.y = builtinT * 4.2; }
-    else if (activeName === 'PlayFlute') { current.rotation.z = Math.sin(builtinT * 2.4) * 0.045; current.rotation.x = 0.05 + Math.sin(builtinT * 4.8) * 0.03; current.rotation.y = Math.sin(builtinT * 1.2) * 0.22; }
+    current.scale.set(1, 1, 1);
+    if (activeName === 'Jump') {
+      if (builtinT > 1.07) { activeName = 'Idle'; builtinT = 0; if (window.__AVATAR_PREVIEW__) window.__AVATAR_PREVIEW__.current = 'Idle'; highlight('Idle'); }
+      else { const p = Math.min(1, builtinT / 1.07); const hop = Math.max(0, Math.sin(Math.PI * Math.min(1, p / 0.88))); current.position.y = hop * 0.34; current.rotation.x = -0.06 * (1 - hop); current.rotation.z = Math.sin(p * Math.PI * 2) * 0.04; current.scale.set(1 - 0.04 * (1 - hop), 1 + 0.02 * (1 - hop), 1 - 0.04 * (1 - hop)); return; }
+    }
+    if (activeName === 'CrouchIdle') { current.position.y = -0.20; current.rotation.x = 0.06; current.rotation.z = Math.sin(builtinT * 1.6) * 0.03; current.rotation.y = Math.sin(builtinT * 0.7) * 0.10; }
+    else if (activeName === 'CrouchWalk') { const sp = 6.2; current.position.y = -0.20 + Math.abs(Math.sin(builtinT * sp)) * 0.018; current.rotation.x = 0.06; current.rotation.z = Math.sin(builtinT * sp) * 0.05; current.rotation.y = Math.sin(builtinT * 0.8) * 0.22; }
     else if (activeName === 'Walk' || activeName === 'Run') { const sp = activeName === 'Run' ? 12 : 6.5; current.position.y = Math.abs(Math.sin(builtinT * sp)) * (activeName === 'Run' ? 0.04 : 0.025); current.rotation.z = Math.sin(builtinT * sp) * 0.05; current.rotation.y = Math.sin(builtinT * 0.8) * 0.22; }
     else { current.rotation.y = Math.sin(builtinT * 0.8) * 0.24; current.position.y = Math.sin(builtinT * 1.8) * 0.006; }
   }

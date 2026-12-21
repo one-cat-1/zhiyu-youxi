@@ -179,6 +179,7 @@
       const payload = {
         name: M.profile.name, avatar: M.profile.avatar, map: s.map, x: Math.round(s.player.x * 10) / 10, y: Math.round(s.player.y * 10) / 10, yaw: Math.round((s.player.yaw || 0) * 100) / 100, moving: !!s.player.moving,
         running: !!(s.player.moving && a.ui && a.ui.keys && (a.ui.keys.ShiftLeft || a.ui.keys.ShiftRight) && !s.crouch),
+        crouch: !!s.crouch,
         emote: (rt.myEmote && Date.now() < rt.myEmote.until) ? rt.myEmote.name : '', emoteSeq: rt.myEmoteSeq || 0,
         floor: s.map === 'apartment' ? GameData.floorAtY(s.player.y) : 0, sanity: Math.round(s.sanity), level: a.calcLevel(), flags: s.flags,
         tvSeated: !!rt.myTvSeated, ts: Date.now()
@@ -214,7 +215,7 @@
         break;
       case 'state': {
         const p = msg.payload || {}; M.peerState = p; if (p.name) M.peerProfile.name = p.name; if (p.avatar) M.peerProfile.avatar = p.avatar;
-        const a = api(); if (a) { try { a.runtime.coopPeer = { map: p.map, x: p.x, y: p.y, yaw: p.yaw, tvSeated: p.tvSeated !== false, name: p.name || M.peerProfile.name, avatar: p.avatar || M.peerProfile.avatar, emote: p.emote || '', emoteSeq: p.emoteSeq || 0 }; a.runtime.peers = [{ id: msg.from || 'peer', name: p.name || M.peerProfile.name || '队友', avatar: p.avatar || M.peerProfile.avatar || 'nv1', map: p.map, x: p.x, y: p.y, yaw: p.yaw || 0, moving: !!p.moving, running: !!p.running, emote: p.emote || '', emoteSeq: p.emoteSeq || 0 }]; } catch (e) { /* ignore */ } if (p.flags && a.mpMergePeerFlags) { try { a.mpMergePeerFlags(p.flags); } catch (e) { /* ignore */ } } }
+        const a = api(); if (a) { try { a.runtime.coopPeer = { map: p.map, x: p.x, y: p.y, yaw: p.yaw, tvSeated: p.tvSeated !== false, name: p.name || M.peerProfile.name, avatar: p.avatar || M.peerProfile.avatar, emote: p.emote || '', emoteSeq: p.emoteSeq || 0, crouch: !!p.crouch }; a.runtime.peers = [{ id: msg.from || 'peer', name: p.name || M.peerProfile.name || '队友', avatar: p.avatar || M.peerProfile.avatar || 'nv1', map: p.map, x: p.x, y: p.y, yaw: p.yaw || 0, moving: !!p.moving, running: !!p.running, crouch: !!p.crouch, emote: p.emote || '', emoteSeq: p.emoteSeq || 0 }]; } catch (e) { /* ignore */ } if (p.flags && a.mpMergePeerFlags) { try { a.mpMergePeerFlags(p.flags); } catch (e) { /* ignore */ } } }
         if (Date.now() - M.lastDockT > 260) renderDock();
         break;
       }
@@ -567,7 +568,7 @@
     if (online()) {
       sendStateTick();
       addChat({ sys: true, text: '🎭 你做出动作：' + (label || name) + '（队友可见）', t: Date.now() }); if (M.chatOpen) renderChat();
-      toast('动作：' + (label || name), 'teal', '队友会在 3D 场景里看到你的表演；按 G 屈膝礼 / H 吹笛 / Z 转圈。');
+      toast('动作：' + (label || name), 'teal', '队友会在 3D 场景里看到你的动作；按 空格 跳跃、C 蹲下 / 蹲行。');
     } else {
       const a = api();
       toast('动作：' + (label || name), 'teal', (a && a.runtime.viewMode === 'third') ? '第三人称下能从背后看到自己的动作；按 V 可切换视角。' : '按 V 切换到第三人称即可看到自己做出动作，或在「玩家形象设置 → 动作预览」里查看。');

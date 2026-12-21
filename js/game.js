@@ -1805,10 +1805,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜仍可按 <b>1/2/3</b> 快捷使用；<b>4</b> 释放戒指的「灵视脉冲」，<b>5</b> 握紧护身符。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
       <div class="help-block"><h4>等级与可分配属性点</h4><p>完成六个主线里程碑依次升到 <b>Lv.1–7</b>，每次升级立刻获得 <b>2 点可分配属性点 + 1 点技能点</b>。在 <b>Tab 手记 → 档案</b> 里加点：<b>体力</b>提高精神上限、移速与抗追逐；<b>脑力</b>延长镜神展示时间、省电、减少解谜失误；<b>魅力</b>降低灶台价格、提高餐食恢复；<b>幸运</b>提高额外香火、红烛不消耗与招魂成功率。等级还会真实解锁：Lv.2 装备栏与加点、Lv.3 444 聊天室与回响感知 +15%、Lv.4 第二技能槽与省电、Lv.5 精神上限 +10 与冷却 -10%、Lv.6 公寓缓慢回神与移速、Lv.7 全属性 +2。</p></div>
       <div class="help-block"><h4>四项主动 / 被动技能</h4><p>按 <b>Q</b> 释放技能槽一，达到 Lv.4 后按 <b>R</b> 释放技能槽二；可在档案的「技能」面板用技能点把演技、厨艺、捉迷藏、镜神的祝福、孩子王、招魂、触摸灵魂、午夜屠夫从 Lv.1 强化到 Lv.3，并把主动技能装进 Q/R 槽。演技=入戏降察觉；厨艺=耗 1 香火回精神；招魂=概率得香火、显形回响、震慑无面鬼；触摸灵魂=回精神并震慑；午夜屠夫=加速与被抓时反震。</p></div>
-      <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>标题界面「联机模式 · 双人」创建/加入 4 位房间号（先运行「开始联机.bat」）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入混元3D GLB</b>，在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/屈膝礼/吹笛/转圈 6 组骨骼动作；游戏内按 <b>G</b> 屈膝礼、<b>H</b> 吹笛、<b>Z</b> 转圈（联机时队友实时可见，仅表演）。</p></div>
+      <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>标题界面「联机模式 · 双人」创建/加入 4 位房间号（先运行「开始联机.bat」）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：优先调用浏览器内置中文语音合成，按角色切换声线；没有中文 TTS 时自动降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>G</kbd>屈膝礼</span><span><kbd>H</kbd>吹笛</span><span><kbd>Z</kbd>转圈</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
@@ -2991,13 +2991,17 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const cards = D.AVATARS.map(a => `<button class="avatar-card ${a.id === sel ? 'selected' : ''}" data-action="avatar-pick" data-avatar="${a.id}"><div class="avatar-portrait"><img src="${encodeURI(a.ref)}" alt="${esc(a.name)}" draggable="false"></div><strong>${esc(a.name)}</strong><small>${esc(a.gender)} · ${esc(a.desc)}</small><em class="avatar-model-tag ${avatarModelReady(a.id) ? 'ready' : ''}">${avatarModelReady(a.id) ? '混元3D模型已接入' : '当前：初始内置模型 · 混元3D可升级'}</em></button>`).join('');
     const isStart = m.mode === 'start';
     return modalHead('玩家形象 · 镜像', isStart ? '选择你的形象，开始今夜的调查' : '设置你的玩家形象', '形象会写进存档与联机档案；联机队友会在 3D 场景里看到你的形象名牌与模型。', true) +
-      `<div class="modal-body"><div class="avatar-grid">${cards}</div><div class="avatar-note">这 4 套形象来自工作台提供的三视图参考。<b>荷花少女（nv2）已接入混元3D GLB</b>：带 11 根骨骼与 6 组动作（待机/行走/奔跑/屈膝礼/吹笛/转圈），点「动作预览」可实时查看。其它形象暂用游戏内置初始人物低模代用，放入对应 GLB 并登记清单后自动替换。你之后仍可在标题界面「玩家形象设置」或暂停菜单里更换。</div><div class="foot-actions avatar-actions"><button class="ghost-btn" data-action="avatar-preview-open">动作预览</button><button class="ghost-btn" data-action="close-modal">取消</button><button class="solid-btn" data-action="avatar-confirm">${isStart ? '确认形象并开始' : '保存形象'}</button></div></div>`;
+      `<div class="modal-body"><div class="avatar-grid">${cards}</div><div class="avatar-note">这 4 套形象来自工作台提供的三视图参考。<b>荷花少女（nv2）已接入你制作的带动画 3D 模型</b>：自己绑定的 8 根骨骼与 6 组动作（待机 / 行走 / 奔跑 / 跳跃 / 蹲下 / 蹲行），点「动作预览」可实时查看。其它形象暂用游戏内置初始人物低模代用，放入对应 GLB 并登记清单后自动替换。你之后仍可在标题界面「玩家形象设置」或暂停菜单里更换。</div><div class="foot-actions avatar-actions"><button class="ghost-btn" data-action="avatar-preview-open">动作预览</button><button class="ghost-btn" data-action="close-modal">取消</button><button class="solid-btn" data-action="avatar-confirm">${isStart ? '确认形象并开始' : '保存形象'}</button></div></div>`;
   }
   function avatarPreviewHTML(m) {
     const a = avatarDef(m.avatar); const ready = avatarModelReady(m.avatar);
-    const actions = [['Idle', '待机'], ['Walk', '行走'], ['Run', '奔跑'], ['Greet', '屈膝礼'], ['PlayFlute', '吹笛'], ['Twirl', '转圈']];
-    return modalHead('玩家形象 · 动作试衣镜', a.name + ' · 3D 动作预览', ready ? '混元3D GLB 已接入 · 六组骨骼动画可切换' : '该形象暂用初始内置低模 · 混元3D待接入', true) +
-      `<div class="modal-body"><div class="avatar-preview-grid"><div class="avatar-preview-stage"><canvas id="avatarPreviewCanvas" width="420" height="520"></canvas></div><div class="avatar-preview-side"><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p><p class="avatar-preview-status ${ready ? 'ready' : ''}">${ready ? '模型来源：混元3D生成 FBX → 游戏优化 GLB（21,813 三角面 · 11 骨骼 · 6 组动作 · 1024 烘焙底色）' : '模型来源：游戏内置初始人物低模（等待混元3D GLB）'}</p><div class="avatar-preview-actions">${actions.map(([id, label]) => `<button class="ghost-btn small ${id === 'Idle' ? 'active' : ''}" data-action="avatar-preview-action" data-clip="${id}">${label}</button>`).join('')}</div><p class="avatar-note">${ready ? '动作：<b>待机 Idle</b>（呼吸/轻微摇摆）、<b>行走 Walk</b>（迈步/重心起伏）、<b>奔跑 Run</b>（前倾快跑）、<b>屈膝礼 Greet</b>、<b>吹笛 PlayFlute</b>、<b>转圈 Twirl</b>。联机中队友在 3D 场景里会实时看到你的动作；游戏内按 <b>G</b> / <b>H</b> / <b>Z</b> 触发后三组表演。动作只影响表演，不影响任务或判定。' : '该形象尚未接入混元3D GLB；这里显示游戏内置初始低模，按钮仅切换姿态示意。'}</p></div></div><div class="foot-actions"><button class="ghost-btn" data-action="avatar-preview-back">返回形象选择</button><button class="solid-btn" data-action="avatar-preview-use">使用此形象</button><button class="ghost-btn" data-action="close-modal">关闭</button></div></div>`;
+    const order = [['Idle', '待机'], ['Walk', '行走'], ['Run', '奔跑'], ['Jump', '跳跃'], ['CrouchIdle', '蹲下'], ['CrouchWalk', '蹲行']];
+    const meta = (window.AVATAR_MODELS && window.AVATAR_MODELS[m.avatar]) || null;
+    const allowed = ready && meta && Array.isArray(meta.animations) ? meta.animations : null;
+    const actions = (allowed ? order.filter(([id]) => allowed.includes(id)) : order);
+    const list = actions.length ? actions : order;
+    return modalHead('玩家形象 · 动作试衣镜', a.name + ' · 3D 动作预览', ready ? '带动画的 3D 模型已接入 · 六组骨骼动画可切换' : '该形象暂用初始内置低模 · 带动画模型待接入', true) +
+      `<div class="modal-body"><div class="avatar-preview-grid"><div class="avatar-preview-stage"><canvas id="avatarPreviewCanvas" width="420" height="520"></canvas></div><div class="avatar-preview-side"><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p><p class="avatar-preview-status ${ready ? 'ready' : ''}">${ready ? '模型来源：你提供并绑定骨骼动作的荷花少女 GLB → 游戏优化（约 2.18 万三角面 · 8 根骨骼 · 6 组动作 · 1024 烘焙底色）' : '模型来源：游戏内置初始人物低模（等待带动画 GLB）'}</p><div class="avatar-preview-actions">${list.map(([id, label]) => `<button class="ghost-btn small ${id === 'Idle' ? 'active' : ''}" data-action="avatar-preview-action" data-clip="${id}">${label}</button>`).join('')}</div><p class="avatar-note">${ready ? '动作来自你绑定的骨架（Hips / Spine / 左右大腿·小腿·脚，共 8 根骨骼）：<b>待机 Idle</b>（呼吸）、<b>行走 Walk</b>（左右迈步）、<b>奔跑 Run</b>、<b>跳跃 Jump</b>（蓄力→腾空→落地，单次）、<b>蹲下 CrouchIdle</b>、<b>蹲行 CrouchWalk</b>。游戏中：<b>空格</b> 触发跳跃、<b>C</b> 切换蹲下 / 蹲行（移动时自动播放），第三人称按 <b>V</b> 可直接看到自己；联机时队友实时可见。动作仅影响表演，不改变碰撞或判定。' : '该形象尚未接入带动画 GLB；这里显示游戏内置初始低模，按钮仅切换姿态示意（对应同样的 6 组动作）。'}</p></div></div><div class="foot-actions"><button class="ghost-btn" data-action="avatar-preview-back">返回形象选择</button><button class="solid-btn" data-action="avatar-preview-use">使用此形象</button><button class="ghost-btn" data-action="close-modal">关闭</button></div></div>`;
   }
   function chooseAvatar(id, mode) {
     if (!D.AVATARS.some(a => a.id === id)) return;
@@ -3009,13 +3013,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (mode === 'start') { beginNewGame(); return; }
     updateTitleMeta();
     if (ui.screen === 'playing') { saveGame(false); updateHUD(true); }
-    showToast('玩家形象已保存：' + a.name, 'gold', avatarModelReady(id) ? '混元3D模型已就绪（含 6 组动作），联机中将显示该模型；按 G/H/Z 可做动作。' : '当前使用游戏内置初始人物低模显示；混元3D GLB 就绪后会自动替换。');
+    showToast('玩家形象已保存：' + a.name, 'gold', avatarModelReady(id) ? '带动画的模型已就绪（8 骨骼 / 6 组动作）；空格跳跃、C 蹲下，联机中队友可见。' : '当前使用游戏内置初始人物低模显示；带动画 GLB 就绪后会自动替换。');
   }
   function refreshAvatarDom() {
     // 可选的界面徽标（标题/暂停），不存在则忽略
     const el = $('currentAvatarName'); if (el) { const a = getAvatar() ? avatarDef(getAvatar()) : null; el.textContent = a ? a.name : '未选择'; }
   }
-  const EMOTE_DEFS = { Greet: { label: '屈膝礼', dur: 1.4 }, PlayFlute: { label: '吹笛', dur: 3.2 }, Twirl: { label: '转圈', dur: 1.4 } };
+  const EMOTE_DEFS = { Jump: { label: '跳跃', dur: 1.07 } };
   function triggerPlayerEmote(name) {
     const info = EMOTE_DEFS[name]; if (!info) return;
     runtime.myEmote = { name: name, until: Date.now() + info.dur * 1000 };
@@ -3243,9 +3247,6 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (code === 'KeyE' || code === 'Enter' || code === 'Space') { if (!e.repeat) advanceDialog(); }
       else if (code === 'KeyX') { if (!e.repeat) dismissDialog(); }
       else if (code === 'KeyV') { if (!e.repeat) toggleViewMode(); }
-      else if (code === 'KeyG') { if (!e.repeat) triggerPlayerEmote('Greet'); }
-      else if (code === 'KeyH') { if (!e.repeat) triggerPlayerEmote('PlayFlute'); }
-      else if (code === 'KeyZ') { if (!e.repeat) triggerPlayerEmote('Twirl'); }
       else if (code === 'Escape') { if (!e.repeat) { const d = ui.dialog; if (d) { const l = lineOf(d); d.shown = l.t.length; renderDialogLine(); } } }
       return;
     }
@@ -3257,9 +3258,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (code === 'KeyE') interact();
     else if (code === 'KeyF') toggleFlashlight();
     else if (code === 'KeyC') toggleCrouch();
-    else if (code === 'KeyG') triggerPlayerEmote('Greet');
-    else if (code === 'KeyH') triggerPlayerEmote('PlayFlute');
-    else if (code === 'KeyZ') triggerPlayerEmote('Twirl');
+    else if (code === 'Space') triggerPlayerEmote('Jump');
     else if (code === 'KeyV') toggleViewMode();
     else if (code === 'KeyB' || code === 'KeyI') { e.preventDefault(); toggleBackpack(); }
     else if (code === 'KeyQ') useSkillSlot(0);
