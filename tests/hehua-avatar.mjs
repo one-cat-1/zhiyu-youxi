@@ -52,8 +52,9 @@ try {
   const btnInfo = await evA('Array.from(document.querySelectorAll(\'[data-action="avatar-preview-action"]\')).map(b=>b.dataset.clip)');
   check(btnInfo.join(',') === 'Idle,Walk,Run,Jump,CrouchIdle,CrouchWalk', '试衣镜六个动作按钮对应新片段（待机/行走/奔跑/跳跃/蹲下/蹲行），不再出现旧的屈膝礼/吹笛/转圈', btnInfo);
   await A.screenshot('hehua-preview-idle'); await sleep(200);
-  const f0 = await evA('__AVATAR_PREVIEW__.frames'); await sleep(450); const f1 = await evA('__AVATAR_PREVIEW__.frames');
-  check(f1 > f0 + 5, '试衣镜渲染循环持续推进（真实 WebGL 帧计数增长）', { f0, f1 });
+  // 软件 WebGL 在并行跑多个测试时帧率会波动：轮询等到帧数确实增长 5 帧以上，而不是固定 sleep 后硬比
+  const f0 = await evA('__AVATAR_PREVIEW__.frames'); const framesGrew = await wait(A, `__AVATAR_PREVIEW__.frames > ${f0} + 5`, 6000, 120); const f1 = await evA('__AVATAR_PREVIEW__.frames');
+  check(framesGrew && f1 > f0 + 5, '试衣镜渲染循环持续推进（真实 WebGL 帧计数增长）', { f0, f1 });
   await evA('document.querySelector(\'[data-action="avatar-preview-action"][data-clip="Walk"]\').click()'); await sleep(550);
   const pvWalk = await evA('__AVATAR_PREVIEW__.current'); await A.screenshot('hehua-preview-walk');
   check(pvWalk === 'Walk', '点「行走」→ 预览切换到用户烘焙的 Walk 行走动画', pvWalk);
