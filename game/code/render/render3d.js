@@ -750,7 +750,7 @@
     } else {
       x = rwX(p.x); z = rwZ(p.y); const bob = p.moving ? Math.sin(p.anim * 12) * .026 : Math.sin(time * 1.6) * .006; eye = (state.crouch ? 1.3 : RW_EYE) + bob;
     }
-    cam.position.set(x, eye, z);
+    cam.position.set(x, eye + jumpLift(runtime.myEmote) * 0.65, z);
     cam.rotation.y = p.yaw || 0; cam.rotation.x = p.pitch || 0; cam.rotation.z = 0;
     cam.updateMatrixWorld(true);
   }
@@ -792,6 +792,11 @@
     return cache.initial;
   }
   // 玩家 GLB 动作选择器（适配不同动作集：新荷花少女 GLB 为 Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk）
+  function jumpLift(emote) {
+    if (!emote || emote.name !== 'Jump') return 0;
+    const t = (Date.now() - emote.start) / (emote.until - emote.start);
+    return t > 0 && t < 1 ? 0.42 * Math.sin(Math.PI * t) ** 2 : 0;
+  }
   function isOneShotClip(name) { return name === 'Jump' || name === 'Greet' || name === 'Twirl'; }
   function pickPlayerClip(acts, o) {
     if (!acts) return 'Idle';
@@ -854,6 +859,7 @@
           if (peer.emote) {
             const seq = peer.emoteSeq || 0;
             if (seq !== g.userData.lastEmoteSeq) {
+              if (g.userData.activeClip === 'Jump') acts.Jump.reset().play();
               g.userData.lastEmoteSeq = seq; g.userData.emoteName = peer.emote;
               const dur = (acts[peer.emote] && acts[peer.emote].getClip().duration) || 1.5;
               g.userData.emoteUntil = sec + dur;
@@ -867,6 +873,12 @@
           g.userData.mixer.update(dt || 0.016);
           g.userData.holder.position.y = 0; g.userData.holder.rotation.z = 0;
         } else {
+          if (peer.emote === 'Jump' && peer.emoteSeq !== g.userData.lastEmoteSeq) {
+            g.userData.lastEmoteSeq = peer.emoteSeq;
+            const start = Date.now();
+            g.userData.jump = { name: 'Jump', start, until: start + 1070 };
+          }
+          g.position.y += jumpLift(g.userData.jump);
           const mv = !!peer.moving;
           g.userData.holder.position.y = mv ? Math.abs(Math.sin(sec * (peer.running ? 13 : 8))) * (peer.running ? 0.035 : 0.022) : 0;
           g.userData.holder.rotation.z = mv ? Math.sin(sec * (peer.running ? 13 : 8)) * 0.035 : 0;
@@ -911,9 +923,10 @@
     const running = !!runtime.myRunning;
     if (selfGroup.userData.mixer && selfGroup.userData.actions) {
       const acts = selfGroup.userData.actions;
-      if (runtime.myEmote && runtime.myEmote.name) {
+      if (runtime.myEmote && Date.now() < runtime.myEmote.until) {
         const seq = runtime.myEmoteSeq || 0;
         if (seq !== selfGroup.userData.lastEmoteSeq) {
+          if (selfGroup.userData.activeClip === 'Jump') acts.Jump.reset().play();
           selfGroup.userData.lastEmoteSeq = seq; selfGroup.userData.emoteName = runtime.myEmote.name;
           const dur = (acts[runtime.myEmote.name] && acts[runtime.myEmote.name].getClip().duration) || 1.5;
           selfGroup.userData.emoteUntil = sec + dur;
@@ -929,7 +942,7 @@
     } else {
       // 内置初始低模的轻量程序化步伐（无骨骼）
       const mv = !!p.moving; const sp = running ? 13 : 8;
-      selfGroup.position.y = pos.y + 0.015 + (mv ? Math.abs(Math.sin(sec * sp)) * (running ? 0.035 : 0.022) : 0);
+      selfGroup.position.y = pos.y + 0.015 + jumpLift(runtime.myEmote) + (mv ? Math.abs(Math.sin(sec * sp)) * (running ? 0.035 : 0.022) : 0);
       selfGroup.rotation.z = mv ? Math.sin(sec * sp) * 0.035 : 0;
     }
   }
