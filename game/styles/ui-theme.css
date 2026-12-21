@@ -291,3 +291,100 @@ body.mp-event-open .hud-right { opacity: 0; }
 #stage .modal-card::before { opacity:.4; }
 #stage .choice-btn { border-color:transparent; border-left:2px solid #916b49; background:linear-gradient(90deg,#352b24,transparent); font-family:var(--ink-type); }
 #stage .choice-btn:is(:hover,:focus-visible) { background:linear-gradient(90deg,#752821,transparent); color:#fff1d4; }
+
+/* 夜访：煤灰纸、朱砂拓印。笔触只遮罩底色，保留完整命中区。 */
+#stage {
+  --paper:#f5e5c8; --rust:#ac3827; --gold:#ebbc80; --ash:#c3b29e;
+  --ui-teal:#e8ba81; --ui-line-teal:#b5865557;
+  --smoke:linear-gradient(108deg,#30261f,#181616 48%,#100f10),url(soot.jpg);
+  --wash:linear-gradient(90deg,#aa3426,#7e201bd9 62%,#6919111a);
+  --cut:polygon(0 3%,2% 1%,29% 0,32% .6%,98% 0,100% 2%,99.6% 42%,100% 97%,97% 99%,62% 100%,60% 99.5%,1% 100%,.3% 96%);
+}
+#modalLayer:not(.docked),#stage .mp-overlay {
+  background:radial-gradient(ellipse at 60% 45%,#110e0d66,#070506ef);
+  backdrop-filter:blur(calc(3 * var(--u))) saturate(.45);
+}
+#stage :is(#modalCard,.mp-lobby-card,.mp-help-card,.mp-trade-card,.mp-chat,.mp-dock,.mp-pop,.dp-card,.toast) {
+  background:var(--smoke); background-blend-mode:multiply;
+  border:none; border-radius:0; color:var(--paper); box-shadow:0 20px 85px #000b;
+}
+#stage :is(#modalCard,.mp-lobby-card,.mp-help-card,.mp-trade-card,.mp-chat,.mp-dock,.dp-card,#dialogBox)::before,
+#stage :is(#modalCard,#dialogBox)::after {content:none}
+#stage :is(#modalCard,.mp-lobby-card,.mp-help-card,.mp-trade-card) {clip-path:var(--cut);font-family:var(--ink-type)}
+#stage :is(.modal-head,.mp-lobby-head,.modal-foot,.mp-lobby-actions,.mpc-head,.chat-topbar) {
+  background:linear-gradient(90deg,#09060666,transparent);border:0;
+}
+#stage :is(.modal-head,.mp-lobby-head) {border-image:linear-gradient(90deg,#b64029,#b4926444,transparent) 1;border-bottom-width:1px;border-bottom-style:solid;padding-left:calc(34 * var(--u))}
+#stage :is(.modal-head,.mp-lobby-head) h2 {font:600 calc(29 * var(--u))/1.18 var(--ink-type);letter-spacing:.13em;color:var(--paper);text-shadow:0 3px 6px black}
+#stage :is(.mh-kicker,.mp-kicker,.dp-kicker) {color:var(--gold);letter-spacing:.24em}
+#stage :is(.mh-kicker,.mp-kicker)::before {content:'◆';color:#ce4830;margin-right:.7em}
+#stage :is(.modal-head p,.foot-note,.setting-note,.mp-note,.avatar-note,.jc-sub) {color:var(--ash)}
+#stage :is(.modal-body,.modal-foot,.journal-content,.mp-lobby-body) {background-color:transparent}
+
+/* 文字指令、朱印确认、手写选项 */
+#stage :is(.solid-btn,.ghost-btn,.modal-x,.journal-tab,.bp-filter,.bp-action,.skill-slot-btn,.skill-up,.item-use,.attr-plus,.choice-btn,.mp-advice-btn,.dialog-next,.dialog-voice,.dialog-collapse,.event-chip,.mp-dock-btns button,.mpc-input button,.avatar-preview-actions button) {
+  position:relative;isolation:isolate;border:0;border-radius:0;box-shadow:none;background:none;
+  font-family:var(--ink-type);letter-spacing:.06em;color:var(--paper);text-shadow:0 1px 3px #070402;
+  transition:color .18s,translate .18s;
+}
+#stage :is(.solid-btn,.ghost-btn,.journal-tab,.bp-filter,.choice-btn,.bp-action,.skill-slot-btn,.skill-up,.item-use,.mp-advice-btn,.event-chip,.mp-dock-btns button,.mpc-input button)::before {
+  display:block;content:'';position:absolute;inset:-3% -2%;z-index:-1;pointer-events:none;
+  mask:url(stroke.png) center/100% 100% no-repeat;background:#d8ac731a;opacity:1;transform:none;transition:background .2s;
+}
+#stage :is(.solid-btn,.ghost-btn,.choice-btn)::after {content:none}
+#stage :is(.solid-btn,.ghost-btn) {font-size:calc(16 * var(--u));font-weight:600;padding-inline:1.35em}
+#stage .ghost-btn.small {font-size:calc(13 * var(--u))}
+#stage :is(.solid-btn,.event-chip,.journal-tab.active,.bp-filter.active,.skill-slot-btn.active,.bp-action,.choice-btn.mp-advised)::before {background:var(--wash)}
+#stage :is(.modal-x,.dialog-collapse,.attr-plus) {color:#fbdab1;background:#74271f;clip-path:var(--cut);transform:rotate(4deg)}
+#stage :is(.ghost-btn,.solid-btn,.journal-tab,.bp-filter,.choice-btn,.bp-action,.skill-slot-btn,.skill-up,.item-use,.mp-advice-btn,.mp-dock-btns button):enabled:is(:hover,:focus-visible)::before {background:linear-gradient(90deg,#c44a32,#87231d99)}
+#stage button:enabled:focus-visible {outline:2px solid #ffcf88;outline-offset:-2px}
+#stage :is(.dialog-voice,.dialog-next,.modal-x,.dialog-collapse,.attr-plus):hover {color:white;filter:brightness(1.55)}
+#stage .choice-btn {padding-left:1.2em;text-align:left}
+#stage .choice-btn::before {background:linear-gradient(90deg,#a17a4844,transparent)}
+#stage :is(.choice-btn,.pause-menu button,.journal-tab):enabled:is(:hover,:focus-visible) {translate:4px 0}
+#stage :is(.choice-num,.echo-num,.gallery-no) {background:#792820;color:#ffd9a1;border:none;border-radius:0;clip-path:var(--cut);font-family:var(--ink-type)}
+#stage :is(.choice-body,.choice-body strong,.choice-text) {font-family:var(--ink-type);color:var(--paper)}
+
+/* 暂停时保留右侧世界，选择项沿左侧下落 */
+#stage #modalLayer:has(.pause-grid) {justify-content:flex-start;background:linear-gradient(90deg,#090706 2%,#100c0bfa 50%,transparent 94%);backdrop-filter:none}
+#stage #modalCard:has(.pause-grid) {margin-left:5%;background:none;clip-path:none;box-shadow:none}
+#stage .pause-grid {grid-template-columns:1fr 1fr;align-items:center}
+#stage .pause-menu button {font-size:calc(18 * var(--u));letter-spacing:.08em;padding-inline:.85em}
+#stage .pause-menu button:not(.solid-btn):not(:hover):not(:focus-visible)::before {background:none}
+#stage .pause-menu button::after {content:'◇';order:-1;color:#dc9b64;position:static;background:none;transform:none;width:auto;height:auto;margin-right:.65em;opacity:1}
+#stage :is(.settings-box,.help-block,.growth-box,.doc-card,.quest-card,.echo-card,.kin-card,.attr-card,.alloc-row,.skill-card,.perk-item,.shop-item,.gallery-card,.item-card,.mp-nearby-box,.mp-room-box,.mp-device-row,.mp-player-row,.mpt-col,.mpt-item,.chat-msg,.mpc-msg) {
+  border:0;border-bottom:1px solid #cfab7133;border-radius:0;box-shadow:none;background:linear-gradient(100deg,#dfae7110,transparent);
+}
+#stage :is(.help-block h3,.jc-title,.quest-name,.doc-title,.skill-info strong,.bp-detail-name,.shop-name,.item-name,.echo-title,.gallery-card strong) {font-family:var(--ink-type);color:var(--gold);letter-spacing:.09em}
+#stage :is(.skill-glyph,.item-glyph,.bp-glyph,.bp-detail-glyph,.quest-icon,.alloc-glyph,.shop-art) {
+  border:none;box-shadow:none;color:#ffda9d;background:radial-gradient(circle,#78422888 5%,#a7753840 46%,transparent 70%);font-family:var(--ink-type);
+}
+#stage :is(.journal-nav,.bp-detail,.avatar-preview-side,.mp-lobby-form) {background:linear-gradient(90deg,#09060599,#0a080643);border:0;border-radius:0;box-shadow:inset -8px 0 15px #0003}
+#stage .journal-tab {font-size:calc(17 * var(--u));letter-spacing:.16em}
+#stage .journal-tab:not(.active):not(:hover):not(:focus-visible)::before {background:none}
+#stage .journal-tab small {color:#cfba9f}
+#stage .journal-content {background:repeating-linear-gradient(#0000 0 calc(31 * var(--u)),#bd9b6120 calc(32 * var(--u)))}
+#stage .bp-card {background:linear-gradient(110deg,#0b0909aa,#44332244);border:none;clip-path:var(--cut);box-shadow:none;font-family:var(--ink-type)}
+#stage .bp-card:is(.active,:hover,:focus-visible) {background:linear-gradient(100deg,#882e22,#4c2f1c66);box-shadow:inset 4px 0 #e4af67}
+#stage .bp-detail-glyph {font-size:calc(48 * var(--u))}
+#stage :is(.avatar-card,.mp-avatar-card) {background:#211c18;border:0;border-radius:0;box-shadow:none;clip-path:var(--cut);font-family:var(--ink-type);transition:filter .3s,translate .3s;filter:sepia(.47) saturate(.5) brightness(.8)}
+#stage :is(.avatar-card,.mp-avatar-card):is(:hover,:focus-visible,.selected,.active) {filter:none;translate:0 -3px;background:linear-gradient(#532116,#922f22);color:white;box-shadow:inset 0 -4px #eac382}
+#stage :is(.mp-field,.mpc-input,.mp-join) input {background:#0e0b09aa;border:0;border-bottom:1px solid #bf8f5a;border-radius:0;color:var(--paper)}
+
+/* 字幕不再挂在浮窗上 */
+#stage #dialogBox {width:100%;bottom:0;padding:calc(38 * var(--u)) 15% calc(42 * var(--u));background:linear-gradient(transparent,#070505e8 27%,#060405fa);font-family:var(--ink-type);pointer-events:none}
+#stage #dialogBox button {pointer-events:auto}
+#stage .dialog-head {border:none;background:none}
+#stage .dialog-speaker {font:600 calc(24 * var(--u))/1.3 var(--ink-type);letter-spacing:.15em;color:#ffd399}
+#stage .dialog-glyph {color:#e35639}
+#stage .dialog-text {font:calc(20 * var(--u))/1.7 var(--ink-type);color:#fff1d9;letter-spacing:.05em;text-shadow:0 2px 4px black}
+#stage #dialogNext {position:absolute;bottom:calc(16 * var(--u));right:15%;color:var(--gold)}
+#stage #dialogNext::after {content:'◆';margin-left:.5em;font-size:.7em;animation:ember 1.6s ease-in-out infinite alternate}
+@keyframes ember {to {opacity:.3;translate:0 3px}}
+#stage :is(kbd,.tag,.mp-room-pill,.mp-badge) {border:0;border-radius:0;box-shadow:none;background:#c1915324;color:#ebc796}
+
+#stage :is(.solid-btn,.ghost-btn,.journal-tab,.bp-filter,.choice-btn,.bp-action,.skill-slot-btn,.skill-up,.item-use,.mp-advice-btn,.event-chip,.mp-dock-btns button,.mpc-input button)::before { -webkit-mask-image:url(stroke.png);-webkit-mask-size:100% 100%; }
+#stage .pause-menu button {padding-block:calc(9 * var(--u));font-size:calc(17 * var(--u))}
+#stage .pause-grid {grid-template-columns:1.15fr 1fr}
+#stage .settings-box h3 {color:var(--gold)}
+#stage:has(#modalLayer:not(.hidden,.docked)) #toasts {top:3%;bottom:auto;opacity:.8}
