@@ -26,7 +26,7 @@
 4. 首次点击页面后才会启用 WebAudio 环境音；进度保存在浏览器 `localStorage`（新键 `wmrs_save_v2`，**旧版 v1 存档不兼容**，也不会误读旧档）。存档新增 `yaw / pitch` 镜头朝向；旧 v2 存档缺少这两个字段时会默认面向北。
 5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 银发白衣骑士），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入你自己绑定骨骼与动作的模型**：8 根骨骼（Hips / Spine / 左右大腿·小腿·脚）与 6 组动作（待机 Idle / 行走 Walk / 奔跑 Run / 跳跃 Jump / 蹲下 CrouchIdle / 蹲行 CrouchWalk），由你提供的 `荷花少女已做骨骼和动作可复用.zip` 内 `huajian-girl.glb` 优化而来（约 2.18 万三角面、1.81MB）。在形象选择里选中她并点「动作预览」可实时查看、切换六组动作；游戏中按 `空格` 跳跃、`C` 蹲下（移动时自动蹲行）、`V` 切换第三人称可直接看到自己，联机时队友在 3D 场景中看到的就是这个模型并实时同步移动 / 跳跃 / 蹲下动作。其余 3 套尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`）。模型与动作详见下文「玩家形象与混元3D」。
 6. **双人联机（附近设备自动匹配）**：每台电脑都双击 [开始联机.bat](开始联机.bat)（等价于 `python server.py --host 0.0.0.0 --port 8787`，默认同时开启 UDP 发现端口 8787），浏览器打开各自的 `http://127.0.0.1:8787/`（或其它电脑直接打开房主页面 `http://<房主IP>:8787/`）。进入标题 →「联机模式 · 双人」后大厅会**自动搜索同一局域网里运行本游戏的附近设备**：一方填好昵称/形象后点「📡 让附近设备找到我」，另一方 1–3 秒内就会在「附近设备」列表看到这台电脑，点「**⚡ 一键匹配**」→ 服务器直接把两人配进同一房间并让双方同时进入游戏，**不必输入 IP、房间号，也不用房主再点开始**。若对方用旧方式手动「创建双人房间」并等待，附近设备列表会出现「⚡ 一键加入」。传统 4 位房间号仍保留在页面下方折叠区（兼容同一台电脑普通窗口 + InPrivate 窗口双开）。需要：同一 Wi-Fi/路由器、未开访客/AP 隔离；Windows 防火墙放行 Python（或 TCP+UDP 8787）。示例：`New-NetFirewallRule -DisplayName "Game Coop 8787" -Direction Inbound -Protocol TCP -LocalPort 8787 -Action Allow`（UDP 再建一条 `-Protocol UDP`）。联机只转发消息、不落盘；断线后可继续单人当前进度。`file://` 打开时发现接口会回退请求 `http://127.0.0.1:8787/api/discover`（服务器带 CORS 头），但需本机运行 server.py。
-7. **界面风格演示**：标题界面右下角「界面风格演示 ↗」或直接双击 [ui-demo.html](ui-demo.html)，在 8 个章节里看色彩令牌、面板角标、按钮、HUD 模拟、卡片、对话反馈与动效（含可拖动的 HUD 数值条与示例弹窗）。同源样式、零外链，不影响存档。
+
 
 > 也可以在本目录执行 `python -m http.server 8080`，再打开 `http://127.0.0.1:8080/`。  
 > 直接双击文件的 `file://` 方式已通过 `tests/file-open.mjs` 验证（含表世界与里世界两套 3D 场景加载）。
@@ -434,7 +434,7 @@
 
 ---
 
-## 界面视觉体系与风格演示（UI Theme v4）
+## 界面视觉体系（UI Theme v4）
 
 界面在 `game/styles/main.css` 之后又叠了一层 `game/styles/ui-theme.css`：只做「统一」与「增强」，不改任何布局尺寸与脚本钩子（`[data-action]`、`#hud` 内各 id 全部保留），因此既有测试与备份不受影响。
 
@@ -445,11 +445,6 @@
 - **屏幕氛围**：`#stage::after` 在画面上叠一层很淡的暗角 + 扫描线（`z-index:5`：画布之上，HUD / 准星 / 交互提示 / 标题之下），让界面与 3D 场景统一到同一种「老式监视器」质感。
 - **降级**：`prefers-reduced-motion` 下关闭角标呼吸、主按钮扫光与按压位移。
 
-### 风格演示页 `ui-demo.html`
-
-标题界面右下角（版本行上方）新增「界面风格演示 ↗」链接，新标签打开根目录的 `ui-demo.html`；也可以直接双击该文件。它**直接加载同一份 `game/styles/main.css` + `ui-theme.css`**，页面上看到的就是游戏里的真实组件而不是静态效果图；0 外链、可 `file://` 打开。舞台缩放 `--u` 落在 `body.demo-body` 上（`calc(min(100vw,1280px)/1280)`），页面纵向滚动。
-
-章节：**01 色彩令牌** → **02 字体排印** → **03 面板与框线** → **04 按钮与控件** → **05 HUD 实战模拟**（拖动滑块实时改变精神 / 烛光条，低于 25 切低量闪烁态）→ **06 卡片与列表**（任务 / 道具 / 回声 / 文书 / 背包双栅 / 技能 / 选项 / 标签 / 结局统计）→ **07 对话与反馈**（对话框 / 三色提示条 / 追逐警报 / 实时危险面板）→ **08 动效演示**（升级特效 / 获得道具 / 技能脉冲 / 受击红闪 / 示例弹窗 / 提示条）。交互都在 `game/code/features/ui-demo.js`，由 `data-demo` 动作驱动；版式在 `game/styles/ui-demo.css`。`tests/capture-ui.mjs` 会把标题页、游戏内 HUD 与演示页各章节拍成 `docs/screenshots/ui-*.png`。
 
 ---
 
@@ -475,7 +470,7 @@ node tests/thirdperson.mjs       # 第三人称视角：V 切换 / 自己的角�
 node tests/nearby-lan.mjs        # 附近设备自动发现：启动两个模拟设备服务器（8811/8812）+ 两个浏览器，验证 UDP 发现、一键匹配、房主页匹配、手动房间一键加入
 node tests/capture.mjs           # 重新生成 20 张展示截图
 node tests/capture-stage3.mjs    # 重新生成 docs/screenshots/s3-*.png 14 张第三阶段截图
-node tests/capture-ui.mjs        # 重新生成 docs/screenshots/ui-*.png（标题页 / 游戏内 HUD / ui-demo 演示页）
+node tests/capture-ui.mjs        # 重新生成 docs/screenshots/ui-*.png（标题页 / 游戏内 HUD）
 ```
 
 > 自动化环境限制说明：无头 Edge **不授予真实 Pointer Lock**，所以 `firstperson.mjs` 对鼠标视角走的是同一条 `applyMouseLook()` 输入链路的“按住左键拖动”回退分支；“自动接回锁定”的验收用页面内 Pointer Lock 替身（重写 `pointerLockElement` 与 `requestPointerLock/exitPointerLock` 并派发真实 `pointerlockchange` 事件）驱动同一套状态机，证明游戏在对话/模态框结束后确实发起了恢复请求并正确隐藏提示；但“真实桌面浏览器重新授予锁定”仍受浏览器用户手势策略影响，未在自动化中独立验证。即使某浏览器拒绝自动重新锁定，首次引导大卡片也不会再反复弹出，点一下画面或按住左键拖动即可继续环视。其余键鼠、楼梯、提示与 3D 场景均已实测。`file://` 直接打开的表/里两套 3D 场景已在 Edge 中实际渲染。

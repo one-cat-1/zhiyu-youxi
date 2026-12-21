@@ -234,20 +234,6 @@ body.mp-event-open .hud-right { opacity: 0; }
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px);
 }
 
-/* 标题页：演示页入口（底部右侧，紧贴版本行上方） */
-.title-demo-link {
-  position: absolute; right: calc(var(--u) * 40); bottom: calc(var(--u) * 42);
-  display: inline-flex; align-items: center; gap: calc(var(--u) * 6);
-  padding: calc(var(--u) * 4) calc(var(--u) * 10);
-  font-size: calc(var(--u) * 11); letter-spacing: calc(var(--u) * 2); text-decoration: none;
-  color: rgba(223, 181, 115, .78); border: 1px solid rgba(223, 181, 115, .26);
-  background: rgba(6, 11, 17, .55); border-radius: calc(var(--u) * 2);
-  transition: color var(--ui-dur) var(--ui-ease), border-color var(--ui-dur) var(--ui-ease), background var(--ui-dur) var(--ui-ease);
-}
-.title-demo-link:hover, .title-demo-link:focus-visible {
-  color: #fff2d8; border-color: rgba(223, 181, 115, .7); background: rgba(45, 32, 15, .62);
-}
-
 /* ============================ 5. 降级 ============================ */
 @media (prefers-reduced-motion: reduce) {
   .obj-mark, .skill-slot:not(.locked)::before { animation: none; }
