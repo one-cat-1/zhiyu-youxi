@@ -10,7 +10,7 @@
   window.Game3DBuilders = window.Game3DBuilders || {};
 
   // ---------- 比例与坐标 ----------
-  const APT_S = 0.025, APT_H = 3.3, APT_WALL_H = 3.06, APT_EYE = 1.62;
+  const APT_S = 0.025, APT_H = 3.3, APT_WALL_H = APT_H - .16, APT_EYE = 1.62;
   const RW_S = 0.04, RW_EYE = 1.68;
   const W = 1280, H = 720;
 
@@ -79,7 +79,12 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material); m.position.set(x, y, z); if (ry) m.rotation.y = ry; if (rx !== undefined) m.rotation.x = rx; group.add(m); return m;
   }
   function floorPlane(group, w, d, material, x, y, z, ry) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; if (ry) m.rotation.z = ry; m.position.set(x, y, z); group.add(m); return m;
+    const geo = new THREE.PlaneGeometry(w, d);
+    if (material.surface) {
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * material.rx, uv.getY(i) * material.ry);
+    }
+    const m = new THREE.Mesh(geo, material.surface || material); m.rotation.x = -Math.PI / 2; if (ry) m.rotation.z = ry; m.position.set(x, y, z); group.add(m); return m;
   }
 
   // ---------- 程序化 Canvas 贴图 ----------
@@ -102,15 +107,75 @@
     wallRedCarpet(c, w, h) { c.fillStyle = '#3c1a23'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(110,42,56,.3)'; c.lineWidth = 3; c.strokeRect(15, 15, w - 30, h - 30); },
     checker(c, w, h) { const n = 8, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = (i + j) % 2 ? '#333a41' : '#222a30'; c.fillRect(i * s, j * s, s, s); } }
   };
-  const floorMatCache = {};
-  function floorMat(kind, wMeters, dMeters, scale) {
-    const sc = scale || 1.8; const rx = Math.max(1, Math.round(wMeters / sc)), ry = Math.max(1, Math.round(dMeters / sc));
-    const key = kind + '|' + rx + '|' + ry;
-    if (!floorMatCache[key]) {
-      const tex = canvasTex(256, 256, floorDrawers[kind] || floorDrawers.concrete); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
-      floorMatCache[key] = new THREE.MeshLambertMaterial({ map: tex });
+  // 纹理按材质共享；重复次数写在几何 UV 上，避免不同尺寸重复上传纹理。
+  function grain(c, seed, strength) {
+    const r = mulberry(seed), img = c.getImageData(0, 0, c.canvas.width, c.canvas.height);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const delta = (r() + r() - 1) * strength;
+      for (let k = 0; k < 3; k++) img.data[i + k] += delta;
     }
-    return floorMatCache[key];
+    c.putImageData(img, 0, 0);
+  }
+  function relief(map, bumpScale, specular = 0x090909) {
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.anisotropy = Math.min(8, engine.renderer.capabilities.getMaxAnisotropy());
+    return new THREE.MeshPhongMaterial({ map, bumpMap: map, bumpScale, specular, shininess: 22 });
+  }
+  const surfaceGeo = new Map();
+  function clad(mesh, span, rise, offset = 0) {
+    const { width, height, depth } = mesh.geometry.parameters;
+    const key = [width, height, depth, span, rise, offset].join('|');
+    if (!surfaceGeo.has(key)) {
+      const geo = mesh.geometry.clone(), { uv, normal } = geo.attributes;
+      for (let i = 0; i < uv.count; i++) {
+        const side = Math.abs(normal.getX(i)), cap = Math.abs(normal.getY(i));
+        uv.setXY(i, uv.getX(i) * (side ? depth : width) / span,
+          (uv.getY(i) * (cap ? depth : height) + offset) / rise);
+      }
+      surfaceGeo.set(key, geo);
+    }
+    mesh.geometry = surfaceGeo.get(key);
+  }
+  // 每栋或每层的实色线脚合批，保留楼层显隐和动态物体的独立性。
+  function moldings(parent) {
+    const parts = [];
+    function add(w, h, d, color, x, y, z) { parts.push({ w, h, d, color, x, y, z }); }
+    add.finish = () => {
+      const mesh = new THREE.InstancedMesh(boxGeo(1, 1, 1), lam(0xffffff), parts.length);
+      parts.forEach(({ w, h, d, color, x, y, z }, i) => {
+        mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+        mesh.setColorAt(i, new THREE.Color(color));
+      });
+      parent.add(mesh);
+    };
+    return add;
+  }
+  const floorSurfaces = new Map();
+  function floorMat(kind, wMeters, dMeters, scale = 1.8) {
+    if (!floorSurfaces.has(kind)) {
+      const tex = canvasTex(512, 512, c => {
+        c.scale(2, 2);
+        (floorDrawers[kind] || floorDrawers.concrete)(c, 256, 256);
+        const r = mulberry(862);
+        if (kind.startsWith('wood')) {
+          for (let j = 0; j < 5; j++) {
+            const y = j * 51.2;
+            c.fillStyle = '#100905aa'; c.fillRect(20 + r() * 216, y, 1, 51);
+            c.fillStyle = '#ebbe8026'; c.fillRect(0, y + 4, 256, 1);
+            for (let i = 0; i < 68; i++) {
+              const x = r() * 256, v = y + r() * 51;
+              c.strokeStyle = i % 2 ? '#eabb7c1a' : '#140b0744'; c.lineWidth = .5;
+              c.beginPath(); c.moveTo(x, v); c.quadraticCurveTo(x + 28, v + r() * 5, x + 65, v); c.stroke();
+            }
+          }
+        }
+        grain(c, 163, kind === 'asphalt' ? 26 : 14);
+      });
+      floorSurfaces.set(kind, relief(tex, .035, /tile|stone|wood/.test(kind) ? 0x191919 : 0x060606));
+    }
+    const material = floorSurfaces.get(kind);
+    // 保留调用方指定的铺装尺寸，不改共享材质。
+    return { surface: material, rx: wMeters / scale, ry: dMeters / scale };
   }
 
   // ---------- 文字招牌 / 海报 ----------
@@ -427,17 +492,42 @@
     [[-40.5, 6.2, 2.3], [-11.8, 10.3, 3.4], [7.2, 5.4, 2.0], [23.2, 11.4, 2.6], [42.4, 7.8, 3.2]].forEach(p => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 22), puddleMat); m.rotation.x = -Math.PI / 2; m.scale.set(p[2], .34, 1); m.position.set(p[0], .018, p[1]); g.add(m); });
 
     // 建筑辅助：窗户、外墙、屋顶
-    function addWindow(bg, x, y, z, w, h, lit, color, facingSouth) {
-      // 深色窗框
-      box(bg, w + .12, h + .12, .07, lam(0x0a1018), x, y, z);
-      box(bg, w, h, .045, lit ? bas(color) : lam(0x0b1520), x, y, z + .035);
+    const trim = moldings(g), panes = new Map();
+    function addWindow(bg, x, y, z, w, h, lit, color) {
+      const variant = Math.floor(hash(x, y) * 4), key = (lit ? color : 0) + ':' + variant;
+      if (!panes.has(key)) {
+        const map = canvasTex(256, 256, c => {
+          const grad = c.createLinearGradient(0, 0, 45, 256);
+          grad.addColorStop(0, lit ? '#ffefd0' : '#49647c'); grad.addColorStop(1, lit ? '#814128' : '#081321');
+          c.fillStyle = grad; c.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 256; i += 4) {
+            if (i > 24 + variant * 23 && i < 180 + variant * 18) continue;
+            c.fillStyle = `rgba(12,10,18,${.44 + .23 * Math.sin(i * .32)})`; c.fillRect(i, 0, 4, 256);
+          }
+          c.fillStyle = '#030a1277'; c.fillRect(0, 0, 256, 12);
+          for (let j = 0; j < variant; j++) c.fillRect(18 + j * 36, 211 - j * 13, 33, 90);
+          c.transform(1, 0, -.5, 1, 0, 0); c.fillStyle = '#c1deff18'; c.fillRect(165, 0, 39, 256); c.fillRect(210, 0, 7, 256);
+        });
+        panes.set(key, new THREE.MeshBasicMaterial({ map, color: lit ? color : 0xbbcbdc }));
+      }
+      plane(bg, w, h, panes.get(key), x, y, z + .024);
+      for (const side of [-1, 1]) {
+        trim(.085, h + .18, .16, 0x44505b, x + side * (w / 2 + .04), y, z + .055);
+        trim(w, .075, .14, 0x222b36, x, y + side * h / 2, z + .045);
+      }
+      trim(.04, h, .075, 0x131924, x, y, z + .068);
+      trim(w, .04, .078, 0x131924, x, y + h * .21, z + .068);
+      trim(w + .34, .095, .32, 0x58616a, x, y - h / 2 - .085, z + .105);
+      trim(w + .21, .085, .04, 0x111820, x, y - h / 2 - .175, z);
       if (lit) { const sp = glowSprite(color, Math.max(w, h) * 1.6, .14); sp.position.set(x, y, z + .12); bg.add(sp); }
-      box(bg, .035, h, .055, lam(0x0b1118), x, y, z + .04); box(bg, w, .035, .055, lam(0x0b1118), x, y, z + .04);
-      if (!lit) { box(bg, w * .42, h * .9, .052, lam(0x182530), x - w * .22, y, z + .045); }
-      box(bg, w + .16, .08, .16, lam(0x202830), x, y - h / 2 - .08, z + .06);
     }
     function windowsGrid(bg, x0, x1, zFace, yBase, yTop, rows, cols, litRatio, seed, warm) {
       const span = x1 - x0, cellW = span / cols, cellH = (yTop - yBase) / rows;
+      for (let r = 1; r < rows; r++) {
+        const y = yBase + r * cellH;
+        trim(span + .35, .1, .24, 0x515968, (x0 + x1) / 2, y, zFace + .065);
+        trim(span + .35, .13, .06, 0x161c28, (x0 + x1) / 2, y - .105, zFace + .01);
+      }
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const h1 = hash(seed * 13 + r * 7 + c * 3, 5), lit = h1 < litRatio, col = h1 < litRatio * .35 ? 0xa9d7cf : (warm || 0xeab875);
         addWindow(bg, x0 + (c + .5) * cellW, yBase + (r + .5) * cellH, zFace + .02, Math.min(1.05, cellW * .48), Math.min(1.35, cellH * .46), lit, col);
@@ -445,7 +535,35 @@
     }
     function buildingShell(x0, x1, depth, height, color, roofColor, frontZ) {
       const zFront = frontZ === undefined ? -2 : frontZ; const w = x1 - x0, cx = (x0 + x1) / 2, cz = zFront - depth / 2;
-      box(g, w, height, depth, lam(color), cx, height / 2, cz);
+      const modern = color === 0x16232d, stone = modern || color === 0x33465c;
+      const map = canvasTex(512, 512, c => {
+        const r = mulberry(color), rows = stone ? 4 : 16, cols = stone ? 2 : 6;
+        const bw = 512 / cols, bh = 512 / rows;
+        c.fillStyle = '#' + color.toString(16).padStart(6, '0'); c.fillRect(0, 0, 512, 512);
+        for (let j = 0; j < rows; j++) for (let i = -1; i < cols; i++) {
+          const x = (i + (!stone && j % 2 ? .5 : 0)) * bw, y = j * bh;
+          c.fillStyle = `rgba(200,202,204,${.015 + r() * .105})`; c.fillRect(x, y, bw, bh);
+          c.fillStyle = '#070c1499'; c.fillRect(x, y, bw, 3); c.fillRect(x, y, 3, bh);
+          c.fillStyle = '#ede3ca33'; c.fillRect(x + 3, y + 3, bw - 3, 1.5);
+        }
+        grain(c, color, stone ? 8 : 22);
+      });
+      const shell = box(g, w, height, depth, relief(map, .09), cx, height / 2, cz);
+      clad(shell, stone ? 2.8 : 2.15, stone ? 2.8 : 2.15);
+      const edge = modern ? 0x497687 : 0x4a5058;
+      trim(w + .66, .09, depth + .66, edge, cx, height + .46, cz);
+      trim(w + .28, .17, depth + .28, 0x101822, cx, height - .1, cz);
+      trim(w + .08, .35, depth + .08, 0x1c232d, cx, .18, cz);
+      if (height > 5) {
+        trim(w * .34, 1.18, 3, 0x242b33, cx - w * .18, height + 1.03, cz);
+        trim(w * .34 + .24, .12, 3.25, edge, cx - w * .18, height + 1.65, cz);
+        for (const side of [-1, 1]) {
+          const x = cx + side * (w / 2 - .18);
+          trim(.32, height, .21, edge, x, height / 2, zFront);
+          trim(.14, height, .26, 0x1b2834, x, height / 2, zFront + .035);
+          for (let y = 1; y < height; y += 2.8) trim(.23, .075, .32, 0x73818b, x, y, zFront + .04);
+        }
+      }
       box(g, w + .5, .45, depth + .5, lam(roofColor || 0x1a222d), cx, height + .2, cz);
       // 腰线
       box(g, w + .12, .16, depth + .12, lam(new THREE.Color(color).multiplyScalar(1.22).getHex()), cx, 3.7, cz);
@@ -455,8 +573,15 @@
       const sm = signMesh(Object.assign({ lines: [{ text, size: 62, color: '#f0ddbd', glow: true }], w: 640, h: 150, bg: 'rgba(8,12,18,.94)', border: 'rgba(223,181,115,.6)' }, opts || {}, { mw, mh })); sm.position.set(x, y, z); g.add(sm); dyn.signs.push(sm); return sm;
     }
     function door(x, z, w, h, color, glass) {
+      trim(w + .88, .14, 1.12, 0x212830, x, h + .22, z + .52);
+      trim(w + .9, .045, .08, 0x959291, x, h + .25, z + 1.06);
+      for (const side of [-1, 1]) {
+        trim(.1, h, .28, 0x46505a, x + side * (w / 2 + .115), h / 2, z + .12);
+        trim(w * .39, h * .64, .05, 0x101d2b, x + side * w * .245, h * .57, z + .136);
+        trim(.035, .46, .09, 0xcfb285, x + side * .12, h * .48, z + .20);
+      }
       box(g, w + .24, h + .12, .18, lam(0x161b21), x, h / 2 + .03, z + .03);
-      box(g, w, h, .1, lam(color), x, h / 2, z + .09); box(g, .05, h * .82, .06, bas(glass || 0x5f8e9f), x, h / 2, z + .15); box(g, .045, .3, .06, lam(0xc2a36b), x + w * .33, h * .48, z + .16);
+      box(g, w, h, .1, lam(color), x, h / 2, z + .09); box(g, .05, h * .82, .06, bas(glass || 0x5f8e9f), x, h / 2, z + .15);
       box(g, w + .5, .16, .7, lam(0x303a44), x, .08, z + .34); box(g, w + .7, .08, .9, lam(0x222a32), x, .02, z + .46);
     }
 
@@ -508,6 +633,17 @@
 
     // 4) 深空科技体验馆
     const dk = buildingShell(-12.4, 0.8, 10.4, 11.2, 0x16232d, 0x0b121a);
+    // 体验馆的竖向遮阳翼与玻璃顶层
+    for (let i = 0; i < 10; i++) {
+      const x = -11.2 + i * 1.2;
+      box(g, 1.14, 2.46, .1, phong(0x285569), x, 9.42, -1.96);
+      trim(.065, 2.64, .4, 0x708e99, x - .57, 9.42, -1.82);
+    }
+    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const x = -5.8 + side * (4.63 + i * .42);
+      trim(.13, 4.05, .68, 0x405c6e, x, 5.96, -1.72);
+      box(g, .036, 3.92, .035, bas(0x529ead), x, 5.96, -1.37);
+    }
     // 发光玻璃立面
     for (let i = 0; i < 6; i++) { box(g, 1.36, 2.2, .06, new THREE.MeshLambertMaterial({ color: 0x254b5c, emissive: 0x3d93a8, emissiveIntensity: .42 }), -11.35 + i * 1.86, 1.45, -1.86); box(g, .08, 2.25, .1, lam(0x0a1219), -12.1 + i * 1.86, 1.45, -1.82); }
     // LED 大屏
@@ -534,7 +670,11 @@
     // 红毯与片场入口
     const redCarpetMat = floorMat('carpetRed', 3.2, 4.0, 1.2); floorPlane(g, 3.1, 3.8, redCarpetMat, 9.8, .026, -.45);
     door(9.8, -2, 2.3, 2.85, 0x351c27, 0x8d5861);
-    signMesh({ text: '15', size: 120, w: 256, h: 180, bg: 'rgba(10,8,12,.75)', color: '#d9b693', border: false, mw: 1.4, mh: .95 }).position.set(9.8, 2.25, -1.86); // 门楣数字（叠加在门上，稍后用正确层级）
+    signBoard('15', 9.8, 3.64, -1.86, .72, .6, { w: 180, h: 150, lines: [{ text: '15', size: 110, color: '#d9b693' }] });
+    // 剧院灯箱双排暖光灯泡共享球体和材质。
+    const bulbs = new THREE.InstancedMesh(sphGeo(.042, 8, 6), bas(0xffdbab), 64);
+    for (let i = 0; i < 64; i++) bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(4.84 + (i % 32) * .32, i < 32 ? 4.27 : 5.43, -1.48));
+    g.add(bulbs);
     const filmGlows = [[6.2, 2.35, -.6, 0xffdca2], [13.4, 2.35, -.6, 0xffb08b]];
     filmGlows.forEach((p, i) => {
       const lg = new THREE.Group(); lg.position.set(p[0], 0, p[2]);
@@ -555,7 +695,7 @@
     });
     box(g, 9.6, .07, .06, bas(0x912f3f), 9.8, 3.62, -1.8); // 红色雨棚边
     // 场记板造型招牌
-    const clap = new THREE.Group(); clap.position.set(11.2, 3.15, -1.7); clap.rotation.z = -.06; box(clap, 1.2, .6, .08, lam(0x171419), 0, 0, 0);
+    const clap = new THREE.Group(); clap.position.set(11.65, 3.66, -1.7); clap.rotation.z = -.06; box(clap, 1.2, .6, .08, lam(0x171419), 0, 0, 0);
     const clapSign = signMesh({ lines: [{ text: 'CUT', size: 92, color: '#e48d88' }, { text: '第 1 场 · 第 2 镜', size: 34, color: 'rgba(225,212,190,.7)' }], w: 320, h: 160, bg: 'transparent', border: false, mw: 1.2, mh: .6 }); clapSign.position.set(0, 0, .05); clap.add(clapSign); g.add(clap);
     // 电影海报边框与取景框
     for (const px of [5.0, 7.45, 12.25, 14.55]) box(g, 1.58, .08, .12, lam(0x1a151a), px, 3.15, -1.82);
@@ -584,6 +724,7 @@
     signBoard('老城区幸福福利院', 39.4, 2.9, -.72, 3.3, .36, { w: 420, h: 64, bg: 'rgba(8,12,17,.88)', border: 'rgba(155,175,184,.35)', lines: [{ text: '老城区幸福福利院', size: 40, color: 'rgba(205,214,215,.82)' }] });
 
     // 树（沿街 + 南侧）
+    trim.finish();
     function tree(x, z, h, seed) {
       const tg = new THREE.Group(); tg.position.set(x, 0, z); cyl(tg, .14, .21, h, lam(0x2c231c), 0, h / 2, 0, 8);
       const fm = lam(seed % 2 ? 0x1f362e : 0x243a31); for (let i = 0; i < 5; i++) sph(tg, h * .25, fm, (hash(seed, i) - .5) * h * .46, h * .92 + hash(seed, i + 9) * h * .25, (hash(seed, i + 4) - .5) * h * .4, 1, .8, 1); g.add(tg);
@@ -675,7 +816,14 @@
     if (engine.scene) return;
     const canvas = engine.canvas;
     engine.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-    engine.renderer.setPixelRatio(1);
+    // 标题阶段画布隐藏，按舞台实际显示宽度匹配物理像素，最高 2560×1440。
+    function syncResolution() {
+      const width = canvas.parentElement.getBoundingClientRect().width;
+      const ratio = clamp(Math.round(width * window.devicePixelRatio / 16) * 16 / W, 1, 2);
+      if (ratio !== engine.renderer.getPixelRatio()) engine.renderer.setPixelRatio(ratio);
+    }
+    syncResolution();
+    window.addEventListener('resize', syncResolution);
     engine.renderer.setSize(W, H, false);
     engine.renderer.outputEncoding = THREE.sRGBEncoding;
     engine.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1046,7 +1194,7 @@
 
   // 供公寓生成器使用的工具箱
   window.Game3DKit = {
-    THREE, lam, bas, phong, lamTrans, box, cyl, sph, plane, floorPlane, boxGeo, cylGeo, sphGeo, canvasTex, mulberry, hash, floorMat, signMesh, signTexture, textTex: signTexture,
+    THREE, lam, bas, phong, lamTrans, box, cyl, sph, plane, floorPlane, boxGeo, cylGeo, sphGeo, canvasTex, grain, relief, clad, moldings, mulberry, hash, floorMat, signMesh, signTexture, textTex: signTexture,
     glowSprite, makeMarker, makePerson, buildInteractMarkers, buildEchoMarkers, colors,
     APT_S, APT_H, APT_WALL_H, APT_EYE, RW_S, RW_EYE, W, H,
     apos, fp, rpos, aptElevAt, aptZone, rwX, rwZ, clamp

@@ -42,7 +42,9 @@
   function wallMat(f) {
     if (wallMatCache[f]) return wallMatCache[f];
     const base = WALLS[f] || 0x454a50, hex = '#' + base.toString(16).padStart(6, '0');
-    const tex = canvasTex(256, 256, (c, w, h) => {
+    const tex = canvasTex(512, 512, c => {
+      const w = 256, h = 256;
+      c.scale(2, 2);
       c.fillStyle = hex; c.fillRect(0, 0, w, h); const r = mulberry(400 + f * 37);
       // 壁纸条纹
       for (let x = 0; x < w; x += 32) { c.fillStyle = (x / 32) % 2 ? 'rgba(255,240,215,.045)' : 'rgba(0,0,0,.10)'; c.fillRect(x, 0, 10, h); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x + 22, 0, 2, h); }
@@ -52,18 +54,27 @@
       // 受潮 / 剥落 / 裂纹
       for (let i = 0; i < 9; i++) { c.fillStyle = `rgba(18,14,12,${.06 + r() * .12})`; c.beginPath(); c.ellipse(r() * w, 100 + r() * 150, 12 + r() * 30, 8 + r() * 22, r() * 3, 0, Math.PI * 2); c.fill(); }
       c.strokeStyle = 'rgba(15,10,8,.22)'; c.lineWidth = 1.3; for (let i = 0; i < 5; i++) { let x = r() * w, y = r() * h; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - .5) * 24; y += 10 + r() * 24; c.lineTo(x, y); } c.stroke(); }
-      // 墙裙阴影
-      const g = c.createLinearGradient(0, h - 58, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = g; c.fillRect(0, h - 58, w, 58);
+      // 下半墙的旧漆与竖向护墙板，阴影落在墙根和顶角。
+      c.fillStyle = f === 5 ? '#491322aa' : '#14222899'; c.fillRect(0, 171, w, 85);
+      for (let x = 0; x < w; x += 32) {
+        c.fillStyle = '#080b0e88'; c.fillRect(x, 172, 1.5, 84);
+        c.fillStyle = '#e4c28b25'; c.fillRect(x + 1.5, 172, 1, 84);
+      }
+      const shade = c.createLinearGradient(0, 0, 0, h);
+      for (const [v, a] of [[0,.64],[.13,0],[.66,0],[.67,.48],[.71,0],[.87,0],[1,.67]]) shade.addColorStop(v, `rgba(5,6,8,${a})`);
+      c.fillStyle = shade; c.fillRect(0, 0, w, h);
+      K.grain(c, 120 + f, 17);
     });
-    tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(2, 1.5);
-    wallMatCache[f] = new T.MeshLambertMaterial({ map: tex }); return wallMatCache[f];
+    wallMatCache[f] = K.relief(tex, .035); return wallMatCache[f];
   }
 
   // ============================================================
   // 几何小工具
   // ============================================================
   function fb(parent, f, px, ly, wpx, dpx, hM, mat, yoff, ry) {
-    return box(parent, wpx * S, hM, dpx * S, mat, X(px), baseOf(f) + (yoff || 0) + hM / 2, Z(ly), ry || 0);
+    const mesh = box(parent, wpx * S, hM, dpx * S, mat, X(px), baseOf(f) + (yoff || 0) + hM / 2, Z(ly), ry || 0);
+    if (mat === wallMatCache[f]) K.clad(mesh, 3.25, K.APT_WALL_H, yoff || 0);
+    return mesh;
   }
   function lg(parent, f, px, ly, yoff, ry) { const g = new T.Group(); g.position.set(X(px), baseOf(f) + (yoff || 0), Z(ly)); if (ry) g.rotation.y = ry; parent.add(g); return g; }
   function floorAt(parent, f, x0, x1, ly0, ly1, mat, yoff) { return floorPlane(parent, (x1 - x0) * S, (ly1 - ly0) * S, mat, X((x0 + x1) / 2), baseOf(f) + (yoff || 0), Z((ly0 + ly1) / 2)); }
@@ -126,19 +137,19 @@
   // 楼层结构：墙、地板、门、楼梯、闸门
   // ============================================================
   function buildShell(group, f, dyn) {
-    const base = baseOf(f), matWall = wallMat(f), matCore = lam(0x252a32), matTrim = lam(0x2e2d2c), matSlab = lam(0x161a20), matOuter = lam(0x2b313a), matBulk = wallMat(f), matDoor = lam(DOOR_COLORS[f] || 0x3a2f28);
+    const base = baseOf(f), matWall = wallMat(f), matCore = matWall, matSlab = lam(0x161a20), matOuter = matWall, matBulk = wallMat(f), matDoor = lam(DOOR_COLORS[f] || 0x3a2f28);
     // 主楼板 / 本层平台 / 10楼屋顶
     fb(group, f, 590, 320, 1060, 600, .16, matSlab, -.16);
     fb(group, f, 1176, 510, 112, 180, .16, matSlab, -.16);
     if (f === 10) fb(group, f, 590, 320, 1060, 600, .14, matSlab, FH - .14);
     floorAt(group, f, 1120, 1232, 420, 600, floorMat('concrete', M(112), M(180), 1.0), .006);
     // 走廊地面
-    floorAt(group, f, 80, 1120, 420, 520, floorMat(f === 5 ? 'wallRedCarpet' : f === 1 ? 'stone' : 'concrete', M(1040), M(100), 1.35), .012);
+    floorAt(group, f, 80, 1120, 390, 520, floorMat(f === 5 ? 'wallRedCarpet' : f === 1 ? 'stone' : 'concrete', M(1040), M(130), 1.35), .012);
     // 左右房间地面
     floorAt(group, f, 80, 590, 40, 390, floorMat(FLOORS.left[f] || 'wood', M(510), M(350), 1.7), .012);
     floorAt(group, f, 690, 1100, 40, 390, floorMat(FLOORS.right[f] || 'woodDark', M(410), M(350), 1.7), .012);
     // 结构墙
-    fb(group, f, 590, 30, 1020, 20, K.APT_WALL_H, matWall, 0);                    // 北墙
+    fb(group, f, 600, 30, 1040, 20, K.APT_WALL_H, matWall, 0);                    // 北墙
     fb(group, f, 640, 215, 100, 350, K.APT_WALL_H, matCore, 0);                   // 中央管井/核心墙
     fb(group, f, 1110, 230, 20, 380, FH + .16, matOuter, 0);                      // 右侧房间与楼梯井隔墙
     // 房间南墙（留 300–360 / 870–930 两处门洞）
@@ -151,14 +162,40 @@
     fb(group, f, 600, 560, 1040, 80, K.APT_WALL_H, matBulk, 0);                   // 走廊南侧厚楼板/墙
     fb(group, f, 70, 320, 20, 600, K.APT_WALL_H, matOuter, 0);                    // 公寓西外墙
     if (f === 10) fb(group, f, 1176, 410, 112, 20, FH, lam(0x111418), 0);          // 10F 楼梯井北端封墙（天台门方向）
-    fb(group, f, 1176, 609, 112, 14, FH + .15, lam(0x12151b), 0);                 // 楼梯平台南端的暗墙（转角处的视觉封口）
+    fb(group, f, 1176, 608, 112, 16, FH + .15, lam(0x12151b), 0);                 // 楼梯平台南端的暗墙（转角处的视觉封口）
     // 走廊南墙上的踢脚/腰线与水渍
-    fb(group, f, 600, 522, 1040, 4, .17, matTrim, 0); fb(group, f, 600, 522, 1040, 3, .05, lam(0x24272b), 1.04);
+    const trim = K.moldings(group);
+    const bands = [[.09, .18, .07, 0x221f20], [1.045, .064, .055, 0x56473a],
+      [1.085, .017, .065, 0x938069], [3.02, .24, .16, 0x363837], [2.89, .05, .2, 0x1d2327]];
+    for (const [y, h, depth, color] of bands) {
+      for (const [x0, x1, z] of [[80,1100,40], [80,1120,520], [80,300,410], [360,590,410],
+        [690,870,410], [930,1100,410], [80,300,390], [360,870,390], [930,1100,390]]) {
+        trim(M(x1-x0), h, depth, color, X((x0+x1)/2), base+y, Z(z));
+      }
+      for (const x of [80,590,690,1100]) {
+        const end = x === 80 ? 520 : 390;
+        trim(depth, h, M(end-40), color, X(x), base+y, Z((end+40)/2));
+      }
+    }
+    // 走廊顶梁和明装供水管，卡箍沿管线等距分布。
+    for (const x of [210, 555, 815, 1070]) trim(.21, .19, 2.75, 0x333637, X(x), base+3.045, Z(465));
+    for (const z of [507, 512]) {
+      cyl(group, .039, .039, 26, phong(0x534b42), X(600), base+2.81, Z(z), 12).rotation.z = Math.PI/2;
+    }
+    for (let x = 110; x < 1120; x += 92) trim(.055, .06, .41, 0x77746a, X(x), base+2.76, Z(512));
     for (let i = 0; i < 3; i++) { const sx = [250, 520, 840][i]; stainWall(group, f, sx, 518, 1.2 + hash(f * 3 + i, 2) * 1.3, .9 + hash(f + i, 4) * .9, 1.35 + hash(i, 6) * .5, Math.PI, i === 1 ? stainMats.red : stainMats.dark); }
     // 走廊门（固定封死的侧面门，增加住宅楼真实感）
     for (const dx of [150, 480, 760, 1020]) {
       const dg = lg(group, f, dx, 411.5, 0, 0);
       box(dg, .92, 2.14, .055, lam(0x1a1c20), 0, 1.08, .0); box(dg, .82, 2.02, .06, lam(DOOR_COLORS[f] || 0x3a2f28), 0, 1.03, .035); box(dg, .06, .16, .06, lam(0x9a8865), .28, 1.05, .085);
+      for (const side of [-1, 1]) {
+        trim(.063, 2.17, .14, 0x524234, X(dx)+side*.441, base+1.09, Z(413));
+        trim(.032, 1.79, .034, 0x594b3d, X(dx)+side*.318, base+1.07, Z(414.2));
+      }
+      for (const y of [.19,.86,1.18,1.94]) trim(.63, .036, .034, 0x594b3d, X(dx), base+y, Z(414.2));
+      trim(.99, .095, .15, 0x57493b, X(dx), base+2.15, Z(413));
+      trim(.17, .035, .06, 0xbda681, X(dx)+.23, base+1.07, Z(416));
+      cyl(dg, .026, .026, .04, lam(0x918068), 0, 1.59, .071, 12).rotation.x = Math.PI/2;
       fillTinyPlate(dg, f, dx, i => i);
     }
     // 中央核心墙上的楼层圆牌与竖匾
@@ -171,13 +208,23 @@
     doors.forEach((d, idx) => {
       const dx = d[0]; const hingeX = dx < 400 ? 300 : 870;
       box(group, .11, 2.24, .52, lam(0x231d19), X(dx - 32), base + 1.12, Z(400), 0); box(group, .11, 2.24, .52, lam(0x231d19), X(dx + 32), base + 1.12, Z(400), 0);
-      box(group, .06, 2.2, .1, lam(0x9a8865), X(dx + 27), base + 1.02, Z(390) - S * 8);
-      const dg = new T.Group(); dg.position.set(X(hingeX) + .02, base, Z(390) - S * 3); dg.rotation.y = (dx < 400 ? 1.25 : 1.16); group.add(dg);
-      box(dg, .72, 2.1, .055, matDoor, .72, 1.06, 0); box(dg, .035, .44, .035, lam(0x8c7b5d), .86, 1.46, .045); box(dg, .035, .44, .035, lam(0x8c7b5d), .86, .66, .045);
-      box(dg, .8, .08, .08, lam(0x181616), .72, 2.14, 0);
+      for (const z of [389,411]) {
+        trim(1.8, .115, .087, 0x614f3b, X(dx), base+2.205, Z(z));
+        for (const side of [-1,1]) trim(.095, 2.15, .086, 0x534334, X(dx)+side*.808, base+1.075, Z(z));
+      }
+      trim(1.5, .025, .5, 0x5e574b, X(dx), base+.021, Z(400));
+      const dg = lg(group, f, hingeX, 390, 0, dx < 400 ? 1.25 : 1.16);
+      box(dg, 1.46, 2.12, .066, matDoor, .73, 1.08, 0);
+      for (const side of [-1,1]) {
+        for (const x of [.12,.73,1.34]) box(dg, .055, 1.94, .026, lam(0x584736), x, 1.08, side*.04);
+        for (const y of [.14,.93,2.02]) box(dg, 1.28, .063, .027, lam(0x584736), .73, y, side*.04);
+        box(dg, .21, .038, .065, phong(0xa3885c), 1.23, 1.05, side*.082);
+      }
+      for (const y of [.25,1.89]) cyl(dg, .036, .036, .16, phong(0x88755b), 0, y, 0, 12);
       const meta = D.FLOOR_META[f]; const label = idx === 0 ? meta.left : meta.right;
       signAt(group, f, { lines: [{ text: label, size: 46, color: '#efd9b3' }], w: 512, h: 92, bg: 'rgba(8,11,16,.93)', border: 'rgba(223,181,115,.48)', mw: 2.4, mh: .43 }, dx, 410.8, 2.48, 2.4, .43, 0);
     });
+    trim.finish();
     // 走廊声控灯（两盏 / 层）
     for (const px of [360, 900]) {
       cyl(group, .01, .01, .28, lam(0x121619), X(px), base + 2.98, Z(470), 5);
@@ -555,14 +602,17 @@
     const tvGhostMesh = makePerson('faceless'); tvGhostMesh.visible = false;
     const tvGhostRed = glowSprite(0xff2b2b, 2.6, 0); tvGhostRed.position.set(0, 1.25, 0.18); tvGhostMesh.add(tvGhostRed); tvGhostMesh.userData.redAura = tvGhostRed;
     g.add(tvGhostMesh); dyn.tvGhostMesh = tvGhostMesh;
+    // 补足远端灯的照明；近端沿用 zoneGlow，整栋楼只额外使用一个灯位。
+    const farLamp = new T.PointLight(0xffd6a0, 0, 6, 2);
+    g.add(farLamp);
     // 楼层开关
     function setFloorVisible(cur, state) { for (let k = 1; k <= 10; k++) floors[k].visible = Math.abs(k - cur) <= 1; outerEast.visible = true; }
     // 场景暖光/关键局部光
     function zoneGlow(f, state, f2) {
       const p = state.player; const z = K.aptZone(p.x, p.y), base = baseOf(f);
-      if (p.x >= 1118) return { x: X(1176), y: base + z.ly < 420 ? base + (1 - z.ly / 420) * FH + 2.2 : base + 2.2, z: Z(Math.min(590, Math.max(30, z.ly))), color: 0x9db6c8, intensity: .42, dist: 7.5 };
+      if (p.x >= 1118) return { x: X(1176), y: z.ly < 420 ? base + (1 - z.ly / 420) * FH + 2.2 : base + 2.2, z: Z(Math.min(590, Math.max(30, z.ly))), color: 0x9db6c8, intensity: .42, dist: 7.5 };
       if (z.ly >= 408) { // 走廊：靠最近走廊灯
-        const cx = p.x < 640 ? 360 : 900; return { x: X(cx), y: base + 2.55, z: Z(470), color: state.flags.skill_mirror_bless ? 0xb6c7e3 : 0xf0d29a, intensity: .34, dist: 7.2 };
+        const cx = p.x < 640 ? 360 : 900; return { x: X(cx), y: base + 2.55, z: Z(470), color: state.flags.skill_mirror_bless ? 0xb6c7e3 : 0xf0d29a, intensity: .56, dist: 6.4 };
       }
       const left = p.x < 640; const key = f + (left ? 'L' : 'R');
       switch (key) {
@@ -591,6 +641,11 @@
     }
     function update(state, time, runtime, engine) {
       const f = engine.currentFloor || D.floorAtY(state.player.y); const fl = state.flags; const base = baseOf(f);
+      const player = state.player;
+      const hall = player.x < 1118 && K.aptZone(player.x, player.y).ly >= 408;
+      const farIndex = player.x < 640 ? 1 : 0;
+      farLamp.position.set(X(farIndex ? 900 : 360), base + 2.57, Z(470));
+      farLamp.intensity = hall ? 1.05 : 0;
       // TV 屏幕
       const tvRitual = runtime.tvRitual && runtime.tvRitual.active;
       if (dyn.tvMat) {
