@@ -24,5 +24,16 @@ try {
   await ev('(w.teleport(460,4060),w.setLook(-Math.PI/2,0))'); await key('G');
   await wait('n.bottles===0 && r.watchers[0].goal.x>700');
   const x=await ev('r.watchers[0].x'); await wait(`r.watchers[0].x>${x}+20`);
+  await ev('(w.teleport(410,3950),s.neighbors.scraps+=3,Object.assign(n.visit,{who:0,task:0}),s.battery=30)');
+  await key('N');
+  await wait('document.querySelector(`[data-op="job"]`) !== null');
+  for (const id of ['job','candle','aid']) await page.click(`[data-op="${id}"]`);
+  await wait('n.visit.helped && s.neighbors.people[0].trust===40 && s.neighbors.scraps===5');
+  await page.click('[data-op="lamp"]');
+  assert.equal(await ev('GameState.normalizeState(JSON.parse(localStorage.wmrs_save_v2).state).neighbors.lamp'), true);
+  await key('N');
+  await ev('(w.exitToOverworld(),w.enterApartmentFromReal())');
+  await wait('!s.night.visit.gifted && s.neighbors.people[0].trust===40 && s.neighbors.lamp');
+  console.log('邻居通过：委托、送礼、求助、修缮、读档、跨夜');
   assert.deepEqual(page.errors, []); console.log('夜探通过：门与视线、床边搜索、调查、屏息、投瓶转向');
 } finally { await page.close(); server.close(); }

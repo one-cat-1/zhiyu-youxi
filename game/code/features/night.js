@@ -88,7 +88,7 @@
           if ([p, ...r.watchers].some(a => Math.abs(a.y - door.y) < 24 && Math.abs(a.x - door.x) < 44)) return toast('门口有阻挡，退后一步', 'amber');
           n.doors[door.key] = true;
         }
-        audio.ui('click'); noise(s, s.crouch ? 62 : 390, door);
+        audio.ui('click'); noise(s, (s.crouch ? 62 : 390) * (s.neighbors.hinge && door.key === '4:330' ? .5 : 1), door);
       } else if (key === 'KeyH' && spot) {
         if (r.chase) return toast('先离开它的视线', 'red');
         search = null; cover = spot; s.flashlight = false; stage.classList.add('in-cover');
@@ -111,7 +111,7 @@
       if (cover && cover !== spot) { cover = null; stage.classList.remove('in-cover'); }
       if (search && (spot !== search.spot || p.moving || ui.screen !== 'playing' || ui.modal)) search = null;
       if (search && (search.left -= dt) <= 0) {
-        search = null; n.searched[spot.key] = true;
+        search = null; n.searched[spot.key] = true; s.neighbors.scraps++;
         n.bottles = Math.min(9, n.bottles + 1);
         const id = Math.random() < .65 ? 'candle' : 'soup';
         s.inventory[id] = (s.inventory[id] || 0) + 1;
@@ -131,12 +131,14 @@
         audio.stinger(); toast(events[n.event], 'amber', '今晚的公寓不太对劲');
       }
       if (n.remaining > 0) n.remaining = Math.max(0, n.remaining - dt);
+      window.GameNeighbors.tick(s, dt, toast);
       const lines = [`声响 ${Math.min(100, Math.ceil(volume / 6))} · 玻璃瓶 ${n.bottles}/9`];
       if (n.remaining) lines.push(events[n.event] + ' ' + Math.ceil(n.remaining) + 's');
       const w = r.watchers[0];
       if (w && distance(w, p) < 520) lines.push(({ investigate: '脚步朝声源靠近', search: '它在附近搜寻', patrol: '附近有脚步声', chase: '快跑！' })[w.state]);
       if (cover) lines.push(`H 离开${cover.name} · ${holding ? '屏息中' : '按住 L 屏息'} ${breath.toFixed(1)}s`);
       else {
+        if (!r.chase) lines.push(n.visit.arrived ? 'N 邻居便条 · 零件 ' + s.neighbors.scraps : 'N 我的邻居们');
         if (door) lines.push('G ' + (n.doors[door.key] ? '开门' : '关门') + ' · 蹲下轻推');
         else if (n.bottles) lines.push('G 向前投瓶');
         if (spot) lines.push(spot.name + ' · H 躲藏 · ' + (search ? `翻找 ${Math.ceil(search.left)}s` : n.searched[spot.key] ? '已搜过' : 'Z 搜索'));
@@ -146,7 +148,7 @@
       const text = lines.join('\n');
       if (panel.textContent !== text) { panel.textContent = text; panel.dataset.alert = String(volume > 250 || r.chase); }
     }
-    return { reset, tick, noise, action, get hidden() { return !!cover; }, get holding() { return holding; } };
+    return { reset, tick, noise, action, canVisit: s => free(s) && !cover && !search && !r.chase, get hidden() { return !!cover; }, get holding() { return holding; } };
   }
   window.GameNight = { spots, patrol, investigate, steer, create };
 })();

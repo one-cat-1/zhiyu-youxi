@@ -4,13 +4,24 @@
   const { SKILL_FLAG_MAP, levelFromFlags, maxSanityFor } = window.GameProgression;
   const { collidesAt } = window.GameWorld;
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function neighbors(raw = {}) {
+    const count = (x, max = 999999) => clamp(Math.floor(Number(x) || 0), 0, max);
+    return {
+      scraps: count(raw.scraps), lamp: !!raw.lamp, hinge: !!raw.hinge, drawer: !!raw.drawer,
+      people: [0, 1, 2].map(i => {
+        const p = raw.people?.[i] || {};
+        return { trust: count(p.trust, 100), gifts: count(p.gifts), jobs: count(p.jobs),
+          last: ['soup','candle','bottle'].includes(p.last) ? p.last : '' };
+      })
+    };
+  }
   function newState() {
     return {
       v: 2, map: 'realworld', avatar: null,
       player: { x: 235, y: 560, dirX: 0, dirY: -1, yaw: 0, pitch: 0, anim: 0, moving: false },
       sanity: 100, battery: 100, batteryMax: 100, flashlight: true, crouch: false,
       currency: 2, inventory: Object.assign({ pupa: 0 }, D.STARTING_INVENTORY),
-      flags: {}, echoes: [], night: { doors: {}, searched: {}, bottles: 0 },
+      flags: {}, echoes: [], neighbors: neighbors(), night: { doors: {}, searched: {}, bottles: 0 },
       attrs: { body: 4, brain: 6, charm: -10, luck: 9, evil: 0 },
       progress: { levelSeen: 1, attrPoints: 0, skillPoints: 0 },
       skills: { acting: 1, cooking: 1 },
@@ -30,8 +41,15 @@
     s.player = Object.assign({}, base.player, raw.player || {});
     s.inventory = Object.assign({ pupa: 0 }, D.STARTING_INVENTORY, raw.inventory || {});
     s.flags = Object.assign({}, raw.flags || {});
+    s.neighbors = neighbors(raw.neighbors || {});
     const night = raw.night || {};
+    const visit = night.visit || {};
     s.night = {
+      visit: {
+        who: [0,1,2].includes(visit.who) ? visit.who : 0, task: [0,1,2].includes(visit.task) ? visit.task : 0,
+        gifted: !!visit.gifted, done: !!visit.done, helped: !!visit.helped, stocked: !!visit.stocked, arrived: !!visit.arrived,
+        gain: clamp(Number(visit.gain) || 0, 0, 100), deaths: Math.max(0, Number(visit.deaths ?? raw.stats?.deaths) || 0)
+      },
       doors: Object.assign({}, night.doors), searched: Object.assign({}, night.searched),
       bottles: clamp(Math.floor(Number(night.bottles) || 0), 0, 9),
       floor: Number.isInteger(night.floor) && night.floor >= 1 && night.floor <= 10 ? night.floor : 0,

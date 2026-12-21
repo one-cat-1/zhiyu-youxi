@@ -114,7 +114,7 @@ try {
   check(g.type === 'gallery' && g.cards === 3 && g.unlocked === 2, '回廊显示 3 张结局卡，其中 2 张已解锁', g);
   await page.press('Escape', 'Escape'); await sleep(150);
   await clickSel('[data-action="title-help"]'); await sleep(200);
-  check(await ev('document.querySelectorAll(".help-block").length === 9 && document.querySelector(".help-grid").textContent.includes("屏息")'), '帮助界面含 9 个说明块与夜间探索操作' );
+  check(await ev('document.querySelectorAll(".help-block").length === 10 && ["屏息", "我的邻居们 · N"].every(t => document.querySelector(".help-grid").textContent.includes(t))'), '帮助界面含 10 个说明块与夜探、邻居操作' );
   check(await ev('document.querySelector(".help-grid").textContent.includes("第一人称") && document.querySelector(".help-keys").textContent.includes("鼠标")'), '帮助界面列出鼠标环视与 3D 操作键位');
   await page.press('Escape', 'Escape'); await sleep(150);
   // 重启确认：有存档时点击开始新游戏 -> confirm
