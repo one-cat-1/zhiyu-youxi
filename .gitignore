@@ -1,8 +1,10 @@
 # 本地密钥与临时任务状态（不要提交）
 tools/.hunyuan3d_key
+tools/.*_key
 tools/hunyuan3d_jobs.json
 .coop-server.*
 tests/_*
 .edge-tmp/
 node_modules/
 debug.log
+plan.md

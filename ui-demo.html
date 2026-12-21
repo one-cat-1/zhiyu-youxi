@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>界面视觉体系 · 完美人生：一号公寓</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23070b12'/%3E%3Cpath d='M16 54V26l16-14 16 14v28H37V38H27v16Z' fill='none' stroke='%23dfb573' stroke-width='4'/%3E%3Ccircle cx='42' cy='27' r='4' fill='%23d35d57'/%3E%3C/svg%3E">
+  <meta name="description" content="《完美人生：一号公寓》界面视觉体系演示：色彩令牌、字体排印、面板角标、按钮控件、HUD 实战模拟、卡片与反馈、动效交互。">
+  <link rel="stylesheet" href="game/styles/main.css">
+  <link rel="stylesheet" href="game/styles/ui-theme.css">
+  <link rel="stylesheet" href="game/styles/ui-demo.css">
+</head>
+<body class="demo-body">
+<div class="demo-page">
+
+  <header class="demo-hero">
+    <div class="demo-eyebrow"><span></span>深空科技 × 永生制药 · 第六次内测 · 界面视觉体系</div>
+    <h1 class="demo-title">完美人生<small>UI 视觉体系</small></h1>
+    <p class="demo-lead">
+      这一页不是效果图，而是<b>直接复用游戏内同一份样式</b>（<code>game/styles/main.css</code> + <code>ui-theme.css</code>）搭出来的实时演示：
+      底色是墨蓝、正文是纸色，<b>琥珀</b>负责目标与金饰，<b>青色</b>负责系统与联机，<b>绯红</b>只留给危险与关键抉择。
+      每个浮在画面上的面板都共享同一套 2px 圆角、四角金色 L 形角标与顶部发丝高光——这就是「统一」的全部含义。
+    </p>
+    <div class="demo-hero-actions">
+      <a class="ghost-btn amber" href="index.html">← 回到游戏标题</a>
+      <button class="solid-btn" data-demo="open-modal">打开示例弹窗 <span>→</span></button>
+      <button class="ghost-btn" data-demo="fx-levelup">演示升级特效</button>
+    </div>
+    <nav class="demo-toc" aria-label="章节导航">
+      <a href="#t01"><b>01</b>色彩令牌</a>
+      <a href="#t02"><b>02</b>字体排印</a>
+      <a href="#t03"><b>03</b>面板与框线</a>
+      <a href="#t04"><b>04</b>按钮与控件</a>
+      <a href="#t05"><b>05</b>HUD 实战</a>
+      <a href="#t06"><b>06</b>卡片与列表</a>
+      <a href="#t07"><b>07</b>对话与反馈</a>
+      <a href="#t08"><b>08</b>动效演示</a>
+    </nav>
+  </header>
+
+  <!-- ================= 01 色彩 ================= -->
+  <section class="demo-sec" id="t01">
+    <div class="demo-sec-head"><span class="demo-no">01</span><h2>色彩令牌</h2><p>全部取自 <code>game/styles/ui-theme.css</code> 的 <code>:root</code>，写样式时只用变量名，不再散写色值。</p></div>
+    <div class="demo-swatches">
+      <div class="demo-swatch"><i style="background:var(--ui-ink)"></i><strong>墨底</strong><code>#060a10 · --ui-ink</code><em>舞台 / 模态底 / 压边</em></div>
+      <div class="demo-swatch"><i style="background:var(--ui-ink-2)"></i><strong>抬高一级的底</strong><code>#0b1219 · --ui-ink-2</code><em>卡片 / 次级容器</em></div>
+      <div class="demo-swatch"><i style="background:var(--ui-paper)"></i><strong>纸色正文</strong><code>#ece6d8 · --ui-paper</code><em>正文 / 对话 / 标题</em></div>
+      <div class="demo-swatch"><i style="background:var(--ui-amber)"></i><strong>琥珀 · 主强调</strong><code>#dfb573 · --ui-amber</code><em>目标 / 金饰 / 等级 / 角标</em></div>
+      <div class="demo-swatch"><i style="background:var(--ui-amber-soft)"></i><strong>浅琥珀</strong><code>#f0d5a6 · --ui-amber-soft</code><em>悬停 / 数值 / 说话人</em></div>
+      <div class="demo-swatch"><i style="background:var(--ui-teal)"></i><strong>青 · 系统</strong><code>#7fd0c0 · --ui-teal</code><em>系统信息 / 已选 / 联机</em></div>
+      <div class="demo-swatch"><i style="background:var(--ui-red)"></i><strong>绯红 · 危险</strong><code>#d35d57 · --ui-red</code><em>追逐 / 死亡 / 关键抉择</em></div>
+      <div class="demo-swatch"><i style="background:linear-gradient(160deg,#0f1821,#070c12);border-bottom:1px solid var(--ui-line)"></i><strong>面板底 + 描边</strong><code>--ui-line · --ui-corner</code><em>2px 圆角 · 四角 L 形角标</em></div>
+    </div>
+    <p class="demo-caption">语义约定：<b>琥珀</b>＝「你要去做的」，<b>青色</b>＝「系统在说的」，<b>绯红</b>＝「会死人的」。三种强调色同一屏里不同时出现两种以上。</p>
+  </section>
+
+  <!-- ================= 02 字排 ================= -->
+  <section class="demo-sec" id="t02">
+    <div class="demo-sec-head"><span class="demo-no">02</span><h2>字体排印</h2><p>楷体（<code>--serif</code>）用来叙述与命名，黑体（<code>--sans</code>）用来标注与说明；凡是「可数的」一律等宽数字。</p></div>
+    <div class="demo-type">
+      <div class="demo-type-row"><span>标题 · 楷体 34</span><div class="demo-t-serif">幸福小区 · 一号公寓</div></div>
+      <div class="demo-type-row"><span>眉题 · 青色宽字距 12</span><div class="demo-t-kicker">里世界 · 十层 · 03:59</div></div>
+      <div class="demo-type-row"><span>正文 · 纸色 15 / 1.85</span><div class="demo-t-body">“欢迎来到完美人生。只是这里，好像和宣传的不太一样。”<br>你在 1044 的旧床上醒来，戒指冻得发疼。</div></div>
+      <div class="demo-type-row"><span>数值 · 等宽数字 22</span><div class="demo-t-mono">Lv.4 · 精神 078 / 100 · 香火 12</div></div>
+      <div class="demo-type-row"><span>键位 · 键帽</span><div class="kbd-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 <kbd>Shift</kbd> 奔跑 <kbd>V</kbd> 第一/第三人称 <kbd>E</kbd> 交互 <kbd>B</kbd> 背包 <kbd>Tab</kbd> 手记 <kbd>Esc</kbd> 暂停</div></div>
+      <div class="demo-type-row"><span>小字 · 说明 11.5</span><div style="font-size:calc(var(--u)*11.5);line-height:1.7;color:rgba(180,200,204,.55)">键帽统一顶边高光与底边厚度；焦点环是 1.5px 琥珀细环，键盘 Tab 可达。</div></div>
+    </div>
+  </section>
+
+  <!-- ================= 03 面板 ================= -->
+  <section class="demo-sec" id="t03">
+    <div class="demo-sec-head"><span class="demo-no">03</span><h2>面板与框线</h2><p>模态框、对话框、联机卡、危险面板、HUD 牌子共用同一套框线语言。</p></div>
+    <div class="demo-panel-row">
+      <div class="modal-card medium demo-fit">
+        <div class="modal-head">
+          <div><div class="mh-kicker">1024 · 单元门</div><h2>示例面板</h2><p>标题栏 / 主体 / 底栏三段式，与游戏内弹窗同源</p></div>
+          <button class="modal-x" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="confirm-body">门缝下的风是湿的。你听见楼道里有拖鞋来回摩擦的声音，不快不慢。</div>
+          <p class="save-line" style="margin-top:calc(var(--u)*14)"><span class="save-dot"></span><span>进度已记录 · 四角角标与顶部发丝高光由此处统一提供</span></p>
+        </div>
+        <div class="modal-foot">
+          <span class="foot-note">Esc 关闭 · Enter 确认</span>
+          <div class="foot-actions"><button class="ghost-btn" type="button">再等等</button><button class="solid-btn" type="button">推开 <span>→</span></button></div>
+        </div>
+      </div>
+      <div>
+        <div class="help-grid" style="grid-template-columns:1fr;gap:calc(var(--u)*10)">
+          <div class="help-block"><h4>2px 圆角 · 四角 L 形角标</h4><p>13px 的琥珀色 L 形角标贴在四角，向内留 1px 内缩；危险态自动换成绯红，冷静态换成青色。</p></div>
+          <div class="help-block"><h4>顶部发丝高光</h4><p>模态框上沿有一道两端渐隐的琥珀细线，底栏上沿则是一条 1px 的冷色分隔线。</p></div>
+          <div class="help-block"><h4>三级阴影与内高光</h4><p>模态 0 26 90、停靠面板 0 18 60、HUD 牌 0 6 24；一律叠一条白色内高光做出「金属压边」。</p></div>
+        </div>
+        <p class="demo-caption">同样吃到这套角标的有：<b>.dialog-box</b>、<b>.mp-lobby-card</b>、<b>.mp-help-card</b>、<b>.mp-trade-card</b>、<b>.mp-chat</b>、<b>.mp-dock</b>、<b>.chat-wrap</b>、<b>.danger-panel .dp-card</b>、<b>.hud-objective</b>、<b>.hud-status</b>、<b>.fp-mouse-hint</b>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 按钮 ================= -->
+  <section class="demo-sec" id="t04">
+    <div class="demo-sec-head"><span class="demo-no">04</span><h2>按钮与控件</h2><p>一个缓动曲线、一次 1px 按压反馈、一道主按钮扫光。配色不同，手感一致。</p></div>
+    <div class="demo-btn-rows">
+      <div class="demo-btn-row">
+        <span class="tag family">主操作</span>
+        <button class="solid-btn" data-demo="toast-gold" type="button">开始今夜的调查 <span>→</span></button>
+        <button class="solid-btn danger" data-demo="toast-red" type="button">从头再来</button>
+        <button class="ghost-btn" data-demo="toast-teal" type="button">查看线索</button>
+        <button class="ghost-btn" type="button" disabled>暂不可用</button>
+      </div>
+      <div class="demo-btn-row">
+        <span class="tag teal">语义色</span>
+        <button class="ghost-btn amber" type="button">琥珀 · 提示 / 下一步</button>
+        <button class="ghost-btn danger" type="button">绯红 · 危险 / 退出</button>
+        <button class="ghost-btn teal" type="button">青色 · 系统</button>
+        <button class="bp-filter active" type="button">全部</button>
+        <button class="bp-filter" type="button">道具</button>
+      </div>
+      <div class="demo-btn-row">
+        <span class="tag">行内小控件</span>
+        <button class="item-use" type="button">使用</button>
+        <button class="skill-up" type="button">升级 · 1 点</button>
+        <button class="skill-slot-btn" type="button">装入 Q 槽</button>
+        <button class="attr-plus" type="button" aria-label="加一点">+</button>
+        <button class="hud-bp-btn" type="button"><kbd>B</kbd> 背包</button>
+        <button class="modal-x" type="button" aria-label="关闭">×</button>
+        <button class="dialog-next" type="button"><span>继续</span><kbd>E</kbd></button>
+      </div>
+      <div class="demo-btn-row">
+        <span class="tag teal">输入</span>
+        <input class="demo-input" type="text" value="阿夜" aria-label="示例输入框" style="width:calc(var(--u)*180)">
+        <input class="demo-input" type="text" placeholder="输入房间号" aria-label="示例输入框" style="width:calc(var(--u)*150)">
+        <span class="setting-row" style="margin:0"><span>示例滑块</span><input type="range" value="60" aria-label="示例滑块"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 HUD ================= -->
+  <section class="demo-sec" id="t05">
+    <div class="demo-sec-head"><span class="demo-no">05</span><h2>HUD 实战模拟</h2><p>把游戏里的 HUD 原样摆进一块 16:9 舞台切片：拖动下方滑块，精神 / 烛光条与数值实时变化（低于 25 会切到低量闪烁态）。</p></div>
+    <div class="demo-hud" id="demoHud">
+      <div class="hud-location">
+        <div class="hud-kicker">表世界 · 新沪老城区</div>
+        <div class="hud-zone">暮色北街 15 号院</div>
+        <div class="hud-zoneline"><span>白天的真相，夜里的诡计</span><i></i><span id="clock">20:40</span></div>
+      </div>
+      <div class="hud-objective">
+        <span class="obj-mark"></span>
+        <div><small>当前目标</small><strong>去北街 21 号院，拜访魏有福的父亲</strong></div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-status">
+        <div class="stat-row"><span class="stat-label">精神</span><div class="stat-bar sanity" id="demoSanityBar"><i id="demoSanityFill" style="width:78%"></i></div><span class="stat-num" id="demoSanityNum">78</span></div>
+        <div class="stat-row"><span class="stat-label">烛光</span><div class="stat-bar battery" id="demoBatteryBar"><i id="demoBatteryFill" style="width:64%"></i></div><span class="stat-num" id="demoBatteryNum">64</span></div>
+        <div class="hud-meta">
+          <span class="relic-pips"><span class="on">◆</span> <span class="on">◆</span> <span class="on">◆</span> <span class="on">◆</span> <span>◇</span> <span>◇</span> <span>◇</span></span>
+          <span class="currency">香火 12</span>
+        </div>
+        <div class="hud-growth">
+          <span class="hud-level">Lv.4 入戏</span>
+          <span class="hud-points">属性点 2 · 技能点 1</span>
+        </div>
+      </div>
+        <div class="hud-state">
+          <button class="hud-bp-btn" type="button"><kbd>B</kbd> 背包</button>
+          <span class="pill on">手电 开</span>
+          <span class="pill crouch">潜行</span>
+          <span class="pill">第一人称</span>
+          <span class="pill charm">戒指 · 微凉</span>
+        </div>
+      </div>
+      <div class="skill-bar">
+        <button class="skill-slot" type="button"><kbd>Q</kbd><span>演技 · 入戏</span></button>
+        <button class="skill-slot" type="button"><kbd>R</kbd><span>厨艺 · 安神汤</span></button>
+        <button class="skill-slot locked" type="button"><kbd>R</kbd><span>Lv.6 解锁第三槽</span></button>
+      </div>
+      <div class="hud-controls">
+        <span><kbd>鼠标</kbd> 环视 / 点击锁定</span><span><kbd>V</kbd> 视角切换</span><span><kbd>WASD</kbd> 移动</span>
+        <span><kbd>E</kbd> 交互</span><span><kbd>F</kbd> 手电</span><span><kbd>C</kbd> 潜行</span><span><kbd>Shift</kbd> 奔跑</span>
+        <span><kbd>B</kbd> 背包</span><span><kbd>Q</kbd>/<kbd>R</kbd> 主动技能</span><span><kbd>T</kbd> 444 聊天室</span>
+        <span><kbd>M</kbd> 地图</span><span><kbd>Tab</kbd> 手记</span><span><kbd>Esc</kbd> 暂停</span>
+      </div>
+    </div>
+    <div class="demo-hud-sliders">
+      <label>精神 <input type="range" min="0" max="100" value="78" data-bar="sanity"> <b id="demoSanityEcho">78</b></label>
+      <label>烛光 <input type="range" min="0" max="100" value="64" data-bar="battery"> <b id="demoBatteryEcho">64</b></label>
+      <span class="tag">舞台切片为 CSS 模拟背景，HUD 元素与游戏内同一批 class</span>
+    </div>
+  </section>
+
+  <!-- ================= 06 卡片 ================= -->
+  <section class="demo-sec" id="t06">
+    <div class="demo-sec-head"><span class="demo-no">06</span><h2>卡片与列表</h2><p>手记 / 背包 / 技能 / 选项：同一套「描边 + 左侧语义色竖线 + 悬停抬升」。</p></div>
+    <div class="demo-grid g2">
+      <div class="demo-col">
+        <h4 class="demo-label">任务卡 · 手记</h4>
+        <div class="demo-stack">
+          <div class="quest-card">
+            <span class="quest-icon">壹</span>
+            <div class="quest-body">
+              <div class="quest-top"><span class="quest-name">夜探一号公寓</span><span class="quest-zone">里世界 · 十层</span><span class="quest-status">进行中</span></div>
+              <div class="quest-desc">乘电梯上到十楼，找到 1101 的门。楼道的声控灯坏了——或者说，它只在你不想亮的时候亮。</div>
+              <div class="quest-clue">“别回头。听见有人叫你名字的时候，走快一点。”</div>
+            </div>
+          </div>
+          <div class="quest-card done">
+            <span class="quest-icon">✓</span>
+            <div class="quest-body">
+              <div class="quest-top"><span class="quest-name">问一问魏有福的父亲</span><span class="quest-zone">表世界 · 21 号院</span><span class="quest-status">已完成</span></div>
+              <div class="quest-desc">老人把儿子的照片递给你，说他最喜欢吃街口那家的糖炒栗子。</div>
+            </div>
+          </div>
+        </div>
+        <h4 class="demo-label">标签</h4>
+        <div class="tag-wrap"><span class="tag">拼图 4 / 7</span><span class="tag teal">已探索 · 十层</span><span class="tag family">家人 · 晨晨</span><span class="tag">Lv.4 入戏</span></div>
+        <h4 class="demo-label">结局统计</h4>
+        <div class="ending-stats" style="margin:0">
+          <div class="ending-stat"><b>4</b><span>找回拼图</span></div>
+          <div class="ending-stat"><b>4</b><span>等级</span></div>
+          <div class="ending-stat"><b>18</b><span>收集道具</span></div>
+          <div class="ending-stat"><b>2</b><span>死亡回床</span></div>
+        </div>
+      </div>
+      <div class="demo-col">
+        <h4 class="demo-label">道具卡 / 回声卡 / 文书卡</h4>
+        <div class="item-grid">
+          <div class="item-card"><span class="item-glyph">◈</span><div class="item-info"><div class="item-name">红烛<b>×2</b></div><div class="item-desc">点亮后 +80 烛光，照见不该看见的东西。</div></div><button class="item-use" type="button">使用</button></div>
+          <div class="item-card"><span class="item-glyph">◉</span><div class="item-info"><div class="item-name">安神汤<b>×1</b></div><div class="item-desc">恢复 35 点精神，胃里暖起来。</div></div><button class="item-use" type="button" disabled>使用</button></div>
+        </div>
+        <div class="echo-list" style="margin-top:calc(var(--u)*9)">
+          <div class="echo-card found">
+            <div class="echo-head"><span class="echo-zone">十层 · 1101</span><span class="echo-title">墙上的手绘地图</span><span class="echo-num">05 / 20</span></div>
+            <div class="echo-text">红笔圈出来的那道门，被人用指甲划了很多遍。</div>
+          </div>
+          <div class="echo-card locked">
+            <div class="echo-head"><span class="echo-zone">五层 · 1052</span><span class="echo-title">尚未听见</span><span class="echo-num">06 / 20</span></div>
+            <div class="echo-text">继续向里走，或者去问问活人。</div>
+          </div>
+        </div>
+        <div class="doc-card" style="margin-top:calc(var(--u)*9)">
+          <div class="doc-title"><span>◆</span>物业告示<small style="margin-left:auto;color:rgba(180,200,205,.45);font-size:calc(var(--u)*10)">里世界 · 十层</small></div>
+          <div class="doc-text">“晚十点后请勿乘电梯。若电梯自行停在十层，请不要看门牌。”</div>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="demo-label">背包 · 双栏（列表 + 详情）</h4>
+    <div class="demo-frame">
+      <div class="bp-layout demo-fit">
+        <div class="bp-main">
+          <div class="bp-filters"><button class="bp-filter active" type="button">全部 <small style="opacity:.6">5</small></button><button class="bp-filter" type="button">道具 <small style="opacity:.6">3</small></button><button class="bp-filter" type="button">装备 <small style="opacity:.6">2</small></button></div>
+          <div class="bp-grid">
+            <button class="bp-card active equipped" type="button"><span class="bp-glyph">◈</span><span class="bp-info"><span class="bp-name">红烛<b>×2</b></span><span class="bp-meta"><span class="bp-grade">常见</span><span style="color:var(--teal)">已佩戴</span></span></span></button>
+            <button class="bp-card" type="button"><span class="bp-glyph">◉</span><span class="bp-info"><span class="bp-name">安神汤<b>×1</b></span><span class="bp-meta"><span class="bp-grade">稀有</span></span></span></button>
+            <button class="bp-card" type="button"><span class="bp-glyph">◎</span><span class="bp-info"><span class="bp-name">旧戒指<b>×1</b></span><span class="bp-meta"><span class="bp-grade">传说</span><span style="color:var(--amber)">冷却 12s</span></span></span></button>
+          </div>
+        </div>
+        <div class="bp-detail">
+          <span class="bp-detail-glyph">◈</span>
+          <div class="bp-detail-name">红烛</div>
+          <div class="bp-detail-sub">消耗品 · 常见 · 持有 2</div>
+          <p class="bp-detail-desc">不是蜡烛，是别人替你留的一点亮。握在手里的时候，楼道没有那么长。</p>
+          <p class="bp-effect">点亮后恢复 80 点烛光，并在 60 秒内让低语远离你。</p>
+          <button class="bp-action" type="button">使用红烛</button>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="demo-label">技能卡 / 选项行</h4>
+    <div class="demo-grid g2">
+      <div class="skill-grid">
+        <div class="skill-card equipped">
+          <span class="skill-glyph">戏</span>
+          <div class="skill-info"><strong>演技 · 入戏<small>Q 槽</small></strong><p>3 秒内不会被无面鬼锁定，行动回响降低。</p></div>
+          <div class="skill-actions"><button class="skill-up" type="button">升级 · 1 点</button><button class="skill-slot-btn" type="button">已装 Q</button></div>
+        </div>
+        <div class="skill-card locked">
+          <span class="skill-glyph">厨</span>
+          <div class="skill-info"><strong>厨艺 · 安神汤<small>Lv.6 解锁</small></strong><p>餐食恢复量提高，且首次进食不消耗。</p></div>
+          <div class="skill-actions"><button class="skill-up" type="button" disabled>未解锁</button></div>
+        </div>
+      </div>
+      <div class="choice-list">
+        <button class="choice-btn" type="button"><span class="choice-num">01</span><div class="choice-body"><strong>推开 1101 的门</strong><em>门后是黑的。你听见有人翻了一页纸。</em></div></button>
+        <button class="choice-btn true-choice" type="button"><span class="choice-num">02</span><div class="choice-body"><strong>先看一眼墙上的地图</strong><em>红圈与问号都在等你。</em></div></button>
+        <button class="choice-btn" type="button" disabled><span class="choice-num">03</span><div class="choice-body"><strong>转身下楼（条件不足）</strong><em>楼道的灯在你身后一盏一盏亮起来。</em></div></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 07 对话与反馈 ================= -->
+  <section class="demo-sec" id="t07">
+    <div class="demo-sec-head"><span class="demo-no">07</span><h2>对话与反馈</h2><p>对话、提示、追逐警报与危险面板——语义色分别对应「在说话 / 系统 / 快跑」。</p></div>
+    <div class="demo-grid g2">
+      <div class="demo-col">
+        <h4 class="demo-label">对话框</h4>
+        <div class="demo-dialog-stage">
+          <div class="dialog-box">
+            <div class="dialog-head"><span class="dialog-glyph">◈</span><span class="dialog-speaker">徐琴</span><button class="dialog-voice" type="button">语音 · 开</button><button class="dialog-collapse" type="button" aria-label="收起">×</button></div>
+            <p class="dialog-text">“今晚想吃什么？姐姐做的菜，可不许剩。”</p>
+            <button class="dialog-next" type="button"><span>继续</span><kbd>E</kbd></button>
+          </div>
+        </div>
+        <h4 class="demo-label">提示条（青 / 琥珀 / 绯红）</h4>
+        <div class="demo-toast-col">
+          <div class="toast">已拾取：红烛 ×1<small>背包里多了一点亮。</small></div>
+          <div class="toast gold">等级提升 · Lv.4 入戏<small>获得 1 点属性点、1 点技能点。</small></div>
+          <div class="toast red">精神阈值过低<small>回到 1044 的床上，关掉手电。</small></div>
+        </div>
+      </div>
+      <div class="demo-col">
+        <h4 class="demo-label">追逐警报</h4>
+        <div class="demo-alert-wrap"><div class="chase-alert"><span class="eye"></span><span>无面鬼正跟着你</span><em>关掉手电 · 蹲下潜行 · 离开它的视线</em></div></div>
+        <h4 class="demo-label">实时危险面板（可点动作 · 非阻塞）</h4>
+        <div class="demo-danger-wrap">
+          <div class="danger-panel">
+            <div class="dp-card warn">
+              <div class="dp-kicker">实时事件 · 44 台 · 单人观看</div>
+              <div class="dp-title">别移开视线！</div>
+              <div class="dp-text"><b>3.0 秒后诡异暴动！</b> 回到座位并面向电视。</div>
+              <div class="dp-bar"><i style="width:62%"></i></div>
+              <div class="dp-meta"><span>保持入座</span><span>62%</span></div>
+              <div class="dp-actions"><button class="ghost-btn" type="button">坐回沙发</button><button class="ghost-btn danger" type="button">放弃观看</button></div>
+              <div class="dp-hint">WASD 仍可自由移动，世界不会暂停。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 08 动效 ================= -->
+  <section class="demo-sec" id="t08">
+    <div class="demo-sec-head"><span class="demo-no">08</span><h2>动效演示</h2><p>同一套缓动 <code>cubic-bezier(.2,.8,.2,1)</code>：进场 0.22s，特效 1.6–2.6s。点下面的按钮看真实效果。</p></div>
+    <div class="demo-btn-row" style="margin-bottom:calc(var(--u)*12)">
+      <button class="solid-btn" data-demo="fx-levelup" type="button">升级特效 <span>→</span></button>
+      <button class="ghost-btn amber" data-demo="fx-item" type="button">获得道具</button>
+      <button class="ghost-btn amber" data-demo="fx-pulse" type="button">技能脉冲</button>
+      <button class="ghost-btn danger" data-demo="fx-flash-red" type="button">受击红闪</button>
+      <button class="ghost-btn" data-demo="fx-flash-teal" type="button">青色闪</button>
+      <button class="ghost-btn" data-demo="fx-clear" type="button">清空</button>
+      <button class="ghost-btn" data-demo="open-modal" type="button">模态进场</button>
+      <button class="ghost-btn" data-demo="toast-gold" type="button">提示条</button>
+    </div>
+    <div class="demo-fx-stage" id="demoFx" aria-live="polite"></div>
+    <p class="demo-caption">系统设置了 <code>prefers-reduced-motion</code> 时，角标呼吸、主按钮扫光与升级特效自动关闭。</p>
+  </section>
+
+  <footer class="demo-foot">
+    <span>《完美人生：一号公寓》· 非商业同人互动作品 · 界面视觉体系演示</span>
+    <span>复用 game/styles/main.css + ui-theme.css · 零依赖 · 可直接 file:// 打开</span>
+  </footer>
+
+</div>
+
+<!-- 示例弹窗（复用游戏内的 .modal-layer / .modal-card） -->
+<div id="demoModal" class="modal-layer demo-modal-layer hidden" role="dialog" aria-modal="true" aria-label="示例弹窗">
+  <div class="modal-card medium">
+    <div class="modal-head">
+      <div><div class="mh-kicker">界面规范 · 示例弹窗</div><h2>这就是游戏里的弹窗</h2><p>同一个 .modal-layer + .modal-card：进场 0.22s，Esc / × 关闭</p></div>
+      <button class="modal-x" type="button" data-demo="close-modal" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-body">弹窗边框来自 main.css，四角角标与顶部发丝高光来自 ui-theme.css。改动任何一处，这里都会同步变化。</p>
+      <div class="help-grid" style="margin-top:calc(var(--u)*14)">
+        <div class="help-block"><h4>遮罩</h4><p>rgba(2,5,9,.74) + 3px 模糊，把注意力收进中间这张卡。</p></div>
+        <div class="help-block"><h4>层次</h4><p>标题栏 / 主体 / 底栏三段；主体可滚动，底栏动作固定在右下。</p></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-note">按 Esc 也可以关掉它</span>
+      <div class="foot-actions"><button class="ghost-btn" type="button" data-demo="close-modal">关闭</button><button class="solid-btn" type="button" data-demo="close-modal">知道了 <span>→</span></button></div>
+    </div>
+  </div>
+</div>
+
+<script src="game/code/features/ui-demo.js"></script>
+</body>
+</html>

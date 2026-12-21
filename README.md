@@ -27,6 +27,7 @@
 4. 首次点击页面后才会启用 WebAudio 环境音；进度保存在浏览器 `localStorage`（新键 `wmrs_save_v2`，**旧版 v1 存档不兼容**，也不会误读旧档）。存档新增 `yaw / pitch` 镜头朝向；旧 v2 存档缺少这两个字段时会默认面向北。
 5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 银发白衣骑士），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入你自己绑定骨骼与动作的模型**：8 根骨骼（Hips / Spine / 左右大腿·小腿·脚）与 6 组动作（待机 Idle / 行走 Walk / 奔跑 Run / 跳跃 Jump / 蹲下 CrouchIdle / 蹲行 CrouchWalk），由你提供的 `荷花少女已做骨骼和动作可复用.zip` 内 `huajian-girl.glb` 优化而来（约 2.18 万三角面、1.81MB）。在形象选择里选中她并点「动作预览」可实时查看、切换六组动作；游戏中按 `空格` 跳跃、`C` 蹲下（移动时自动蹲行）、`V` 切换第三人称可直接看到自己，联机时队友在 3D 场景中看到的就是这个模型并实时同步移动 / 跳跃 / 蹲下动作。其余 3 套尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`）。模型与动作详见下文「玩家形象与混元3D」。
 6. **双人联机（附近设备自动匹配）**：每台电脑都双击 [开始联机.bat](开始联机.bat)（等价于 `python server.py --host 0.0.0.0 --port 8787`，默认同时开启 UDP 发现端口 8787），浏览器打开各自的 `http://127.0.0.1:8787/`（或其它电脑直接打开房主页面 `http://<房主IP>:8787/`）。进入标题 →「联机模式 · 双人」后大厅会**自动搜索同一局域网里运行本游戏的附近设备**：一方填好昵称/形象后点「📡 让附近设备找到我」，另一方 1–3 秒内就会在「附近设备」列表看到这台电脑，点「**⚡ 一键匹配**」→ 服务器直接把两人配进同一房间并让双方同时进入游戏，**不必输入 IP、房间号，也不用房主再点开始**。若对方用旧方式手动「创建双人房间」并等待，附近设备列表会出现「⚡ 一键加入」。传统 4 位房间号仍保留在页面下方折叠区（兼容同一台电脑普通窗口 + InPrivate 窗口双开）。需要：同一 Wi-Fi/路由器、未开访客/AP 隔离；Windows 防火墙放行 Python（或 TCP+UDP 8787）。示例：`New-NetFirewallRule -DisplayName "Game Coop 8787" -Direction Inbound -Protocol TCP -LocalPort 8787 -Action Allow`（UDP 再建一条 `-Protocol UDP`）。联机只转发消息、不落盘；断线后可继续单人当前进度。`file://` 打开时发现接口会回退请求 `http://127.0.0.1:8787/api/discover`（服务器带 CORS 头），但需本机运行 server.py。
+7. **界面风格演示**：标题界面右下角「界面风格演示 ↗」或直接双击 [ui-demo.html](ui-demo.html)，在 8 个章节里看色彩令牌、面板角标、按钮、HUD 模拟、卡片、对话反馈与动效（含可拖动的 HUD 数值条与示例弹窗）。同源样式、零外链，不影响存档。
 
 > 也可以在本目录执行 `python -m http.server 8080`，再打开 `http://127.0.0.1:8080/`。  
 > 直接双击文件的 `file://` 方式已通过 `tests/file-open.mjs` 验证（含表世界与里世界两套 3D 场景加载）。
@@ -440,6 +441,25 @@
 
 ---
 
+## 界面视觉体系与风格演示（UI Theme v4）
+
+界面在 `game/styles/main.css` 之后又叠了一层 `game/styles/ui-theme.css`：只做「统一」与「增强」，不改任何布局尺寸与脚本钩子（`[data-action]`、`#hud` 内各 id 全部保留），因此既有测试与备份不受影响。
+
+- **色彩语义**（`:root` 令牌）：墨底 `--ui-ink` `#060a10`、纸色正文 `--ui-paper` `#ece6d8`、琥珀 `--ui-amber` `#dfb573`（目标 / 金饰 / 等级）、青 `--ui-teal` `#7fd0c0`（系统 / 已选 / 联机）、绯红 `--ui-red` `#d35d57`（危险 / 关键抉择）。同一屏里三种强调色不同时出现两种以上。
+- **面板框线语言**：模态框、对话框、联机大厅 / 求援 / 交易卡、游戏内聊天、联机停靠面板、危险面板、444 聊天室、HUD 目标牌与状态牌、鼠标提示，统一 2px 圆角 + 四角 13px L 形角标（危险面板自动换绯红、冷静态换青色）+ 模态框顶部两端渐隐的琥珀发丝线 + 白色内高光；沿用「模态 / 停靠 / HUD」三级阴影。
+- **控件**：全部可点控件共用一条缓动 `cubic-bezier(.2,.8,.2,1)` 与 1px 按压反馈；主按钮 `.solid-btn` 悬停有一道斜向扫光；`.ghost-btn` 新增青色语义变体 `.teal`；键帽统一顶边高光与底边厚度；焦点环统一为 1.5px 琥珀细环；所有滚动容器统一细轨卷轴。
+- **HUD 重排**：右上角的「状态牌 + 状态胶囊」收进一个 `.hud-right` 纵向流式容器（此前状态胶囊用固定 `top:150px` 定位，与成长信息行互相压叠），背包按钮 `.hud-bp-btn` 从成长信息行移到状态胶囊行；状态条加 10% 刻度分隔与顶部高光，目标牌菱形随节拍呼吸，底部键位提示加渐隐压边；联机停靠面板 `.mp-dock` 下移到 HUD 之下（`252u`）；停靠选择面板展开时（`body.mp-event-open`）自动收起右上 HUD 列，不再透字压叠。
+- **屏幕氛围**：`#stage::after` 在画面上叠一层很淡的暗角 + 扫描线（`z-index:5`：画布之上，HUD / 准星 / 交互提示 / 标题之下），让界面与 3D 场景统一到同一种「老式监视器」质感。
+- **降级**：`prefers-reduced-motion` 下关闭角标呼吸、主按钮扫光与按压位移。
+
+### 风格演示页 `ui-demo.html`
+
+标题界面右下角（版本行上方）新增「界面风格演示 ↗」链接，新标签打开根目录的 `ui-demo.html`；也可以直接双击该文件。它**直接加载同一份 `game/styles/main.css` + `ui-theme.css`**，页面上看到的就是游戏里的真实组件而不是静态效果图；0 外链、可 `file://` 打开。舞台缩放 `--u` 落在 `body.demo-body` 上（`calc(min(100vw,1280px)/1280)`），页面纵向滚动。
+
+章节：**01 色彩令牌** → **02 字体排印** → **03 面板与框线** → **04 按钮与控件** → **05 HUD 实战模拟**（拖动滑块实时改变精神 / 烛光条，低于 25 切低量闪烁态）→ **06 卡片与列表**（任务 / 道具 / 回声 / 文书 / 背包双栅 / 技能 / 选项 / 标签 / 结局统计）→ **07 对话与反馈**（对话框 / 三色提示条 / 追逐警报 / 实时危险面板）→ **08 动效演示**（升级特效 / 获得道具 / 技能脉冲 / 受击红闪 / 示例弹窗 / 提示条）。交互都在 `game/code/features/ui-demo.js`，由 `data-demo` 动作驱动；版式在 `game/styles/ui-demo.css`。`tests/capture-ui.mjs` 会把标题页、游戏内 HUD 与演示页各章节拍成 `docs/screenshots/ui-*.png`。
+
+---
+
 ## 项目结构
 
 更面向“想改哪个功能该找哪个文件”的速查表见 **[项目结构.md](项目结构.md)**。运行时源码统一放在 `game/`，入口 `index.html` 与联机 `server.py` 留在根目录；`玩家形象参考/` 是你提供的原始素材，保持不动。
@@ -451,6 +471,7 @@
 ├─ 开始联机.bat                       启动 server.py（0.0.0.0:8787 + UDP 8787 发现）并打开 http://127.0.0.1:8787/
 ├─ server.py                          联机服务器（Python 3 标准库）：静态文件 + WebSocket 房间转发 + 附近设备 UDP 发现 / /api/discover / publish·quickJoin
 ├─ 项目结构.md                        【文件地图】每个目录/文件干什么、常见改动该去哪里找
+├─ ui-demo.html                       界面视觉体系演示页（复用 game/styles/main.css + ui-theme.css；标题页右下角入口）
 ├─ README.md                          总说明（玩法、操作、系统设计、验收记录）
 ├─ AGENTS.md                          协作约定（形态边界、脚本顺序、存档/联机语义、任务后拉取推送并检查）
 │
@@ -464,7 +485,8 @@
 │  │  │  ├─ voice.js                 角色语音：15 套声线、Web Speech 中文 TTS、无 TTS 时降级音色
 │  │  │  ├─ cinematics.js            18 段 Canvas 过场动画（15 段剧情 + tvRiot / doorDeath / notLook 死亡演出）
 │  │  │  ├─ multiplayer.js           联机客户端：大厅、附近设备自动发现与一键匹配、房间、状态/进度同步、聊天、位置、求援画面、交易、双人看电视
-│  │  │  └─ avatar-preview.js        玩家形象 3D 动作试衣镜（独立小舞台，6 组动作切换）
+│  │  │  ├─ avatar-preview.js        玩家形象 3D 动作试衣镜（独立小舞台，6 组动作切换）
+│  │  │  └─ ui-demo.js                界面风格演示页的交互（示例弹窗 / 提示条 / 升级特效 / HUD 数值条）
 │  │  ├─ render/
 │  │  │  ├─ render3d.js              3D 引擎核心与表世界北街：WebGL 场景、相机、手电、天空/建筑/人物、联机队友 layer
 │  │  │  ├─ render3d-apartment.js    里世界十层公寓 3D 生成器：房间装修、NPC/鬼怪、镜头、电视怨灵、门外无面鬼
@@ -473,12 +495,14 @@
 │  │  │  └─ render-2d-fallback.js    旧版 2D 动态世界/实体/光照/地图（WebGL 失败时的回退）
 │  │  └─ vendor/                     第三方本地库（Three.js r128 + GLTFLoader + SkeletonUtils，MIT）
 │  ├─ styles/
-│  │  └─ main.css                    全部界面样式：16:9 舞台、HUD、HUD 面板、背包、手记、商店、危险面板、联机大厅/附近设备/聊天/交易、试衣镜
+│  │  ├─ main.css                    全部界面样式：16:9 舞台、HUD、HUD 面板、背包、手记、商店、危险面板、联机大厅/附近设备/聊天/交易、试衣镜
+│  │  ├─ ui-theme.css                统一界面视觉体系（UI Theme v4）：色彩令牌、面板角标框线、控件缓动/扫光/焦点环/卷轴、HUD 重排与刻度条、舞台暗角扫描线、标题页演示入口
+│  │  └─ ui-demo.css                 ui-demo.html 演示页专用版式
 │  └─ assets/
 │     └─ models/players/             玩家 3D 模型：manifest.json（模型清单）+ nv2.glb（荷花少女，用户 8 骨骼/6 动作版）
 │
 ├─ docs/
-│  └─ screenshots/                   展示截图（01–20 基础 3D、21–27 成长版、s3-* 第三阶段、hehua-* 荷花少女、tp-* 第三人称、nearby-* 附近设备匹配）
+│  └─ screenshots/                   展示截图（01–20 基础 3D、21–27 成长版、s3-* 第三阶段、hehua-* 荷花少女、tp-* 第三人称、nearby-* 附近设备匹配、ui-* UI Theme v4 标题/HUD/演示页）
 │
 ├─ tests/                            自动化验收脚本（零依赖 CDP + Node 内置 WebSocket）
 │  ├─ cdp.mjs                        CDP/Edge 测试工具
@@ -492,7 +516,7 @@
 │  ├─ thirdperson.mjs                第三人称 V 切换/自模型动作/镜头避障
 │  ├─ nearby-lan.mjs                 附近设备 UDP 发现/一键匹配/一键加入
 │  ├─ file-open.mjs                  file:// 直接打开验证
-│  ├─ capture.mjs / capture-growth.mjs / capture-stage3.mjs   重新生成 docs/screenshots 展示截图
+│  ├─ capture.mjs / capture-growth.mjs / capture-stage3.mjs / capture-ui.mjs   重新生成 docs/screenshots 展示截图（capture-ui.mjs 产出 ui-*：标题页 / 游戏内 HUD / 演示页 8 章节）
 │  ├─ shots/                         验收过程截图
 │  └─ *-last.log                     最近一次测试日志
 │
@@ -532,6 +556,7 @@ node tests/thirdperson.mjs       # 第三人称视角：V 切换 / 自己的角�
 node tests/nearby-lan.mjs        # 附近设备自动发现：启动两个模拟设备服务器（8811/8812）+ 两个浏览器，验证 UDP 发现、一键匹配、房主页匹配、手动房间一键加入
 node tests/capture.mjs           # 重新生成 20 张展示截图
 node tests/capture-stage3.mjs    # 重新生成 docs/screenshots/s3-*.png 14 张第三阶段截图
+node tests/capture-ui.mjs        # 重新生成 docs/screenshots/ui-*.png（标题页 / 游戏内 HUD / ui-demo 演示页）
 ```
 
 | 检查 | 最近结果 |
@@ -547,6 +572,7 @@ node tests/capture-stage3.mjs    # 重新生成 docs/screenshots/s3-*.png 14 张
 | `thirdperson.mjs` | **33 通过 / 0 失败；运行时错误 0 条**：默认第一人称与 HUD 指示；真实按 V 切第三人称（自身荷花少女（用户 8 骨骼版）GLB 深克隆+Mixer/6 动作/无队友名牌、镜头位于后上方约 3.12m、FOV 62°、隐藏准星与手臂）；按住 W / Shift+W 实时切换 Walk / Run、松开回 Idle；按 空格 播放 Jump 并回 Idle；按 C 蹲下切 CrouchIdle、蹲下按住 W 切 CrouchWalk、松开回 CrouchIdle、再按 C 回 Idle；公寓内第三人称跟随并正确渲染当前楼层（修掉整栋剔除黑屏）；俯仰极端值相机高度夹在脚底 +0.28~+2.68m 内；背靠墙体镜头臂立即缩短且落点不在碰撞体内；公寓内互切验证第一人称手臂/准星/眼高/自模型隐藏；表世界第三人称恢复；切回第一人称 FOV 72°/眼高约 1.68m；暂停菜单按钮切换并即时更新文案；`wmrs_view_mode_v1` 刷新后保持第三人称；`setViewMode` 静默切换；全程零运行时错误 |
 | `hehua-avatar.mjs` | **37 通过 / 0 失败；运行时错误 0 条**：GLB 结构（21,821 三角面、24,941 顶点、8 骨骼：Hips/Spine/UpperLeg·LowerLeg·Foot×左右、6 动画各 ≥24 通道、时长与原始一致、单张 326KB JPEG、无扩展、身高 1.58m 根缩放 1.327）；manifest 来源指向用户 zip 且字节数一致、原 zip 保留；试衣镜加载/切换 Idle·Walk·Run·Jump（播完自动回 Idle）·CrouchIdle·CrouchWalk、按钮只含新六段、帧计数增长、关闭释放；联机 A=荷花少女/B=nv1：队友端 `SkeletonUtils` 克隆+Mixer 加载 6 动作、动画时钟推进、真实按键 空格 → Jump 广播与自动回 Idle、C → CrouchIdle 且 crouch=true 广播、蹲下按 D → CrouchWalk（松开回 CrouchIdle）、再按 C 站起、D → Walk、Shift+D → Run、松开回 Idle；nv1 仍为内置初始低模、两端零运行时错误 |
 | `capture.mjs` / `capture-stage3.mjs` | 01–20 仍为上一轮生成的 BUILD 3.0 展示截图；21–27 由 `tests/capture-growth.mjs` 生成；s3-*.png 14 张由 `tests/capture-stage3.mjs` 重新生成（含修复后的完整实时画面与不遮挡的选择面板）。`capture.mjs` 已适配开局形象弹框（新增 `02-avatar-picker.png` 入口），本轮未重跑全量旧展示图 |
+| `capture-ui.mjs` | **通过**（运行时错误 0 条）：ui-*.png 12 张——`ui-title`（标题页含演示入口）、`ui-ingame-hud`（3D 内 HUD：右上状态牌不再与状态胶囊压叠）、`ui-demo-01-hero` 至 `ui-demo-11-hud-low`（演示页 8 章节、升级特效、示例弹窗、HUD 低量态）；演示页的弹窗关闭 / 提示条 / 特效 / 滑块交互均在脚本中实际点击验证 |
 
 `systems.mjs` 实际覆盖（89 项断言，`tests/systems-last.log`）：
 

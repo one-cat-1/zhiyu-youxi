@@ -1,0 +1,256 @@
+/* ============================================================================
+   完美人生：一号公寓 — 统一界面视觉体系（UI Theme v4）
+   在 style.css 之后加载：只做「统一」与「增强」，不改变既有布局尺寸与脚本钩子。
+   设计语言：深空科技 · 夜班探案 —— 墨蓝底 / 纸色正文 / 琥珀主强调 / 青色系统信息 / 绯红危险。
+   所有尺寸仍按 --u（16:9 舞台等比缩放）计算，保证与既有界面同比例。
+   ============================================================================ */
+
+:root {
+  /* —— 色彩令牌 —— */
+  --ui-ink: #060a10;                       /* 墨底 */
+  --ui-ink-2: #0b1219;                     /* 抬高一级的底 */
+  --ui-paper: #ece6d8;                     /* 纸色正文 */
+  --ui-amber: #dfb573;                     /* 主强调：目标 / 金饰 / 等级 */
+  --ui-amber-soft: #f0d5a6;
+  --ui-teal: #7fd0c0;                      /* 系统信息 / 联机 / 已选 */
+  --ui-red: #d35d57;                       /* 危险 / 关键剧情 */
+  /* —— 描边与分隔 —— */
+  --ui-line: rgba(214, 190, 145, .24);
+  --ui-line-soft: rgba(255, 255, 255, .07);
+  --ui-line-teal: rgba(127, 208, 192, .34);
+  --ui-line-red: rgba(211, 93, 87, .5);
+  --ui-corner: rgba(223, 181, 115, .6);
+  --ui-hair: rgba(223, 181, 115, .55);
+  /* —— 动效 —— */
+  --ui-ease: cubic-bezier(.2, .8, .2, 1);
+  --ui-dur: .18s;
+  /* —— 卷轴 —— */
+  --ui-scroll: rgba(223, 181, 115, .32);
+}
+
+/* ============================ 1. 面板框线统一 ============================ */
+/* 所有「浮在画面上的牌子」共享同一套：2px 圆角 + 四角 L 形金色角标 + 顶部发丝高光。 */
+.modal-card, .dialog-box, .mp-lobby-card, .mp-help-card, .mp-trade-card,
+.mp-chat, .mp-dock, .chat-wrap, .danger-panel .dp-card,
+.hud-objective, .hud-status, .fp-mouse-hint {
+  border-radius: calc(var(--u) * 2);
+}
+.mp-lobby-card, .mp-help-card, .mp-trade-card, .chat-wrap, .danger-panel .dp-card { position: relative; }
+
+.modal-card::before, .dialog-box::before, .mp-lobby-card::before, .mp-help-card::before,
+.mp-trade-card::before, .mp-chat::before, .mp-dock::before, .chat-wrap::before,
+.danger-panel .dp-card::before, .hud-objective::before, .hud-status::before, .fp-mouse-hint::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  --c: var(--ui-corner);
+  --lw: calc(var(--u) * 13);
+  --lt: max(1px, calc(var(--u) * 1));
+  background-image:
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c));
+  background-repeat: no-repeat;
+  background-size:
+    var(--lw) var(--lt), var(--lt) var(--lw),
+    var(--lw) var(--lt), var(--lt) var(--lw),
+    var(--lw) var(--lt), var(--lt) var(--lw),
+    var(--lw) var(--lt), var(--lt) var(--lw);
+  background-position:
+    left top, left top,
+    right top, right top,
+    left bottom, left bottom,
+    right bottom, right bottom;
+  opacity: .85;
+}
+/* 危险 / 冷静态面板沿用自身语义色，不抢角标 */
+.danger-panel .dp-card::before { --c: rgba(255, 150, 135, .55); }
+.danger-panel .dp-card.calm::before { --c: rgba(127, 208, 192, .55); }
+
+/* 模态框顶部发丝高光：把「完美人生」的琥珀细线收到标题栏上沿 */
+.modal-card::after {
+  content: ''; position: absolute; left: 6%; right: 6%; top: 0; height: 1px; z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--ui-hair), transparent);
+}
+.modal-card, .mp-lobby-card, .mp-help-card, .mp-trade-card {
+  box-shadow: 0 calc(var(--u) * 26) calc(var(--u) * 90) rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.hud-objective {
+  box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.hud-status {
+  box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+
+/* ============================ 2. 控件统一 ============================ */
+/* 一句过渡曲线、一次按压反馈，覆盖全部可点控件（不改各自的配色与尺寸）。 */
+.solid-btn, .ghost-btn, .item-use, .skill-up, .skill-slot-btn, .bp-action, .attr-plus,
+.bp-filter, .hud-bp-btn, .dialog-voice, .dialog-collapse, .modal-x, .mp-advice-btn,
+.mp-dock-btns button, .dp-actions button, .choice-dock-note button, .skill-slot,
+.choice-btn, .bp-card, .avatar-card, .mp-avatar-card, .keypad-keys button,
+.mp-pop-actions button, .mpc-input input, .mp-field input, .mp-join input, .mpt-item input,
+.mirror-face, .journal-tab, .menu-btn {
+  transition-timing-function: var(--ui-ease);
+  transition-duration: var(--ui-dur);
+  -webkit-tap-highlight-color: transparent;
+}
+.solid-btn:active, .ghost-btn:active, .item-use:active, .skill-up:active, .skill-slot-btn:active,
+.bp-action:active, .attr-plus:active, .bp-filter:active, .hud-bp-btn:active, .dialog-voice:active,
+.mp-advice-btn:active, .mp-dock-btns button:active, .dp-actions button:active,
+.choice-dock-note button:active, .skill-slot:active, .keypad-keys button:active,
+.mirror-face:active, .bp-card:active, .avatar-card:active, .mp-avatar-card:active {
+  transform: translateY(1px);
+}
+
+/* 主按钮：悬停时一道斜向扫光 */
+.solid-btn { position: relative; overflow: hidden; }
+.solid-btn::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgba(255, 240, 220, .22) 48%, transparent 64%);
+  transform: translateX(-130%); transition: transform .6s var(--ui-ease);
+}
+.solid-btn:hover::after, .solid-btn:focus-visible::after { transform: translateX(130%); }
+
+.ghost-btn:hover, .ghost-btn:focus-visible { box-shadow: inset 0 0 calc(var(--u) * 18) rgba(223, 181, 115, .09); }
+/* 青色语义变体：与 .ghost-btn.amber / .danger 并列，供系统类操作使用 */
+.ghost-btn.teal { color: #bfe9e0; border-color: rgba(127, 208, 192, .42); }
+.ghost-btn.teal:hover, .ghost-btn.teal:focus-visible { border-color: var(--teal); background: rgba(127, 208, 192, .12); color: #eafaf6; }
+
+/* 键帽：统一顶边高光与底边厚度 */
+kbd {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 1px 0 rgba(0, 0, 0, .45);
+  border-radius: calc(var(--u) * 2);
+}
+
+/* 焦点环：键盘可达性统一成琥珀细环 */
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: calc(var(--u) * 1.5) solid rgba(223, 181, 115, .9);
+  outline-offset: calc(var(--u) * 2);
+}
+input:focus-visible { outline: none; }
+
+/* 文本选区 */
+::selection { background: rgba(223, 181, 115, .3); color: #fff6e6; }
+
+/* 卷轴：所有可滚动容器同一套细轨 */
+.modal-body, .journal-content, .bp-grid, .chat-list, .mpc-list, .ending-body,
+.choice-text, .mpt-offer, .mp-lobby-card, .mp-help-card, .mp-trade-card, .bp-detail,
+.mp-overlay, .avatar-preview-side, .keypad-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-scroll) transparent;
+}
+.modal-body::-webkit-scrollbar, .journal-content::-webkit-scrollbar, .bp-grid::-webkit-scrollbar,
+.chat-list::-webkit-scrollbar, .mpc-list::-webkit-scrollbar, .ending-body::-webkit-scrollbar,
+.choice-text::-webkit-scrollbar, .mpt-offer::-webkit-scrollbar, .mp-lobby-card::-webkit-scrollbar,
+.mp-help-card::-webkit-scrollbar, .mp-trade-card::-webkit-scrollbar {
+  width: calc(var(--u) * 5); height: calc(var(--u) * 5);
+}
+.modal-body::-webkit-scrollbar-track, .journal-content::-webkit-scrollbar-track, .bp-grid::-webkit-scrollbar-track,
+.chat-list::-webkit-scrollbar-track, .mpc-list::-webkit-scrollbar-track, .ending-body::-webkit-scrollbar-track,
+.choice-text::-webkit-scrollbar-track, .mpt-offer::-webkit-scrollbar-track, .mp-lobby-card::-webkit-scrollbar-track,
+.mp-help-card::-webkit-scrollbar-track, .mp-trade-card::-webkit-scrollbar-track { background: rgba(255, 255, 255, .03); }
+.modal-body::-webkit-scrollbar-thumb, .journal-content::-webkit-scrollbar-thumb, .bp-grid::-webkit-scrollbar-thumb,
+.chat-list::-webkit-scrollbar-thumb, .mpc-list::-webkit-scrollbar-thumb, .ending-body::-webkit-scrollbar-thumb,
+.choice-text::-webkit-scrollbar-thumb, .mpt-offer::-webkit-scrollbar-thumb, .mp-lobby-card::-webkit-scrollbar-thumb,
+.mp-help-card::-webkit-scrollbar-thumb, .mp-trade-card::-webkit-scrollbar-thumb {
+  background: var(--ui-scroll); border-radius: 99px;
+}
+.modal-body::-webkit-scrollbar-thumb:hover, .chat-list::-webkit-scrollbar-thumb:hover,
+.ending-body::-webkit-scrollbar-thumb:hover { background: rgba(223, 181, 115, .55); }
+
+/* ============================ 3. HUD 统一 ============================ */
+/* 右上角 HUD 改为纵向流式排布：状态牌 → 状态胶囊，杜绝原先固定 top 造成的互相压叠 */
+.hud-right {
+  position: absolute; right: calc(var(--u) * 28); top: calc(var(--u) * 22);
+  width: calc(var(--u) * 248);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 8);
+  pointer-events: none;
+  transition: opacity .18s var(--ui-ease);
+}
+/* 停靠选择面板展开时（body.mp-event-open）收起右上 HUD 列：面板会盖住它，露出来只会互相压字 */
+body.mp-event-open .hud-right { opacity: 0; }
+.hud-right .hud-status { position: relative; width: auto; right: auto; top: auto; }
+.hud-right .hud-state { position: static; }
+.hud-right .hud-bp-btn { flex-shrink: 0; }
+.hud-growth { flex-wrap: wrap; row-gap: calc(var(--u) * 4); }
+
+/* 联机面板下移到右上 HUD 之下，避免与状态胶囊压叠 */
+.mp-dock { top: calc(var(--u) * 252); }
+
+/* 目标牌：菱形指示符随节拍呼吸 */
+.obj-mark { animation: uiObjPulse 2.6s ease-in-out infinite; }
+@keyframes uiObjPulse {
+  0%, 100% { box-shadow: 0 0 calc(var(--u) * 6) rgba(223, 181, 115, .35); opacity: .82; }
+  50% { box-shadow: 0 0 calc(var(--u) * 15) rgba(223, 181, 115, .85); opacity: 1; }
+}
+
+/* 状态条：10% 刻度分隔 + 顶部高光，数值一眼可读 */
+.stat-bar, .danger-panel .dp-bar { position: relative; }
+.stat-bar::after, .danger-panel .dp-bar::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), rgba(2, 6, 10, .75) calc(10% - 1px), rgba(2, 6, 10, .75) 10%);
+}
+.stat-bar i, .danger-panel .dp-bar i { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+
+/* 底部键位提示：压暗一层并加一条渐隐压边，画面底部不再抢戏 */
+.hud-controls { color: rgba(206, 220, 224, .52); }
+#hud::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 92);
+  z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(2, 5, 9, .58));
+}
+#hud .skill-bar, #hud .hud-controls { z-index: 3; }
+
+/* 状态胶囊：统一静音底，激活态才发光 */
+.pill { border-radius: calc(var(--u) * 2); backdrop-filter: blur(2px); }
+.pill.on { box-shadow: 0 0 calc(var(--u) * 12) rgba(223, 181, 115, .18); }
+.pill.crouch { box-shadow: 0 0 calc(var(--u) * 12) rgba(127, 208, 192, .16); }
+
+/* 技能槽：可点态描边呼吸，提示「按 Q / R」 */
+.skill-slot:not(.locked) { position: relative; overflow: hidden; }
+.skill-slot:not(.locked)::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, transparent, rgba(127, 208, 192, .85), transparent);
+  opacity: .65;
+}
+
+/* 对话继续按钮：悬停上浮 */
+.dialog-next { transition: transform var(--ui-dur) var(--ui-ease), color var(--ui-dur) var(--ui-ease); }
+.dialog-next:hover { transform: translateY(-1px); }
+
+/* 追逐警报单行显示，避免在窄容器里折成两行 */
+.chase-alert { white-space: nowrap; }
+
+/* 区域横幅：进入时加一条自上而下的扫光（保留既有 zoneIn 时序） */
+.zone-banner .zb-name { text-shadow: 0 0 calc(var(--u) * 30) rgba(223, 181, 115, .22), 0 2px 18px rgba(0, 0, 0, .9); }
+
+/* ============================ 4. 屏幕氛围 ============================ */
+/* 3D 视口上的暗角 + 极细扫描线：把界面与场景统一到「老式监视器」的同一种质感。
+   z-index 5：在画布（0/1）之上、HUD（10）、准星（9）、提示（11/12）、标题（15）之下。 */
+#stage::after {
+  content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(2, 4, 8, 0) 54%, rgba(2, 4, 8, .3) 86%, rgba(1, 2, 4, .55) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px);
+}
+
+/* 标题页：演示页入口（底部右侧，紧贴版本行上方） */
+.title-demo-link {
+  position: absolute; right: calc(var(--u) * 40); bottom: calc(var(--u) * 42);
+  display: inline-flex; align-items: center; gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 4) calc(var(--u) * 10);
+  font-size: calc(var(--u) * 11); letter-spacing: calc(var(--u) * 2); text-decoration: none;
+  color: rgba(223, 181, 115, .78); border: 1px solid rgba(223, 181, 115, .26);
+  background: rgba(6, 11, 17, .55); border-radius: calc(var(--u) * 2);
+  transition: color var(--ui-dur) var(--ui-ease), border-color var(--ui-dur) var(--ui-ease), background var(--ui-dur) var(--ui-ease);
+}
+.title-demo-link:hover, .title-demo-link:focus-visible {
+  color: #fff2d8; border-color: rgba(223, 181, 115, .7); background: rgba(45, 32, 15, .62);
+}
+
+/* ============================ 5. 降级 ============================ */
+@media (prefers-reduced-motion: reduce) {
+  .obj-mark, .skill-slot:not(.locked)::before { animation: none; }
+  .solid-btn::after { display: none; }
+  .solid-btn:active, .ghost-btn:active, .skill-slot:active, .bp-card:active, .avatar-card:active { transform: none; }
+}
