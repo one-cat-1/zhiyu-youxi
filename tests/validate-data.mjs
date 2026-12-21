@@ -157,6 +157,19 @@ for (const rel of ['game/code/render/render3d.js', 'game/code/render/render3d-ap
 const gameSrc = fs.readFileSync(path.join(ROOT, 'game/code/core/game.js'), 'utf8');
 check(gameSrc.includes('requestPointerLock') && gameSrc.includes('movementX') && gameSrc.includes('setLook') && gameSrc.includes('updatePointerHud'), 'game.js 接入指针锁定 / 鼠标环视 / 调试视角 API / HUD 提示');
 check(html.includes('第一人称 3D 大世界') && html.includes('BUILD 3.0'), '标题与版本号更新为 BUILD 3.0 · 第一人称 3D 大世界');
+check(html.indexOf('game/assets/voice/index.js') > html.indexOf('game/code/core/data.js') && html.indexOf('game/assets/voice/index.js') < html.indexOf('game/code/features/voice.js'), '配音索引 game/assets/voice/index.js 在 data.js 之后、voice.js 之前加载');
+{
+  // MiMo 离线配音：索引与清单一致、每条台词都有 mp3、不含外链
+  const vdir = path.join(ROOT, 'game/assets/voice');
+  const vlines = JSON.parse(fs.readFileSync(path.join(vdir, 'lines.json'), 'utf8'));
+  const idxSrc = fs.readFileSync(path.join(vdir, 'index.js'), 'utf8');
+  const idx = JSON.parse(idxSrc.replace(/^[\s\S]*?window\.GameVoiceIndex = /, '').replace(/;\s*$/, ''));
+  const miss = vlines.filter(e => !fs.existsSync(path.join(vdir, idx[e.text] ? idx[e.text].f : '__none__')));
+  check(vlines.length >= 350 && Object.keys(idx).length === vlines.length, `MiMo 配音索引覆盖全部台词（${vlines.length} 条）`, Object.keys(idx).length);
+  check(miss.length === 0, '每条台词都能在 game/assets/voice/ 找到对应的 mp3 文件', miss.slice(0, 3).map(e => e.id));
+  check(!/https?:\/\//.test(idxSrc) && vlines.every(e => e.text && e.say && e.dir && e.voice), '配音索引/清单无外链，每条都有台词、朗读文本、导演提示与音色');
+  check(fs.existsSync(path.join(ROOT, 'game/code/features/voice.js')) && fs.readFileSync(path.join(ROOT, 'game/code/features/voice.js'), 'utf8').includes('GameVoiceIndex'), 'voice.js 接入 GameVoiceIndex（命中优先播本地配音）');
+}
 
 console.log(`\n静态校验：${pass} 通过 / ${fail} 失败`);
 if (fail) { fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), 'FAIL\n' + errors.join('\n'), 'utf8'); process.exit(1); }

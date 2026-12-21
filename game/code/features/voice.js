@@ -1,20 +1,27 @@
 /* ============================================================
-   完美人生：一号公寓 — 角色语音模块（离线浏览器语音合成）
+   完美人生：一号公寓 — 角色语音模块（MiMo 本地配音 + 浏览器语音降级）
    负责人：Voice / 与 game.js 的对话系统自动联动
    说明：
-   - 优先使用浏览器内置 Web Speech API（Windows Edge 自带 Microsoft Huihui 等中文语音），
-     按角色切换音高、语速与音色，不需要联网、不需要额外音频文件。
-   - 浏览器没有可用中文语音时，自动降级为 WebAudio 合成的“角色音色”（每个角色一组不同的音高/音型），
-     由 game.js 的 updateDialog 在逐字显示时驱动，同样能听出是谁在说话。
-   - 设置持久化在 localStorage 的 wmrs_voice_v1 中。
+   - 首选：仓库内 assets/voice 下的 MiMo 配音（由 tools/voice_cast.mjs + tools/mimo_tts.py 离线预生成，
+     每条台词一个 mp3，含角色专属音色与情绪表演，见 assets/voice/index.js 的 台词→文件 映射）。
+     按台词原文逐字查表，命中就用 HTMLAudioElement 播放（file:// 直接打开也能播），一句只播一次。
+   - 未命中（例如测试里的临时台词、数字超出台词表的变体）：回退到浏览器内置 Web Speech API，
+     按角色切换音高、语速与音色。
+   - 环境没有中文 TTS 语音时，再降级为 WebAudio 合成的“角色音色”（每个角色一组不同的音高/音型），
+     由 game.js 的 updateDialog 在逐字显示时驱动，同样能听得出是谁在说话。
+   - 设置持久化在 localStorage 的 wmrs_voice_v1 中；语速滑条同时作用于配音播放速度与 Web Speech。
    ============================================================ */
 (function () {
   'use strict';
 
   const KEY = 'wmrs_voice_v1';
+  const CLIP_DIR = 'game/assets/voice/';
   let enabled = true, rate = 1;
   let spokenCount = 0, mode = 'idle', lastUtterance = '', currentSpeaker = '', activeUtt = null, speaking = false;
   let cachedVoices = [];
+  // —— MiMo 本地配音索引（assets/voice/index.js，必须在 voice.js 之前加载；缺失时自动跳过） ——
+  let clipIndex = (window.GameVoiceIndex && typeof window.GameVoiceIndex === 'object') ? window.GameVoiceIndex : null;
+  let clipAudio = null, clipCount = 0, clipUrl = '', clipFailed = {}, clipMissed = [];
 
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -94,20 +101,59 @@
       .slice(0, 420);
   }
 
+  // —— 本地配音：按台词原文查表（逐字一致），干净文本兜底 ——
+  function lookupClip(raw) {
+    if (!clipIndex) return null;
+    let e = clipIndex[raw];
+    if (!e) e = clipIndex[raw.trim()];
+    if (!e) { const c = cleanText(raw); if (c) e = clipIndex[c]; }
+    return (e && typeof e.f === 'string') ? e : null;
+  }
+  function clipReady() { return !!clipIndex && typeof window.Audio === 'function'; }
+  function ensureAudio() {
+    if (clipAudio) return clipAudio;
+    if (typeof window.Audio !== 'function') return null;
+    clipAudio = new window.Audio();
+    clipAudio.preload = 'auto';
+    clipAudio.volume = 0.95;
+    try { clipAudio.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { /* ignore */ }
+    clipAudio.onended = function () { if (speaking && mode === 'clip') speaking = false; };
+    clipAudio.onerror = function () { /* 文件缺失/解码失败：这一句就安静，下一句照常查表或回退 */ };
+    return clipAudio;
+  }
+  // 播放本地配音：返回 true 表示已交给 audio（命中且文件不是已知坏文件）
+  function playClip(entry, raw, p) {
+    const a = ensureAudio();
+    if (!a) return false;
+    const url = CLIP_DIR + entry.f;
+    if (clipFailed[url]) return false;
+    try {
+      clipUrl = url;
+      if (a.src !== url && a.getAttribute('src') !== url) { a.setAttribute('src', url); a.load(); }
+      else { try { a.currentTime = 0; } catch (e) { /* ignore */ } }
+      try { a.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { /* ignore */ }
+      activeUtt = null; speaking = true; mode = 'clip'; spokenCount++; clipCount++;
+      const pr = a.play();
+      if (pr && typeof pr.then === 'function') {
+        pr.catch(function () {
+          // 自动播放策略拒绝或文件读取失败 → 这一句改走浏览器语音 / 逐字音色
+          clipFailed[url] = true;
+          if (mode === 'clip' && lastUtterance === cleanText(raw)) { speaking = false; fallbackSpeak(cleanText(raw), p); }
+        });
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
   function stop() {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    if (clipAudio) { try { clipAudio.pause(); clipAudio.currentTime = 0; } catch (e) { /* ignore */ } }
     activeUtt = null; speaking = false;
   }
 
-  function speak(speaker, text) {
-    stop();
-    currentSpeaker = String(speaker || '');
-    const p = profileFor(speaker);
-    if (!enabled) { mode = 'off'; lastUtterance = ''; return 'off'; }
-    const clean = cleanText(text);
-    lastUtterance = clean;
+  // 浏览器 Web Speech：成功返回 'tts'，否则 'blip'
+  function fallbackSpeak(clean, p) {
     if (!clean) { mode = 'off'; return 'off'; }
-    // 只有确实存在中文语音时才交给 Web Speech，否则走逐字音色降级，避免无声卡死
     if (window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function' && zhVoices().length > 0) {
       try {
         const utt = new window.SpeechSynthesisUtterance(clean);
@@ -129,21 +175,46 @@
     return 'blip';
   }
 
+  function speak(speaker, text) {
+    stop();
+    currentSpeaker = String(speaker || '');
+    const p = profileFor(speaker);
+    if (!enabled) { mode = 'off'; lastUtterance = ''; return 'off'; }
+    const raw = String(text == null ? '' : text);
+    const clean = cleanText(text);
+    lastUtterance = clean;
+    if (!clean || !raw.trim()) { mode = 'off'; return 'off'; }
+    // 1) MiMo 本地配音（有就优先；缺失/坏文件则往下）
+    const entry = lookupClip(raw);
+    if (entry && playClip(entry, raw, p)) return mode;
+    if (!entry && clipIndex) { try { if (clipMissed.length < 30) clipMissed.push(raw.slice(0, 60)); } catch (e) { /* ignore */ } }
+    // 2) Web Speech → 3) 逐字音色
+    return fallbackSpeak(clean, p);
+  }
+
   function blipFor(speaker) { return profileFor(speaker).blip; }
   function toggle() { enabled = !enabled; if (!enabled) stop(); persist(); return enabled; }
   function setEnabled(on) { enabled = !!on; if (!enabled) stop(); persist(); return enabled; }
-  function setRate(r) { rate = clamp(Number(r) || 1, 0.6, 1.6); persist(); return rate; }
+  function setRate(r) {
+    rate = clamp(Number(r) || 1, 0.6, 1.6);
+    if (clipAudio) { try { clipAudio.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { /* ignore */ } }
+    persist(); return rate;
+  }
   function onUserGesture() { try { if (enabled && window.speechSynthesis && typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume(); } catch (e) { /* ignore */ } }
 
   window.GameVoice = {
     speak, stop, toggle, setEnabled, setRate, rate: () => rate, onUserGesture, refreshVoices,
     profileFor, profileKey, blipFor, cleanText, PROFILES,
+    lookupClip, clipReady,
     get enabled() { return enabled; },
     getState() {
       refreshVoices();
       let voices = [], zh = [];
       try { voices = cachedVoices.map(v => ({ name: v.name, lang: v.lang })); zh = zhVoices().map(v => ({ name: v.name, lang: v.lang })); } catch (e) { /* ignore */ }
-      return { supported: !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'), enabled, rate, mode, speaking, spokenCount, lastUtterance, currentSpeaker, currentProfile: profileKey(currentSpeaker), voices, zhVoices: zh, ttsAvailable: zh.length > 0 };
+      return {
+        supported: !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'), enabled, rate, mode, speaking, spokenCount, lastUtterance, currentSpeaker, currentProfile: profileKey(currentSpeaker), voices, zhVoices: zh, ttsAvailable: zh.length > 0,
+        clips: { available: clipReady(), size: clipIndex ? Object.keys(clipIndex).length : 0, played: clipCount, url: clipUrl, failed: Object.keys(clipFailed).length, missed: clipMissed.slice() }
+      };
     }
   };
 })();
