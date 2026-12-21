@@ -24,7 +24,7 @@
 3. 进入游戏后 **点击 3D 画面锁定鼠标** 即可环视：移动鼠标转头，`W/S` 沿视线前进/后退，`A/D` 相对镜头左右横移。打开手记、背包、地图、对话、选择界面时鼠标自动释放；**关闭界面或结束对话后会自动重新请求并接回鼠标锁定**，连续对话只在最后一段结束后接回，不需要每段对话后都点一次画面。首次引导大卡片只在还没成功锁定过鼠标时出现，之后不会反复弹出；HUD 底栏始终保留“鼠标 第一人称环视 / 点击锁定”。若浏览器/内嵌环境拒绝指针锁定，点一下画面或**按住左键在 3D 画面上拖动也能环视**。
 4. 首次点击页面后才会启用 WebAudio 环境音；进度保存在浏览器 `localStorage`（新键 `wmrs_save_v2`，**旧版 v1 存档不兼容**，也不会误读旧档）。存档新增 `yaw / pitch` 镜头朝向；旧 v2 存档缺少这两个字段时会默认面向北。
 5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 银发白衣骑士），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入你自己绑定骨骼与动作的模型**：8 根骨骼（Hips / Spine / 左右大腿·小腿·脚）与 6 组动作（待机 Idle / 行走 Walk / 奔跑 Run / 跳跃 Jump / 蹲下 CrouchIdle / 蹲行 CrouchWalk），由你提供的 `荷花少女已做骨骼和动作可复用.zip` 内 `huajian-girl.glb` 优化而来（约 2.18 万三角面、1.81MB）。在形象选择里选中她并点「动作预览」可实时查看、切换六组动作；游戏中按 `空格` 跳跃、`C` 蹲下（移动时自动蹲行）、`V` 切换第三人称可直接看到自己，联机时队友在 3D 场景中看到的就是这个模型并实时同步移动 / 跳跃 / 蹲下动作。其余 3 套尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`）。模型与动作详见下文「玩家形象与混元3D」。
-6. **双人联机**：双击 [开始联机.bat](开始联机.bat)（等价于 `python server.py --host 0.0.0.0 --port 8787`），浏览器自动打开 `http://127.0.0.1:8787/`。玩家 A：标题 →「联机模式 · 双人」→ 填昵称、选形象 →「创建双人房间」→ 把 4 位房间号和服务器地址告诉 B；玩家 B 用同一网址（局域网用服务器窗口打印的 `http://<主机IP>:8787/`）→ 同一面板输入房间号 →「加入房间」。两人到齐后房主点「开始双人探索」。**同一台电脑测试请用一个普通窗口 + 一个 InPrivate 窗口**（或两个不同浏览器），避免两号共用同一份本地存档。联机只转发消息、不落盘；断线后可继续单人当前进度。`file://` 直接打开的页面无法建立联机时，会回退尝试 `ws://127.0.0.1:8787/ws`，因此需要本机运行服务器。
+6. **双人联机（附近设备自动匹配）**：每台电脑都双击 [开始联机.bat](开始联机.bat)（等价于 `python server.py --host 0.0.0.0 --port 8787`，默认同时开启 UDP 发现端口 8787），浏览器打开各自的 `http://127.0.0.1:8787/`（或其它电脑直接打开房主页面 `http://<房主IP>:8787/`）。进入标题 →「联机模式 · 双人」后大厅会**自动搜索同一局域网里运行本游戏的附近设备**：一方填好昵称/形象后点「📡 让附近设备找到我」，另一方 1–3 秒内就会在「附近设备」列表看到这台电脑，点「**⚡ 一键匹配**」→ 服务器直接把两人配进同一房间并让双方同时进入游戏，**不必输入 IP、房间号，也不用房主再点开始**。若对方用旧方式手动「创建双人房间」并等待，附近设备列表会出现「⚡ 一键加入」。传统 4 位房间号仍保留在页面下方折叠区（兼容同一台电脑普通窗口 + InPrivate 窗口双开）。需要：同一 Wi-Fi/路由器、未开访客/AP 隔离；Windows 防火墙放行 Python（或 TCP+UDP 8787）。示例：`New-NetFirewallRule -DisplayName "Game Coop 8787" -Direction Inbound -Protocol TCP -LocalPort 8787 -Action Allow`（UDP 再建一条 `-Protocol UDP`）。联机只转发消息、不落盘；断线后可继续单人当前进度。`file://` 打开时发现接口会回退请求 `http://127.0.0.1:8787/api/discover`（服务器带 CORS 头），但需本机运行 server.py。
 
 > 也可以在本目录执行 `python -m http.server 8080`，再打开 `http://127.0.0.1:8080/`。  
 > 直接双击文件的 `file://` 方式已通过 `tests/file-open.mjs` 验证（含表世界与里世界两套 3D 场景加载）。
@@ -212,9 +212,16 @@
 
 ### 6. 双人联机（`server.py` + `js/multiplayer.js`）
 
-- **服务器**：`server.py` 纯 Python 3 标准库（`http.server` + `socket` + `threading`），自带原生 WebSocket 升级/掩码帧处理，零第三方包。静态服务根目录即游戏目录（禁止访问 `tests/`、备份目录与服务器源码），`/api/health` 返回 JSON，`/ws` 提供房间转发；房间号 4 位（去除易混淆字符），每房最多 2 人，不存盘，空房回收。`--host` 默认 `127.0.0.1`（本机双开）；`开始联机.bat` 用 `--host 0.0.0.0 --port 8787` 供局域网另一台设备访问。
+- **服务器**：`server.py` 纯 Python 3 标准库（`http.server` + `socket` + `threading`），自带原生 WebSocket 升级/掩码帧处理，零第三方包。静态服务根目录即游戏目录（禁止访问 `tests/`、备份目录与服务器源码），`/api/health` 返回 JSON，`/ws` 提供房间转发；房间号 4 位（去除易混淆字符），每房最多 2 人，不存盘，空房回收。`--host` 默认 `127.0.0.1`（本机双开）；`开始联机.bat` 用 `--host 0.0.0.0 --port 8787` 供局域网另一台设备访问。**附近设备发现**：同一进程额外在 UDP `--discover-port`（默认等于 HTTP 端口 8787，可 `--discover-port N` 修改、`--no-discover` 关闭）监听 `wmrs-lan-discover` v1 探测，回复设备名、HTTP 端口、正在发布等待匹配的主机列表 `hosts` 和未满可加入房间列表 `rooms`；`GET /api/discover` 会向 `255.255.255.255`、本机子网广播地址与 `127.0.0.1` 发送探测并收集 1.1 秒内的回复，返回本机+附近设备 JSON（带 `Access-Control-Allow-Origin: *`）。自动过滤 198.18/198.19 Clash 虚拟网卡与链路本地地址，确保返回可连接的局域网 IP（同机多开测试时不同 `--port` 的实例也会分列为独立设备）。
 - **客户端**：`js/multiplayer.js`（在 `game.js` 之前加载，依赖 `window.__WMRS__` 与 `GameData.AVATARS`）实现 `window.GameMP`。WebSocket 地址：页面经 http(s) 打开时用同源 `/ws`；`file://` 回退 `ws://127.0.0.1:8787/ws`。
-- **大厅**：标题菜单 06「联机模式 · 双人」→ 昵称、4 张形象卡（用裁剪后的正面参考图，真实加载）、创建/加入房间（4 位房间号）、房间内玩家列表（你/队友/房主标识）、开始/离开/复制房间号。双方用各自选的昵称与形象进入同一新世界（联机大厅开始的是一个全新的双人夜晚；开局会写入当前浏览器的 `wmrs_save_v2`，所以同一浏览器双开请用 InPrivate 窗口隔离两人的存储）。
+- **附近设备自动匹配（本版新增，默认联机方式）**：
+  - 打开联机大厅即自动调用本机 `/api/discover` 开始搜索，每 3.2 秒刷新一次（可点「🔄 重新搜索」）。面板列出局域网里所有运行 `server.py` 的电脑：🖥 设备名、`IP:端口`、状态（`🟢 等待匹配 · 昵称（形象）` / `🟢 房间等待加入 · 房主名 (1/2)` / `⚪ 在线 · 暂无等待中的玩家`）。未开启匹配的设备按钮显示禁用「未开启匹配」。
+  - **主机**：在大厅填好昵称/形象后点「📡 让附近设备找到我」→ WebSocket `publish {name,avatar}` → 服务器在 `published` 登记并回 `published {id}`，大厅显示「📡 你正在被附近设备发现」（再点「停止等待」发 `unpublish`/断开）。发布期间改名/换形象会重新发布。
+  - **客人**：点某台「等待匹配」设备上的「⚡ 一键匹配」→ 浏览器连接 `ws://<设备IP>:<端口>/ws`（跨电脑不受同源限制），发送 `quickJoin {name,avatar,targetId}`；服务器把该请求者与目标设备上正在发布等待的主机直接放入同一个新房间（主机 slot 0 / 客人 slot 1），分别下发 `joined`、`room`、`quickMatched`。双方客户端收到 `quickMatched` 立即一起 `enterSession()` 进入双人探索并保留各自选的昵称/形象，无需房间号，也无需房主再点开始；若没有等待的主机返回 `NO_MATCH` 提示。
+  - **只开房主服务器也可以**：客人直接用浏览器打开房主地址 `http://<房主IP>:8787/`，他的页面 /api/discover 会把房主服务器列出来；只要房主在自己的大厅点了「让附近设备找到我」，客人就能点「⚡ 一键匹配」直接配对（页面通过浏览器侧 `M.published` 判断「是不是正在等待的自己」，不会把房主的设备误禁用）。
+  - **手动房间也可被发现**：用折叠区里的旧方式「创建双人房间」后未满的房间会出现在附近设备的 `rooms` 列表中，客人点「⚡ 一键加入」等价于自动填入 4 位房间码 `join`，无需手输房间号；之后由房主点「开始双人探索」。纯手动房间号创建/加入流程仍完整保留。
+  - **停止/异常**：发布者断开 WebSocket 会自动从 `published` 清理；匹配后自动清除发布状态并停止大厅轮询；请求超时约 6.5 秒恢复按钮并提示。页面通过 `file://` 打开或没有本地服务器时，发现面板会明确提示先运行 `开始联机.bat`。
+- **大厅布局**：标题菜单 06「联机模式 · 双人」→ 昵称、4 张形象卡（用裁剪后的正面参考图，真实加载）→ **「附近设备」面板（自动发现/一键匹配/让附近设备找到我）** → 房间号方式收进可折叠的 `<details>`（创建/加入房间、4 位房间号）→ 进入房间后显示房间内玩家列表（你/队友/房主标识）、开始/离开/复制房间号。双方用各自选的昵称与形象进入同一新世界（联机大厅开始的是一个全新的双人夜晚；开局会写入当前浏览器的 `wmrs_save_v2`，所以同一浏览器双开请用 InPrivate 窗口隔离两人的存储）。
 - **状态同步**：进入后每 160ms 发 `state`：昵称、形象 id、地图、坐标、朝向、是否移动、楼层、精神、等级、共享 flags、`tvSeated`；对方写入 `runtime.coopPeer` / `runtime.peers`，并在 3D 场景的 `Game3D.engine.peerLayer` 显示 **地面光圈 + 头顶/悬浮名牌 + 玩家角色模型**：混元3D GLB 在清单 `ready` 时优先加载并自动缩放到 1.72m；未接入 / 加载中 / 失败时，用游戏内置初始人物低模 `makePerson('player_<avatar>')` 代用（`holder.children.length===1`）。玩家跨地图或隔一层以上时对方模型隐藏，避免穿墙显示。
 - **共享进度**：`mpMergePeerFlags()` 把队友推进的共享剧情/技能 flags（`COOP_SHARED_FLAGS` 白名单，如 `eight_song/fuse_done/meng_truth/no_look_done/xq_friend/mirror_done/yingyue_done/warden_done/family_restored/real_truth…`，**不含 `tv_done` 避免双人仪式竞争**）并入本机，自动解锁对应技能、刷新追猎/任务/HUD/存档并弹提示“队友推进了游戏进度”。物品与装备所有权各自独立；`tv_done`、物品奖励由各自在双人仪式中真实完成后各自结算。
 - **聊天**：`U` / 面板「💬 聊天」打开左下角聊天抽屉（Enter 发送、Esc 关闭、未读计数、系统提示）；输入框聚焦时全局捕获器阻止游戏键位，A/W 等只作为文字输入。最多保留 120 条，不落盘。
@@ -437,8 +444,8 @@
 .
 ├─ index.html                    页面骨架、HUD、标题/开场白、模态层
 ├─ 开始游戏.bat                  双击用默认浏览器打开 index.html
-├─ 开始联机.bat                  启动 server.py（0.0.0.0:8787）并打开 http://127.0.0.1:8787/
-├─ server.py                     零依赖 Python 3 标准库联机服务器：静态文件 + 原生 WebSocket + 双人房间转发 + /api/health
+├─ 开始联机.bat                  启动 server.py（0.0.0.0:8787，同时开启 UDP 8787 附近设备发现）并打开 http://127.0.0.1:8787/
+├─ server.py                     零依赖 Python 3 标准库联机服务器：静态文件 + 原生 WebSocket + 双人房间转发 + /api/health + UDP 附近设备发现 /api/discover / publish+quickJoin 一键匹配
 ├─ assets/style.css              16:9 舞台、HUD、手记、地图、镜神/楼长界面 + 第一人称 + 成长/背包/聊天室/过场 + 危险面板/停靠面板/未完待续 + 玩家形象/联机大厅/聊天/求援/交易样式
 ├─ assets/models/players/        玩家模型接入目录：manifest.json（nv2=ready）+ nv2.glb（荷花少女，用户骨骼动作版，1.81MB，8 骨骼/6 动作：Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk）；nv1/nan1/nan2 仍待接入（先用初始内置低模）
 ├─ 玩家形象参考/                 4 套原始三视图（女1/女2/男1/男2）+ 裁剪/（{id}_avatar.jpg 正面头像、{id}_front/side/back.jpg 三视图 1024 高）
@@ -447,7 +454,7 @@
 │  ├─ audio.js                   WebAudio 程序化环境音/心跳/脚步/提示音 + 升级音/过场提示音/角色降级音色 blip
 │  ├─ voice.js                   角色语音：15 套声线配置、Web Speech 中文 TTS 朗读、无 TTS 时 blip 降级、开关与语速持久化
 │  ├─ cinematics.js              18 段过场动画（Canvas 2D 1280×720）：原 15 段剧情 + tvRiot（44台诡异暴动）/ doorDeath（开门即死）/ notLook（回头）；片头字幕/黑边/进度/空格跳过
-│  ├─ multiplayer.js             GameMP 双人联机客户端：大厅、房间、状态/进度同步、聊天、位置共享、求援实时画面与建议、面对面交易状态机、双人看电视邀请/违规/连坐/完成
+│  ├─ multiplayer.js             GameMP 双人联机客户端：大厅、房间、状态/进度同步、聊天、位置共享、求援实时画面与建议、面对面交易状态机、双人看电视邀请/违规/连坐/完成 + 附近设备自动发现、发布等待、一键匹配/一键加入、跨设备 WebSocket
 │  ├─ avatar-preview.js          玩家形象 3D 动作试衣镜（独立 Three.js 舞台 + GLTFLoader + AnimationMixer，6 组动作切换，关闭时释放）
 │  ├─ render.js                  可复用 Canvas 美术工具库（2D 回退仍用）
 │  ├─ render-novel.js            旧版 2D 公寓十层剖面 + 表世界北街的静态缓存绘制（标题插画与 WebGL 失败回退）
@@ -470,6 +477,7 @@
 │  ├─ systems.mjs                成长觉醒版专项验收（89 项：背包与 13 件道具效果 / 等级特权 / 属性加点 / 技能升级与释放 / 聊天室 / 过场 / 语音 / 存档迁移）+ systems-last.log
 │  ├─ danger-coop.mjs            第三阶段验收（61 项：形象选择与内置初始低模 / 停靠面板与 X 收起 / 实时看电视正常完成与暴动死亡 / 躲藏存活与开门即死 / 未完待续 / 联机大厅·状态·3D名牌与初始模型·聊天·位置·求援画面与建议·交易·共享进度·双人看电视邀请/完成/连坐）+ danger-coop-last.log
 │  ├─ thirdperson.mjs            第三人称视角验收（33 项：V 切换 / 自身用户版 GLB 角色与 6 动作 / 行走奔跑同步 / 空格跳跃与 C 蹲下·蹲行同步 / 公寓与表世界镜头跟随 / 墙体避障与高度限制 / 手臂·准星·FOV / 暂停菜单按钮 / 视角持久化）+ thirdperson-last.log（同时产出 tests/shots/tp-*.png）
+│  ├─ nearby-lan.mjs             附近设备匹配验收（19 项：UDP 双向发现 / 自动扫描与面板 / 发布等待 / 一键匹配直接进入游戏 / 房主网页客人也可匹配 / 手动房间一键加入）+ nearby-lan-last.log（产出 tests/shots/nearby-01-lobby.png、nearby-02-ready.png）
 │  ├─ hehua-avatar.mjs           「荷花少女」用户骨骼动作版验收（37 项：GLB 结构/8 骨骼/6 动作/时长/尺度/烘焙贴图 / 试衣镜 Idle·Walk·Run·Jump（播完自动回 Idle）·CrouchIdle·CrouchWalk / 联机队友实时 Jump·CrouchIdle·CrouchWalk·Walk·Run·Idle 与自动回落）+ hehua-avatar-last.log（同时产出 tests/shots/hehua-*.png）
 │  ├─ capture-stage3.mjs         重新生成 screenshots/s3-*.png（14 张第三阶段展示图）
 │  ├─ capture-growth.mjs         重新生成 screenshots/21–27（背包 / 成长档案 / 技能树 / 444 聊天室 / 三段过场画面）
@@ -499,6 +507,7 @@ node tests/file-open.mjs         # file:// 直接打开（表世界 + 里世界 
 node tests/danger-coop.mjs      # 第三阶段：实时危险事件 / 死亡演出 / 未完待续 / 玩家形象 / 双人联机全链路（会自行启动 python server.py 于 8795 端口）
 node tests/hehua-avatar.mjs     # 荷花少女（用户骨骼动作版）：GLB 结构 / 试衣镜六动作 / 联机队友实时 Jump（空格）·CrouchIdle·CrouchWalk·Walk·Run（自行启动 python server.py 于 8799 端口）
 node tests/thirdperson.mjs       # 第三人称视角：V 切换 / 自己的角色与动作 / 镜头跟随与墙体·天花板避让 / 暂停菜单与偏好持久化
+node tests/nearby-lan.mjs        # 附近设备自动发现：启动两个模拟设备服务器（8811/8812）+ 两个浏览器，验证 UDP 发现、一键匹配、房主页匹配、手动房间一键加入
 node tests/capture.mjs           # 重新生成 20 张展示截图
 node tests/capture-stage3.mjs    # 重新生成 screenshots/s3-*.png 14 张第三阶段截图
 ```
@@ -512,6 +521,7 @@ node tests/capture-stage3.mjs    # 重新生成 screenshots/s3-*.png 14 张第�
 | `systems.mjs` | **89 通过 / 0 失败；运行时错误 0 条**：背包分类与使用、13 件道具的实际效果、Lv.1→7 升级发点、四维属性真实生效、8 个技能升级与 Q/R 释放、招魂成功/失败分支、午夜屠夫反震、444 聊天室、18 段过场、角色语音、存档保存/读取与旧版 v2 迁移 |
 | `danger-coop.mjs` | **61 通过 / 0 失败；两个客户端运行时错误各 0 条**：4 套形象参考图加载 + GLB 未接入时使用内置初始低模（形象卡状态文案、4 套 `player_*` 模型可生成、队友 3D 模型由 `holder` 内置低模显示）；停靠面板尺寸与不吞鼠标、收起/展开/对话自由移动；单人 44 台入座/进度/离座暴动/体型狂暴增长/tvRiot 过场/回床/真实计时正常完成；躲藏时 3D 无面鬼在门外、开门处死 doorDeath 回床、坚持 12 秒存活；结局 TBC 卡与继续探索；建房/加入、2 人状态与共享进度、3D 名牌与内置初始模型代用；U 聊天与打字不移动、L 位置共享；求援弹窗/接受/实时 JPEG 帧解码显示/建议高亮不代选/本人选择后自动结束；面对面距离门槛/双方报价/单方确认不结算/双方确认后原子互换/唯一物品迁移；双人 44 台邀请/各坐一席/双方 seated/进度推进/tvComplete 同步完成/离座暴动 chain 波及两人连坐死亡回床 |
 | `file-open.mjs` | **通过**：`file://` 直接加载，标题/开场/表世界 3D（calls>0）正常，`wmrs_save_v2` 可写入；切入里世界 3D 后 `map='apartment'`、Three.js `frames>0`、`error=null`，无页面错误 |
+| `nearby-lan.mjs` | **19 通过 / 0 失败；两台模拟设备浏览器运行时错误各 0 条**：UDP 双向发现（A 找到 B 端口、B 找到 A 端口）；打开大厅自动扫描并显示设备卡片/重新搜索/让附近设备找到我/折叠房间号入口；未发布设备按钮禁用；A 点发布 → 界面变为等待被发现；B 重新搜索后看到绿色「等待匹配 · 荷花主人」与「一键匹配」；B 点击 → 跨端口 WebSocket quickJoin 直接与 A 配进同一 4 位房间并双方自动进入双人探索、保留各自形象；只运行房主服务器时客人打开房主网页也可发现并一键匹配；手动创建房间出现在附近设备「房间等待加入」并可一键加入，房主点开始后双方进入游戏 |
 | `thirdperson.mjs` | **33 通过 / 0 失败；运行时错误 0 条**：默认第一人称与 HUD 指示；真实按 V 切第三人称（自身荷花少女（用户 8 骨骼版）GLB 深克隆+Mixer/6 动作/无队友名牌、镜头位于后上方约 3.12m、FOV 62°、隐藏准星与手臂）；按住 W / Shift+W 实时切换 Walk / Run、松开回 Idle；按 空格 播放 Jump 并回 Idle；按 C 蹲下切 CrouchIdle、蹲下按住 W 切 CrouchWalk、松开回 CrouchIdle、再按 C 回 Idle；公寓内第三人称跟随并正确渲染当前楼层（修掉整栋剔除黑屏）；俯仰极端值相机高度夹在脚底 +0.28~+2.68m 内；背靠墙体镜头臂立即缩短且落点不在碰撞体内；公寓内互切验证第一人称手臂/准星/眼高/自模型隐藏；表世界第三人称恢复；切回第一人称 FOV 72°/眼高约 1.68m；暂停菜单按钮切换并即时更新文案；`wmrs_view_mode_v1` 刷新后保持第三人称；`setViewMode` 静默切换；全程零运行时错误 |
 | `hehua-avatar.mjs` | **37 通过 / 0 失败；运行时错误 0 条**：GLB 结构（21,821 三角面、24,941 顶点、8 骨骼：Hips/Spine/UpperLeg·LowerLeg·Foot×左右、6 动画各 ≥24 通道、时长与原始一致、单张 326KB JPEG、无扩展、身高 1.58m 根缩放 1.327）；manifest 来源指向用户 zip 且字节数一致、原 zip 保留；试衣镜加载/切换 Idle·Walk·Run·Jump（播完自动回 Idle）·CrouchIdle·CrouchWalk、按钮只含新六段、帧计数增长、关闭释放；联机 A=荷花少女/B=nv1：队友端 `SkeletonUtils` 克隆+Mixer 加载 6 动作、动画时钟推进、真实按键 空格 → Jump 广播与自动回 Idle、C → CrouchIdle 且 crouch=true 广播、蹲下按 D → CrouchWalk（松开回 CrouchIdle）、再按 C 站起、D → Walk、Shift+D → Run、松开回 Idle；nv1 仍为内置初始低模、两端零运行时错误 |
 | `capture.mjs` / `capture-stage3.mjs` | 01–20 仍为上一轮生成的 BUILD 3.0 展示截图；21–27 由 `tests/capture-growth.mjs` 生成；s3-*.png 14 张由 `tests/capture-stage3.mjs` 重新生成（含修复后的完整实时画面与不遮挡的选择面板）。`capture.mjs` 已适配开局形象弹框（新增 `02-avatar-picker.png` 入口），本轮未重跑全量旧展示图 |

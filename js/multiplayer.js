@@ -17,18 +17,32 @@
     ws: null, room: null, me: null, slot: 0, players: [], peerProfile: {}, peerState: null, peerLoc: null, myLoc: null,
     chat: [], unread: 0, chatOpen: false, inGame: false, lobbyOpen: false, connecting: false, lobbyError: '', profile: { name: '', avatar: 'nv1' },
     incomingHelp: null, help: null, helpViewer: null, incomingTrade: null, trade: null,
-    incomingTvInvite: null, tvOutgoing: null, tvTimer: null, tickTimer: null, sharing: null, seq: 0, lastDockT: 0, locTimer: null, advice: null
+    incomingTvInvite: null, tvOutgoing: null, tvTimer: null, tickTimer: null, sharing: null, seq: 0, lastDockT: 0, locTimer: null, advice: null,
+    // 附近设备自动发现 / 一键匹配
+    nearby: [], nearbyError: '', nearbyScanning: false, nearbyLoaded: false, lastScan: 0, lobbyTimer: null, currentWsUrl: null,
+    published: false, publishing: false, publishId: null, matching: false, matchTimer: null
   };
 
   function toast(text, kind, sub) { try { if (api() && api().showToast) api().showToast(text, kind || 'teal', sub || ''); } catch (e) { /* ignore */ } }
   function online() { return !!(M.ws && M.ws.readyState === 1 && M.room && M.me); }
   function send(obj) { if (M.ws && M.ws.readyState === 1) { try { M.ws.send(JSON.stringify(obj)); return true; } catch (e) { /* ignore */ } } return false; }
-  function wsUrl() {
+  function wsUrl(target) {
+    if (target && target.host) {
+      const scheme = (location.protocol === 'https:' && target.secure) ? 'wss://' : 'ws://';
+      return scheme + target.host + ':' + target.port + '/ws';
+    }
     try {
       if (location.protocol === 'http:' || location.protocol === 'https:') return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
     } catch (e) { /* ignore */ }
     return 'ws://127.0.0.1:8787/ws';
   }
+  function discoveryEndpoint() {
+    try {
+      if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin + '/api/discover';
+    } catch (e) { /* ignore */ }
+    return 'http://127.0.0.1:8787/api/discover';
+  }
+  function avatarName(id) { try { const a = (D().AVATARS || []).find(x => x.id === id); return a ? a.name : (id || '未选形象'); } catch (e) { return id || '未选形象'; } }
   function zoneOf(map, floor, x, y) {
     try {
       if (map === 'apartment') { const f = GameData.floorAtY(y); const m = GameData.FLOOR_META[f]; const left = x < 640; return f + 'F · ' + (m ? (left ? m.left : m.right) : ''); }
@@ -96,18 +110,20 @@
   }
 
   // ---------- 连接 / 房间 ----------
-  function connect(then) {
-    if (M.ws && M.ws.readyState === 1) { then && then(); return; }
+  function connect(then, target) {
+    const want = wsUrl(target);
+    if (M.ws && M.ws.readyState === 1 && M.currentWsUrl === want) { then && then(); return; }
     if (M.connecting) return;
     M.connecting = true; M.lobbyError = '';
-    try { if (M.ws) { M.ws.onclose = null; M.ws.close(); } } catch (e) { /* ignore */ }
+    try { if (M.ws) { M.ws.onclose = null; M.ws.onerror = null; M.ws.close(); } } catch (e) { /* ignore */ }
+    M.ws = null; M.currentWsUrl = want;
     let ws;
-    try { ws = new WebSocket(wsUrl()); } catch (e) { M.connecting = false; M.lobbyError = '无法连接联机服务器。请先运行 开始联机.bat（或 python server.py），然后刷新页面。'; renderLobby(); return; }
+    try { ws = new WebSocket(want); } catch (e) { M.connecting = false; M.lobbyError = '无法连接联机服务器。请先运行 开始联机.bat（或 python server.py），然后刷新页面。'; renderLobby(); return; }
     M.ws = ws;
-    const openTimer = setTimeout(() => { if (M.ws === ws && ws.readyState !== 1) { M.connecting = false; M.lobbyError = '连接联机服务器超时：请确认已启动 开始联机.bat / python server.py（端口 8787），并与房主在同一服务器地址。'; try { ws.close(); } catch (e) { /* ignore */ } renderLobby(); } }, 4500);
-    ws.onopen = () => { clearTimeout(openTimer); M.connecting = false; M.lobbyError = ''; then && then(); };
-    ws.onerror = () => { clearTimeout(openTimer); M.connecting = false; if (!M.room) { M.lobbyError = '无法连接联机服务器（连接失败）。请先运行 开始联机.bat / python server.py。'; renderLobby(); } };
-    ws.onclose = () => { clearTimeout(openTimer); if (M.ws !== ws) return; const wasInGame = M.inGame; M.connecting = false; M.inGame = false; M.room = null; M.peerState = null; M.players = []; clearPeerRuntime(); stopSharing(); stopTimers(); if (wasInGame) toast('与联机服务器断开', 'red', '已切换回单人继续当前存档。'); renderDock(); renderLobby(); };
+    const openTimer = setTimeout(() => { if (M.ws === ws && ws.readyState !== 1) { M.connecting = false; M.lobbyError = '连接联机服务器超时：请确认对方电脑仍在等待匹配、并在同一个局域网。'; try { ws.close(); } catch (e) { /* ignore */ } M.matching = false; renderLobby(); } }, 4500);
+    ws.onopen = () => { if (M.ws !== ws) return; clearTimeout(openTimer); M.connecting = false; M.lobbyError = ''; then && then(); };
+    ws.onerror = () => { if (M.ws !== ws) return; clearTimeout(openTimer); M.connecting = false; if (!M.room) { M.lobbyError = '无法连接对方电脑。请确认对方仍在等待匹配、并关闭了防火墙拦截。'; M.matching = false; M.publishing = false; renderLobby(); } };
+    ws.onclose = () => { clearTimeout(openTimer); if (M.ws !== ws) return; const wasInGame = M.inGame; M.connecting = false; M.inGame = false; M.room = null; M.me = null; M.published = false; M.publishing = false; M.publishId = null; M.matching = false; M.currentWsUrl = null; M.peerState = null; M.players = []; clearPeerRuntime(); stopSharing(); stopTimers(); if (wasInGame) toast('与联机服务器断开', 'red', '已切换回单人继续当前存档。'); renderDock(); renderLobby(); };
     ws.onmessage = ev => { let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; } handle(msg); };
   }
   function clearPeerRuntime() {
@@ -116,19 +132,129 @@
   }
   function stopTimers() { if (M.tickTimer) { clearInterval(M.tickTimer); M.tickTimer = null; } if (M.tvTimer) { clearTimeout(M.tvTimer); M.tvTimer = null; } if (M.locTimer) { clearInterval(M.locTimer); M.locTimer = null; } }
   function leaveRoom() {
-    stopSharing(); stopTimers();
+    stopSharing(); stopTimers(); stopNearbyPolling();
+    if (M.matchTimer) { clearTimeout(M.matchTimer); M.matchTimer = null; }
+    M.published = false; M.publishing = false; M.publishId = null; M.matching = false;
     M.inGame = false; M.room = null; M.me = null; M.players = []; M.peerState = null; M.peerProfile = {}; M.chat = []; M.incomingHelp = null; M.help = null; M.helpViewer = null; M.incomingTrade = null; M.trade = null; M.incomingTvInvite = null; M.tvOutgoing = null; M.peerLoc = null; M.myLoc = null;
     clearPeerRuntime();
     try { if (M.ws) { M.ws.onclose = null; M.ws.close(); } } catch (e) { /* ignore */ }
-    M.ws = null; renderDock(); renderLobby(); renderPopups(); renderHelpViewer(); renderTrade();
+    M.ws = null; M.currentWsUrl = null; renderDock(); renderLobby(); renderPopups(); renderHelpViewer(); renderTrade();
+    if (M.lobbyOpen) { scanNearby(); startNearbyPolling(); }
+  }
+
+  // ---------- 附近设备自动发现（局域网上所有运行 server.py 的电脑） ----------
+  function stopNearbyPolling() { if (M.lobbyTimer) { clearInterval(M.lobbyTimer); M.lobbyTimer = null; } }
+  function startNearbyPolling() {
+    stopNearbyPolling();
+    if (!M.lobbyOpen || M.inGame || M.room) return;
+    M.lobbyTimer = setInterval(() => {
+      if (!M.lobbyOpen || M.inGame || M.room) { stopNearbyPolling(); return; }
+      scanNearby(false);
+    }, 3200);
+  }
+  async function scanNearby(manual) {
+    if (M.nearbyScanning) return;
+    M.nearbyScanning = true; if (manual) M.nearbyError = '';
+    if (M.lobbyOpen) updateNearbyDom();
+    let timer = null;
+    try {
+      let signal;
+      if (typeof AbortController !== 'undefined') { const ctrl = new AbortController(); signal = ctrl.signal; timer = setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 3600); }
+      const res = await fetch(discoveryEndpoint(), { cache: 'no-store', signal: signal });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.devices)) throw new Error('bad discovery payload');
+      M.nearby = data.devices.slice().sort((a, b) => {
+        const ah = a.hosts && a.hosts.length ? 1 : 0, bh = b.hosts && b.hosts.length ? 1 : 0;
+        if (ah !== bh) return bh - ah;
+        const ar = a.rooms && a.rooms.length ? 1 : 0, br = b.rooms && b.rooms.length ? 1 : 0;
+        if (ar !== br) return br - ar;
+        return (a.self ? 1 : 0) - (b.self ? 1 : 0);
+      });
+      M.nearbyLoaded = true; M.nearbyError = ''; M.lastScan = Date.now();
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      M.nearbyError = '未找到本机的联机服务。请确认已运行 开始联机.bat（或 python server.py），并通过 http://127.0.0.1:8787/ 或局域网地址打开游戏。';
+      if (manual) M.nearby = [];
+    }
+    M.nearbyScanning = false;
+    if (M.lobbyOpen && !M.inGame && !M.room) updateNearbyDom();
+  }
+  function nearbyHTML() {
+    const devs = M.nearby || [];
+    let status = '';
+    if (M.nearbyScanning && !M.nearbyLoaded) status = '<div class="mp-nearby-status scanning">📡 正在搜索附近的设备…</div>';
+    else if (M.nearbyError) status = '<div class="mp-nearby-status err">⚠ ' + esc(M.nearbyError) + '</div>';
+    else if (!devs.length) status = '<div class="mp-nearby-status">附近没有搜索到其它设备。请确认其它电脑也运行了「开始联机.bat」并连接同一个局域网；同一台电脑双开时请用 InPrivate 窗口。</div>';
+    else status = '<div class="mp-nearby-status">📡 附近发现 <b>' + devs.length + '</b> 台设备 · ' + (M.nearbyScanning ? '正在刷新…' : '最近搜索 ' + new Date(M.lastScan || Date.now()).toLocaleTimeString().slice(0, 8)) + '</div>';
+    const rows = devs.map((d, i) => {
+      const hosts = d.hosts || [], rooms = d.rooms || [];
+      let detail = '', btn = '';
+      const blockedSelf = !!(d.self && M.published);
+      if (hosts.length) {
+        const h = hosts[0];
+        detail = '🟢 等待匹配 · ' + esc(h.name) + '（' + esc(avatarName(h.avatar)) + '）' + (hosts.length > 1 ? ' 等 ' + hosts.length + ' 人' : '');
+        btn = blockedSelf ? '<span class="mp-device-self">（就是你）</span>' : '<button class="solid-btn small" data-mp="match-device" data-idx="' + i + '">⚡ 一键匹配</button>';
+      } else if (rooms.length) {
+        const r = rooms[0];
+        detail = '🟢 房间等待加入 · ' + esc(r.hostName || '房主') + '（' + Number(r.players || 1) + '/2）';
+        btn = blockedSelf ? '<span class="mp-device-self">（就是你）</span>' : '<button class="solid-btn small" data-mp="match-device" data-idx="' + i + '">⚡ 一键加入</button>';
+      } else {
+        detail = '⚪ 在线 · 暂无等待中的玩家';
+        btn = '<button class="ghost-btn small" disabled>未开启匹配</button>';
+      }
+      return '<div class="mp-device-row ' + ((hosts.length || rooms.length) ? 'ready' : '') + '"><span class="mp-device-icon">🖥</span><div class="mp-device-info"><strong>' + esc(d.device || '附近设备') + '</strong><span>' + esc(d.host || '') + ':' + esc(d.port || '') + '</span><em>' + detail + '</em></div>' + btn + '</div>';
+    }).join('');
+    const pub = M.published
+      ? '<div class="mp-publish-row on"><div><strong>📡 你正在被附近设备发现</strong><span>' + esc(M.profile.name) + ' · ' + esc(avatarName(M.profile.avatar)) + ' · 等待匹配中。附近电脑点「一键匹配」后，双方直接进入游戏。</span></div><button class="ghost-btn small" data-mp="unpublish">停止等待</button></div>'
+      : '<div class="mp-publish-row"><div><strong>让附近设备找到我</strong><span>点右侧按钮发布你的电脑；同局域网其它电脑会自动发现这台设备，点「一键匹配」即可，不必输入 IP 或房间号。</span></div><button class="solid-btn small" data-mp="publish" ' + (M.publishing ? 'disabled' : '') + '>📡 让附近设备找到我</button></div>';
+    return status + '<div class="mp-device-list">' + rows + '</div>' + pub;
+  }
+  function updateNearbyDom() { const el = $('mpNearbyBody'); if (el) el.innerHTML = nearbyHTML(); }
+  function publishNearby() {
+    if (M.inGame || M.published || M.publishing) return;
+    M.publishing = true; M.lobbyError = ''; renderLobby();
+    connect(() => { send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); }, null);
+    setTimeout(() => { if (M.publishing && !M.published) { M.publishing = false; M.lobbyError = '发布附近匹配超时，请确认服务器正在运行后重试。'; renderLobby(); } }, 6000);
+  }
+  function unpublishNearby() {
+    if (M.ws && M.ws.readyState === 1 && !M.room) { try { send({ type: 'unpublish' }); } catch (e) { /* ignore */ } }
+    if (!M.room) leaveRoom(); else { M.published = false; M.publishing = false; M.publishId = null; renderLobby(); }
+  }
+  function matchDevice(idx) {
+    if (M.matching) return;
+    const d = M.nearby[idx]; if (!d) return;
+    const hosts = d.hosts || [], rooms = d.rooms || [];
+    if (!hosts.length && !rooms.length) return;
+    if (d.self && M.published) return;
+    M.matching = true; M.lobbyError = ''; renderLobby();
+    const target = { host: d.host, port: Number(d.port) || 8787 };
+    const hostId = hosts.length ? hosts[0].id : '';
+    const roomCode = rooms.length ? rooms[0].code : '';
+    M.published = false; M.publishing = false; M.publishId = null;
+    connect(() => {
+      if (hostId) send({ type: 'quickJoin', name: M.profile.name, avatar: M.profile.avatar, targetId: hostId });
+      else send({ type: 'join', room: roomCode, name: M.profile.name, avatar: M.profile.avatar });
+    }, target);
+    if (M.matchTimer) clearTimeout(M.matchTimer);
+    M.matchTimer = setTimeout(() => { if (M.matching && !M.room) { M.matching = false; M.lobbyError = '附近设备没有回应。请确认对方大厅仍显示「你正在被附近设备发现」，然后重试。'; renderLobby(); } }, 6500);
   }
 
   function openLobby() {
     ensureRoot(); M.lobbyOpen = true; M.lobbyError = '';
     const l = $('mpLobby'); if (l) l.classList.remove('hidden');
     renderLobby();
+    if (M.ws && !M.published && !M.room && M.ws.readyState !== 1) { M.ws = null; M.currentWsUrl = null; }
+    scanNearby(false);
+    if (!M.lobbyTimer) startNearbyPolling();
   }
-  function closeLobby() { M.lobbyOpen = false; const l = $('mpLobby'); if (l) l.classList.add('hidden'); }
+  function closeLobby() {
+    M.lobbyOpen = false; stopNearbyPolling(); const l = $('mpLobby'); if (l) l.classList.add('hidden');
+    if (!M.inGame && !M.room) {
+      if (M.ws) leaveRoom(); else { M.published = false; M.publishing = false; M.matching = false; }
+    }
+  }
   function renderLobby() {
     const root = $('mpLobby'); if (!root) return;
     if (!M.lobbyOpen) { root.classList.add('hidden'); return; }
@@ -141,13 +267,13 @@
     if (!inRoom) {
       body = `<div class="mp-lobby-form"><label class="mp-field"><span>你的称呼</span><input id="mpNameInput" maxlength="12" value="${esc(M.profile.name)}" placeholder="输入昵称"></label>
         <div class="mp-avatar-grid">${avail}</div>
-        <p class="mp-note">形象参考来自工作台的 4 套三视图。3D 显示优先使用混元3D生成的 GLB；尚未接入时先用游戏内置初始人物低模（按所选形象配色/轮廓）代用，队友在 3D 场景里会看到你的角色与头顶名牌；GLB 就绪后自动替换。</p>
-        <div class="mp-lobby-actions"><button class="solid-btn" data-mp="create">创建双人房间</button><span class="mp-join"><input id="mpRoomInput" maxlength="4" placeholder="4 位房间号" autocomplete="off"><button class="ghost-btn amber" data-mp="join">加入房间</button></span></div>
+        <div class="mp-nearby-box"><div class="mp-nearby-head"><div><div class="mp-kicker">LAN DISCOVERY · 附近设备</div><h3>自动搜索同一局域网里运行本游戏的电脑</h3></div><button class="ghost-btn small" data-mp="rescan" ${M.nearbyScanning ? 'disabled' : ''}>${M.nearbyScanning ? '搜索中…' : '🔄 重新搜索'}</button></div><div id="mpNearbyBody">${nearbyHTML()}</div>
+          <p class="mp-note">用法：电脑 A 点「让附近设备找到我」；电脑 B 等 1–3 秒就会在上方看到 A 的设备，点「⚡ 一键匹配」后双方直接进入双人游戏。每台电脑都要先运行 <b>开始联机.bat</b>（或 python server.py），并连接同一个 Wi-Fi / 路由器（不能开访客隔离）。</p></div>
         ${M.lobbyError ? `<div class="mp-error">⚠ ${esc(M.lobbyError)}</div>` : ''}
-        <p class="mp-note">联机服务器：<b>${esc(location.protocol === 'file:' ? 'ws://127.0.0.1:8787（需先运行 开始联机.bat）' : location.host)}</b>。两名玩家需访问同一服务器地址；同一台电脑可用两个浏览器窗口分别创建 / 加入。</p></div>`;
+        <details class="mp-manual"><summary>通过 4 位房间号联机（手动方式）</summary><div class="mp-lobby-actions"><button class="solid-btn" data-mp="create">创建双人房间</button><span class="mp-join"><input id="mpRoomInput" maxlength="4" placeholder="4 位房间号" autocomplete="off"><button class="ghost-btn amber" data-mp="join">加入房间</button></span></div><p class="mp-note">同一台电脑测试也可以用这个方式：一个普通窗口点创建，一个 InPrivate 窗口输入房间号加入。通过房间号创建的房间也会出现在附近设备的「房间等待加入」里。</p></details></div>`;
     } else {
       const enough = M.players.length >= 2;
-      body = `<div class="mp-room-box"><div class="mp-room-code">房间号 <b>${esc(M.room)}</b><button class="ghost-btn small" data-mp="copy-room">复制</button></div><p class="mp-note">把房间号和服务器地址告诉队友；对方打开同一页面 →「联机模式 · 双人」→ 输入房间号加入。</p>
+      body = `<div class="mp-room-box"><div class="mp-room-code">房间号 <b>${esc(M.room)}</b><button class="ghost-btn small" data-mp="copy-room">复制</button></div><p class="mp-note">把房间号和服务器地址告诉队友；对方打开同一页面 →「联机模式 · 双人」→ 输入房间号加入。若你创建房间后保持等待，附近运行本游戏的电脑也会在「附近设备」里看到这个房间并可一键加入。</p>
         <div class="mp-player-list">${players || ''}${enough ? '' : '<div class="mp-player-row waiting"><span class="mp-badge">…</span><strong>等待队友加入房间…</strong></div>'}</div>
         <div class="mp-lobby-actions">${M.slot === 0 ? `<button class="solid-btn" data-mp="start" ${enough ? '' : 'disabled'}>开始双人探索</button>` : `<span class="mp-waiting">等待房主开始…</span>`}<button class="ghost-btn danger" data-mp="leave-room">离开房间</button></div>
         ${M.lobbyError ? `<div class="mp-error">⚠ ${esc(M.lobbyError)}</div>` : ''}
@@ -161,6 +287,8 @@
   // ---------- 进入游戏 ----------
   function enterSession() {
     if (!online()) return;
+    stopNearbyPolling(); M.matching = false; M.published = false; M.publishing = false; M.publishId = null;
+    if (M.matchTimer) { clearTimeout(M.matchTimer); M.matchTimer = null; }
     M.inGame = true; closeLobby();
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* ignore */ }
     try { localStorage.setItem('wmrs_mp_name', M.profile.name); localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (e) { /* ignore */ }
@@ -194,8 +322,24 @@
     switch (msg.type) {
       case 'joined':
         M.room = msg.room; M.me = { id: msg.id, name: msg.name, slot: msg.slot }; M.slot = msg.slot; M.lobbyError = '';
+        stopNearbyPolling(); M.published = false; M.publishing = false; M.publishId = null; M.matching = false;
+        if (M.matchTimer) { clearTimeout(M.matchTimer); M.matchTimer = null; }
         send({ type: 'profile', name: M.profile.name, avatar: M.profile.avatar });
         renderLobby(); renderDock();
+        break;
+      case 'published':
+        M.publishing = false; M.published = true; M.publishId = msg.id || null; M.lobbyError = '';
+        renderLobby(); toast('已开启附近匹配', 'teal', '附近电脑会在「联机模式 · 双人」的附近设备列表里看到你；对方点「一键匹配」后双方直接进入游戏。');
+        break;
+      case 'unpublished':
+        M.publishing = false; M.published = false; M.publishId = null; renderLobby();
+        break;
+      case 'quickMatched':
+        // 双方（发布等待的主机 + 附近请求匹配的客人）已由服务器直接配进同一房间，立即一起进入游戏
+        M.matching = false; M.publishing = false; M.published = false;
+        if (M.matchTimer) { clearTimeout(M.matchTimer); M.matchTimer = null; }
+        enterSession();
+        toast('附近设备匹配成功', 'gold', '已通过局域网直接匹配 · 房间 ' + M.room + ' · 开始双人探索');
         break;
       case 'room':
         M.players = msg.players || [];
@@ -207,7 +351,9 @@
         renderLobby(); renderDock(); renderPopups();
         break;
       case 'error':
-        M.lobbyError = msg.message || '联机出错'; renderLobby(); toast('联机提示', 'red', M.lobbyError);
+        M.lobbyError = msg.message || '联机出错'; M.matching = false; M.publishing = false;
+        if (M.matchTimer) { clearTimeout(M.matchTimer); M.matchTimer = null; }
+        renderLobby(); toast('联机提示', 'red', M.lobbyError);
         break;
       case 'start':
         // 房主发起的开始：客机进入游戏（使用自己的形象）
@@ -487,17 +633,23 @@
     e.preventDefault(); e.stopPropagation();
     const act = btn.dataset.mp;
     if (act === 'close-lobby') { closeLobby(); return; }
-    if (act === 'pick-avatar') { M.profile.avatar = btn.dataset.id; try { localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (err) { /* ignore */ } renderLobby(); return; }
+    if (act === 'pick-avatar') { M.profile.avatar = btn.dataset.id; try { localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (err) { /* ignore */ } if (M.published && M.ws && M.ws.readyState === 1) send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); renderLobby(); return; }
+    if (act === 'rescan') { M.nearbyError = ''; renderLobby(); scanNearby(true); return; }
+    if (act === 'publish') { publishNearby(); return; }
+    if (act === 'unpublish') { unpublishNearby(); return; }
+    if (act === 'match-device') { matchDevice(Number(btn.dataset.idx)); return; }
     if (act === 'copy-room') { try { navigator.clipboard && navigator.clipboard.writeText(M.room); } catch (err) { /* ignore */ } toast('已复制房间号', 'teal', M.room); return; }
     if (act === 'leave-room') { leaveRoom(); return; }
     if (act === 'create') {
-      connect(() => { send({ type: 'create', name: M.profile.name }); });
+      M.published = false; M.publishing = false; M.publishId = null; M.matching = false;
+      connect(() => { send({ type: 'create', name: M.profile.name, avatar: M.profile.avatar }); });
       return;
     }
     if (act === 'join') {
       const inp = $('mpRoomInput'); const code = String(inp && inp.value || '').trim().toUpperCase();
       if (code.length !== 4) { M.lobbyError = '请输入 4 位房间号（创建房间后显示在房主界面上）。'; renderLobby(); return; }
-      connect(() => { send({ type: 'join', room: code, name: M.profile.name }); });
+      M.published = false; M.publishing = false; M.publishId = null; M.matching = false;
+      connect(() => { send({ type: 'join', room: code, name: M.profile.name, avatar: M.profile.avatar }); });
       return;
     }
     if (act === 'start') { if (M.slot === 0 && M.players.length >= 2) { send({ type: 'start', avatar: M.profile.avatar }); enterSession(); } return; }
@@ -538,7 +690,7 @@
   function el_advice_mark(btn) { try { btn.classList.add('chosen'); btn.disabled = true; } catch (e) { /* ignore */ } }
   function onInput(e) {
     const t = e.target; if (!t) return;
-    if (t.id === 'mpNameInput') { M.profile.name = String(t.value || '').slice(0, 12) || '玩家'; try { localStorage.setItem('wmrs_mp_name', M.profile.name); } catch (err) { /* ignore */ } return; }
+    if (t.id === 'mpNameInput') { M.profile.name = String(t.value || '').slice(0, 12) || '玩家'; try { localStorage.setItem('wmrs_mp_name', M.profile.name); } catch (err) { /* ignore */ } if (M.published && M.ws && M.ws.readyState === 1) send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); const lbl = $('mpPublishName'); if (lbl) lbl.textContent = M.profile.name + ' · ' + avatarName(M.profile.avatar); return; }
     if (t.id === 'mpRoomInput') { t.value = String(t.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); return; }
     if (t.dataset && t.dataset.tradeQty) { updateTradeQty(t.dataset.tradeQty, t.value); }
   }
@@ -576,9 +728,9 @@
   }
 
   window.GameMP = {
-    init, openLobby, closeLobby, isOnline: isOnlineNow, requestHelp, requestTrade, shareLocation, toggleChat, inviteTvRitual,
+    init, openLobby, closeLobby, scanNearby, publishNearby, unpublishNearby, matchDevice, isOnline: isOnlineNow, requestHelp, requestTrade, shareLocation, toggleChat, inviteTvRitual,
     notifyTvViolation, notifyChainDeath, notifyDeath, onLocalTvComplete, notifyChoiceMade, setAvatar, playEmote,
-    getState() { return { room: M.room, me: M.me, slot: M.slot, players: M.players.slice(), peerProfile: Object.assign({}, M.peerProfile), peerState: M.peerState, inGame: M.inGame, chat: M.chat.slice(), chatOpen: M.chatOpen, unread: M.unread, lobbyOpen: M.lobbyOpen, profile: Object.assign({}, M.profile), online: online(), trade: M.trade ? { id: M.trade.id, phase: M.trade.phase, role: M.trade.role, myOffer: M.trade.myOffer.slice(), peerOffer: M.trade.peerOffer.slice(), myLocked: M.trade.myLocked, peerLocked: M.trade.peerLocked } : null, help: M.help, helpViewer: M.helpViewer ? { requestId: M.helpViewer.requestId, title: M.helpViewer.title, hasImg: !!M.helpViewer.img } : null, tvOutgoing: M.tvOutgoing, incomingTvInvite: M.incomingTvInvite, incomingHelp: M.incomingHelp, incomingTrade: M.incomingTrade, peerLoc: M.peerLoc, myLoc: M.myLoc }; },
+    getState() { return { room: M.room, me: M.me, slot: M.slot, players: M.players.slice(), peerProfile: Object.assign({}, M.peerProfile), peerState: M.peerState, inGame: M.inGame, chat: M.chat.slice(), chatOpen: M.chatOpen, unread: M.unread, lobbyOpen: M.lobbyOpen, profile: Object.assign({}, M.profile), online: online(), nearby: M.nearby.map(d => ({ device: d.device, id: d.id, host: d.host, port: d.port, self: !!d.self, hosts: (d.hosts || []).slice(), rooms: (d.rooms || []).slice() })), nearbyError: M.nearbyError, nearbyScanning: M.nearbyScanning, nearbyLoaded: M.nearbyLoaded, lastScan: M.lastScan, published: M.published, publishing: M.publishing, publishId: M.publishId, matching: M.matching, currentWsUrl: M.currentWsUrl, wsState: M.ws ? M.ws.readyState : -1, trade: M.trade ? { id: M.trade.id, phase: M.trade.phase, role: M.trade.role, myOffer: M.trade.myOffer.slice(), peerOffer: M.trade.peerOffer.slice(), myLocked: M.trade.myLocked, peerLocked: M.trade.peerLocked } : null, help: M.help, helpViewer: M.helpViewer ? { requestId: M.helpViewer.requestId, title: M.helpViewer.title, hasImg: !!M.helpViewer.img } : null, tvOutgoing: M.tvOutgoing, incomingTvInvite: M.incomingTvInvite, incomingHelp: M.incomingHelp, incomingTrade: M.incomingTrade, peerLoc: M.peerLoc, myLoc: M.myLoc }; },
     debugSend(msg) { return send(msg); }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
