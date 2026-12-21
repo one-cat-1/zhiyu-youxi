@@ -15,6 +15,19 @@ try {
   await wait('nightSense.textContent.includes("关门")');
   await key('G');
   await wait('n.doors["4:330"] && GameWorld.collidesAt(330,4000,13,s.map,s) && !GameWorld.hasLOS(330,3950,330,4060,s.map,s)');
+  await page.key('KeyP','p'); await wait('r.peep?.x===330 && !!document.querySelector(".peephole")');
+  await page.key('KeyP','p',{up:true}); await wait('!r.peep');
+  await ev('w.teleport(335,3950)'); await key('K'); await wait('r.drawerOut'); await key('O');
+  await wait('s.neighbors.photo');
+  for(const a of ['turn','zoom','flip']) await page.click(`[data-action="${a}"]`);
+  await wait('document.querySelector(".old-print").textContent.includes("末班车的分钟")');
+  await page.press('Escape','Escape'); await ev('w.teleport(515,3950)'); await key('K');
+  const before = await ev('s.neighbors.scraps');
+  for(const d of ['0','开锁','5','3','4','7','开锁']) await page.click(`[data-digit="${d}"]`);
+  await wait('GameState.normalizeState(JSON.parse(localStorage.wmrs_save_v2).state).neighbors.caseOpen');
+  assert.equal(await ev('s.neighbors.scraps'),before+3);
+  await page.press('Escape','Escape');
+  await ev('(w.teleport(330,3950))');
   await key('G'); await wait('!GameWorld.collidesAt(330,4000,13,s.map,s)');
   await ev('w.teleport(410,3950)'); await key('Z');
   await wait('n.searched.bed && n.bottles===1 && r.watchers[0]?.state==="investigate"');
@@ -28,12 +41,12 @@ try {
   await key('N');
   await wait('document.querySelector(`[data-op="job"]`) !== null');
   for (const id of ['job','candle','aid']) await page.click(`[data-op="${id}"]`);
-  await wait('n.visit.helped && s.neighbors.people[0].trust===40 && s.neighbors.scraps===5');
+  await wait('n.visit.helped && s.neighbors.people[0].trust===40 && s.neighbors.scraps===8');
   await page.click('[data-op="lamp"]');
   assert.equal(await ev('GameState.normalizeState(JSON.parse(localStorage.wmrs_save_v2).state).neighbors.lamp'), true);
   await key('N');
   await ev('(w.exitToOverworld(),w.enterApartmentFromReal())');
-  await wait('!s.night.visit.gifted && s.neighbors.people[0].trust===40 && s.neighbors.lamp');
+  await wait('s.neighbors.photo && s.neighbors.caseOpen && !s.night.visit.gifted && s.neighbors.people[0].trust===40 && s.neighbors.lamp');
   console.log('邻居通过：委托、送礼、求助、修缮、读档、跨夜');
   assert.deepEqual(page.errors, []); console.log('夜探通过：门与视线、床边搜索、调查、屏息、投瓶转向');
 } finally { await page.close(); server.close(); }

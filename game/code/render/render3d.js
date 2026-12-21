@@ -874,9 +874,10 @@
   function setCameraFromState(state, runtime, time) {
     const p = state.player, mapId = state.map, cam = engine.camera;
     engine.runtime = runtime;
-    const third = !!(runtime && runtime.viewMode === 'third' && runtime.cam3p);
+    const hole = mapId === 'apartment' && runtime?.peep;
+    const third = !!(!hole && runtime && runtime.viewMode === 'third' && runtime.cam3p);
     engine.thirdPerson = third;
-    const wantFov = third ? 62 : 72;
+    const wantFov = hole ? 108 : third ? 62 : 72;
     if (cam.fov !== wantFov) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
     if (third) {
       // 第三人称：游戏逻辑在主循环里算好带墙体/家具避障与天花/地面高度限制的相机位姿，这里直接应用并看向角色上身
@@ -897,6 +898,12 @@
       engine.baseEye = eye; engine.floorBase = aptZone(p.x, p.y).base; engine.currentFloor = D.floorAtY(p.y);
     } else {
       x = rwX(p.x); z = rwZ(p.y); const bob = p.moving ? Math.sin(p.anim * 12) * .026 : Math.sin(time * 1.6) * .006; eye = (state.crouch ? 1.3 : RW_EYE) + bob;
+    }
+    if (hole) {
+      cam.position.copy(apos(hole.x, hole.y + 15, 1.55));
+      cam.rotation.set(0, Math.PI, 0);
+      cam.updateMatrixWorld(true);
+      return;
     }
     cam.position.set(x, eye + jumpLift(runtime.myEmote) * 0.65, z);
     cam.rotation.y = p.yaw || 0; cam.rotation.x = p.pitch || 0; cam.rotation.z = 0;
@@ -1155,7 +1162,7 @@
     const lightOn = state.map === 'apartment' ? (state.flashlight && state.battery > 0) : false;
     engine.flashlight.intensity = lightOn ? 1.78 * (.94 + .06 * Math.sin(sec * 2.7)) : 0;
     engine.flashlightFill.intensity = lightOn ? .36 : 0;
-    engine.arm.visible = lightOn && !engine.thirdPerson;
+    engine.arm.visible = !runtime.peep && lightOn && !engine.thirdPerson;
     engine.arm.position.y = engine.armBasePos.y + (state.player.moving ? Math.sin(state.player.anim * 12) * .012 : 0);
     // 场景局部暖光：逐帧放到当前层/当前区域的关键发光点
     let glow = null;

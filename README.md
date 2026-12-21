@@ -501,3 +501,6 @@ node tests/capture-ui.mjs        # 重新生成 docs/screenshots/ui-*.png（标�
 ## 核心规则模块
 
 `game/code/core/` 采用模块化单体。`game.js` 持有当前状态并调度主循环；`world.js` 计算闸门、碰撞与视线，`progression.js` 计算等级、属性与精神上限。`state.js` 依赖两者创建和迁移 v2 存档，按正在载入的存档判断站位是否合法。运行 `node tests/core-rules.mjs` 可独立验证。
+
+### 1044 支线 · 最后一班车
+自由探索时，3D 模式在房门内侧用 G 关门，按住 P 看走廊，松开恢复视角。1044 床头柜前按 K 拉开或推回抽屉（会发声，不要求先修缮），O 拾取照片，之后可以按 O 重新翻看、转动和放大。去床右黑盒按 K 输入密码，首次解锁获得 3 零件。照片与开锁进度保存在个人 v2 存档 neighbors.photo / caseOpen，旧档默认未取得，不与队友共享。

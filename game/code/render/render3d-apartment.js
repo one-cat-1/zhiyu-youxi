@@ -474,6 +474,12 @@
       const bed = lg(group, 4, 410, 290, 0, 0); mkBed(bed, 3.05, 2.05, 0x833639, 0xd5c7b5, 0x382921);
       // 床头柜与电子钟、头盔小桌、黑盒桌
       const nstand = lg(group, 4, 335, 296, 0, 0); box(nstand, .62, .48, .58, lam(0x3d312a), 0, .24, 0); const clk = signMesh({ text: '00:00', size: 62, w: 170, h: 80, bg: '#080d12', color: '#8fd8cc', border: 'rgba(140,200,200,.35)', mw: .42, mh: .2 }); clk.position.set(0, .6, .05); clk.rotation.x = -.3; nstand.add(clk);
+      const tray = dyn.tray = new T.Group(); nstand.add(tray);
+      box(tray, .56, .035, .4, lam(0x755036), 0, .26, .09);
+      box(tray, .57, .18, .035, lam(0x69462e), 0, .33, .30);
+      sph(tray, .032, lam(0xcfad70), 0, .33, .34);
+      dyn.print = box(tray, .25, .009, .18, bas(0xffedc0), 0, .286, .13, -.16);
+      dyn.readLamp = glowAt(group, 4, 335, 300, .82, 0xffc579, 1.45, .46);
       const hsl = lg(group, 4, 278, 342, 0, 0); box(hsl, .55, .5, .5, lam(0x322c28), 0, .25, 0); sph(hsl, .25, lam(0x70777c), 0, .66, 0, 1, .78, .95); box(hsl, .25, .09, .06, new T.MeshBasicMaterial({ color: 0x8fc9d8, toneMapped: false }), 0, .69, .225); const hgl = glowAt(group, 4, 278, 342, .72, 0x8fc9d8, .9, .24); dyn.helmetGlow = hgl;
       const bx = lg(group, 4, 515, 292, 0, 0); box(bx, .68, .44, .55, lam(0x3b302a), 0, .22, 0); box(bx, .32, .26, .3, lam(0x0c0d11), 0, .58, 0); box(bx, .33, .03, .31, lam(0xc7a465), 0, .45, 0); box(bx, .03, .26, .31, lam(0xc7a465), .16, .58, 0); sph(bx, .025, bas(0xe1bb77), 0, .58, .16); const bsp = glowAt(group, 4, 515, 292, .72, 0xe3bb77, .85, .22); dyn.boxGlow = bsp;
       // 最深处的卧室门（北墙）
@@ -655,6 +661,11 @@
       farLamp.intensity = hall ? 1.05 : 0;
       // TV 屏幕
       const tvRitual = runtime.tvRitual && runtime.tvRitual.active;
+      if (dyn.tray) {
+        dyn.tray.position.z += ((runtime.drawerOut ? .35 : 0) - dyn.tray.position.z) * .18;
+        dyn.print.visible = !state.neighbors.photo;
+        dyn.readLamp.visible = state.neighbors.lamp;
+      }
       if (dyn.tvMat) {
         if (tvRitual) {
           if (runtime.tvRitual.rioting) dyn.tvMat.color.setRGB(.86 + .12 * Math.sin(time * 22), .10 + .06 * Math.sin(time * 9), .08);

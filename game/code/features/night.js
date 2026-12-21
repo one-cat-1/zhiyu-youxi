@@ -53,6 +53,7 @@
     const panel = document.getElementById('nightSense'), stage = document.getElementById('stage');
     let cover, search, breath, holding, volume, elapsed, pulse, winded;
     function reset() {
+      r.drawerOut = false;
       cover = search = null; breath = 6; holding = winded = false; volume = elapsed = pulse = 0;
       panel.hidden = true; stage.classList.remove('in-cover');
     }
@@ -63,6 +64,17 @@
       const x = p.x < 640 ? 330 : 900, door = { x, y: t + 400, key: f + ':' + x };
       const spot = spots.find(a => a.f === f && p.y < t + 390 && distance(p, a) <= 96);
       return { spot, door: distance(p, door) < 76 ? door : null };
+    }
+    function fixture(s) {
+      const p = s.player;
+      if (!free(s) || p.y >= 3990) return;
+      if (Math.hypot(p.x - 335, p.y - 3896) < 100) return 'drawer';
+      if (Math.hypot(p.x - 515, p.y - 3892) < 94) return 'case';
+    }
+    function peephole(s) {
+      if (!free(s) || cover || search || r.chase) return;
+      const { door } = nearby(s);
+      if (door && s.player.y < door.y && s.night.doors[door.key]) return door;
     }
     function noise(s, strength, at = s.player) {
       if (!free(s)) return;
@@ -139,6 +151,12 @@
       if (cover) lines.push(`H 离开${cover.name} · ${holding ? '屏息中' : '按住 L 屏息'} ${breath.toFixed(1)}s`);
       else {
         if (!r.chase) lines.push(n.visit.arrived ? 'N 邻居便条 · 零件 ' + s.neighbors.scraps : 'N 我的邻居们');
+        if (!search && !r.chase) {
+          if (peephole(s)) lines.push('按住 P 看猫眼');
+          const where = fixture(s);
+          if (where === 'drawer') lines.push('K ' + (r.drawerOut ? '推回抽屉' : '拉开床头柜') + (s.neighbors.photo ? ' · O 检视照片' : r.drawerOut ? ' · O 拾取照片' : ''));
+          if (where === 'case') lines.push('K 床右黑盒' + (s.neighbors.photo ? ' · O 检视照片' : ''));
+        }
         if (door) lines.push('G ' + (n.doors[door.key] ? '开门' : '关门') + ' · 蹲下轻推');
         else if (n.bottles) lines.push('G 向前投瓶');
         if (spot) lines.push(spot.name + ' · H 躲藏 · ' + (search ? `翻找 ${Math.ceil(search.left)}s` : n.searched[spot.key] ? '已搜过' : 'Z 搜索'));
@@ -148,7 +166,7 @@
       const text = lines.join('\n');
       if (panel.textContent !== text) { panel.textContent = text; panel.dataset.alert = String(volume > 250 || r.chase); }
     }
-    return { reset, tick, noise, action, canVisit: s => free(s) && !cover && !search && !r.chase, get hidden() { return !!cover; }, get holding() { return holding; } };
+    return { fixture, peephole, reset, tick, noise, action, canVisit: s => free(s) && !cover && !search && !r.chase, get hidden() { return !!cover; }, get holding() { return holding; } };
   }
   window.GameNight = { spots, patrol, investigate, steer, create };
 })();

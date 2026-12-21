@@ -225,6 +225,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     } else {
       canvas.classList.add('hidden');
       scene3d.classList.remove('hidden');
+      runtime.peep = ui.keys.KeyP && ui.screen === 'playing' && !ui.modal && !ui.dialog && night.peephole(state);
+      scene3d.classList.toggle('peephole', !!runtime.peep);
       if (window.Game3D) window.Game3D.render(state, runtime, time, dtForRender);
     }
     updatePointerHud();
@@ -1661,7 +1663,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function helpHTML() {
     return modalHead('Perfect Life · 一号公寓', '生存须知', '《我的治愈系游戏》前一百章 · 非商业同人互动作品', true) + `<div class="modal-body"><div class="help-grid">
-      <div class="help-block"><h4>我的邻居们 · N</h4><p>搜索得零件，搜索或夜间异常后按 N 看便条。每晚可送礼、交委托各一次，信任满 20 可求助一次。1044 床边按 N 修门轴、台灯、抽屉或制作安神汤。离开公寓时结算，关系和修缮随个人存档保留。</p></div>
+      <div class="help-block"><h4>我的邻居们 · N</h4><p>搜索得零件，搜索或夜间异常后按 N 看便条。每晚可送礼、交委托各一次，信任满 20 可求助一次。1044 床边按 N 修门轴、台灯、抽屉或制作安神汤。离开公寓时结算，关系和修缮随个人存档保留。</p><p>3D 房内关门后按住 P 看猫眼。1044 床头柜前 K 拉开或关闭抽屉，O 拾取或检视照片，床右黑盒前 K 解锁。</p></div>
       <div class="help-block"><h4>活着的公寓</h4><p>靠近房间南侧衣柜或 1044 床按 Z，静止翻找两秒，搜刮会惊动巡夜者。H 躲入或离开，按住 L 屏息最多六秒。门边 G 开关门，C 蹲下可轻推；远离门按 G 向前投瓶。雨夜降低声响，回声放大声响，鬼吹灯后可按 F 重开。剧情危险时以事件面板为准。</p></div>
       <div class="help-block"><h4>继续游戏</h4><p>读档按存档中的闸门状态检查站位，位置被阻挡时返回该地图出生点。</p></div><div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。按 <b>V</b>（或暂停菜单）可切换 <b>第一人称 / 第三人称</b>：第三人称下镜头位于角色后上方并自动避让墙体/家具，能看到自己当前选择的形象（荷花少女会播放真实骨骼动画）与动作，适合看角色与走位。</p></div>
       <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜仍可按 <b>1/2/3</b> 快捷使用；<b>4</b> 释放戒指的「灵视脉冲」，<b>5</b> 握紧护身符。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
@@ -1815,6 +1817,19 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     let cls = 'modal-card', html = '';
     switch (m.type) {
       case 'confirm': cls = 'modal-card small'; html = confirmHTML(m); break;
+      case 'print':
+        html = modalHead('1044 / 遗落物 01', '最后一班车', 'Esc 收起 · O 再次检视', true) + `
+          <div class="print-view"><div class="old-print" style="transform:rotate(${m.angle}deg) scale(${m.zoom ? 1.32 : 1})">
+          ${m.back ? '<b>床右边的小黑盒</b><br>先数亮着的窗，再数熄灭的。<br>末两位，是末班车的分钟数。' :
+          '<div class="night-windows">■ ■ □ ■<br>□ ■ ■ □</div>末班车　23 : 47'}
+          </div></div><center><button data-action="flip">翻面</button> <button data-action="turn">旋转</button> <button data-action="zoom">${m.zoom ? '缩小' : '放大'}</button></center>`;
+        break;
+      case 'lock':
+        html = modalHead('1044 / 床右侧', '黄铜搭扣的黑盒', 'Esc 离开', true) + (state.neighbors.caseOpen ?
+          '<p>盒底的字条：末班车早停了。每晚留一盏灯，是怕你找不到家。</p><p>已取走维修零件 × 3</p>' :
+          `<center>${m.error ? '搭扣纹丝不动，请重试' : '四位密码 · 线索在床头柜'}<h2>${m.digits.padEnd(4,'·')}</h2></center>
+          <div class="case-pad">${[...'123456789','清空','0','开锁'].map(k => `<button data-action="pad" data-digit="${k}">${k}</button>`).join('')}</div>`);
+        break;
       case 'neighbors': cls = 'modal-card large'; html = modalHead('1044 · 门缝来信', '我的邻居们', '随身查看便条 · 按 N 关闭', true) + window.GameNeighbors.html(state, maxSanity()); break;
       case 'help': cls = 'modal-card large'; html = helpHTML(); break;
       case 'gallery': cls = 'modal-card large'; html = galleryHTML(); break;
@@ -3123,6 +3138,21 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (e.repeat) return;
     if (['KeyG', 'KeyH', 'KeyZ'].includes(code)) { night.action(state, code); return; }
     if (night.hidden && code !== 'Escape') return;
+    if ((code === 'KeyK' || code === 'KeyO') && night.canVisit(state)) {
+      const place = night.fixture(state), home = state.neighbors;
+      if (code === 'KeyO') {
+        if (!home.photo) {
+          if (place !== 'drawer' || !runtime.drawerOut) return showToast('1044 床头柜里似乎夹着什么…');
+          home.photo = true; saveGame(false);
+        }
+        openModal({ type: 'print', angle: 0 });
+      } else if (place === 'drawer') {
+        runtime.drawerOut = !runtime.drawerOut;
+        night.noise(state, state.crouch ? 45 : 160); A.ui('click');
+      } else if (place === 'case') openModal({ type: 'lock', digits: '' });
+      else showToast('靠近 1044 床头柜或床右侧黑盒');
+      return;
+    }
     if (code === 'KeyN' && night.canVisit(state)) openModal({ type: 'neighbors' });
     else if (code === 'KeyE') interact();
     else if (code === 'KeyF') toggleFlashlight();
@@ -3231,6 +3261,24 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function handleModalAction(action, btn) {
     const m = ui.modal; if (!m) return;
     if (action === 'close-modal') { closeModal(); return; }
+    if (m.type === 'print') {
+      if (action === 'turn') m.angle = (m.angle + 90) % 360;
+      if (action === 'flip') m.back = !m.back;
+      if (action === 'zoom') m.zoom = !m.zoom;
+      renderModal(); return;
+    }
+    if (m.type === 'lock' && action === 'pad' && !state.neighbors.caseOpen) {
+      const k = btn.dataset.digit;
+      m.error = false;
+      if (k === '开锁') {
+        if (m.digits === '5347' && night.fixture(state) === 'case') {
+          state.neighbors.caseOpen = true; state.neighbors.scraps += 3;
+          saveGame(false); updateHUD(true);
+        } else { m.error = true; m.digits = ''; }
+      } else if (k === '清空') m.digits = '';
+      else if (m.digits.length < 4) m.digits += k;
+      A.ui(m.error ? 'deny' : 'click'); renderModal(); return;
+    }
     if (m.type === 'neighbors') {
       if (action !== 'neighbor' || !night.canVisit(state)) return;
       const op = window.GameNeighbors.options(state, maxSanity()).find(a => a.id === btn.dataset.op);

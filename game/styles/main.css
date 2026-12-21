@@ -1067,3 +1067,9 @@ body.mp-event-open .toast { max-width: calc(var(--u) * 360); }
 #nightSense { padding: 7px 12px; background: rgba(10,18,23,.86); border-left: 2px solid #86cabc; font: 13px/1.65 sans-serif; color: #d0ece6; white-space: pre-line; }
 #nightSense[data-alert="true"] { border-color: #ea9875; color: #ffd2aa; }
 #stage.in-cover :is(#game, #scene3d) { clip-path: inset(32% 0); }
+
+.peephole { mask-image: radial-gradient(circle, black 34vmin, transparent 39vmin); }
+.print-view { display:grid; place-items:center; height:340px; background:#090d11; margin-bottom:12px; }
+.old-print { width:232px; padding:18px 12px; background:#eedcb6; color:#39291c; text-align:center; box-shadow:0 8px 26px #0009; font:15px/1.85 KaiTi,serif; }
+.night-windows { background:linear-gradient(#17263a,#403644); color:#ffdb85; font:26px/1.4 monospace; padding:12px; margin-bottom:10px; }
+.case-pad { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:320px; margin:auto; }

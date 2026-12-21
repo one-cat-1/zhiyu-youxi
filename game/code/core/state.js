@@ -7,6 +7,7 @@
   function neighbors(raw = {}) {
     const count = (x, max = 999999) => clamp(Math.floor(Number(x) || 0), 0, max);
     return {
+      photo: !!raw.photo, caseOpen: !!raw.caseOpen,
       scraps: count(raw.scraps), lamp: !!raw.lamp, hinge: !!raw.hinge, drawer: !!raw.drawer,
       people: [0, 1, 2].map(i => {
         const p = raw.people?.[i] || {};
