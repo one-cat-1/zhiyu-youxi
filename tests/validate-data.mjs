@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const src = fs.readFileSync(path.join(ROOT, 'js/data.js'), 'utf8');
+const src = fs.readFileSync(path.join(ROOT, 'game/code/core/data.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(src, sandbox);
 const D = sandbox.window.GameData;
@@ -145,16 +145,16 @@ check(D.DIALOGUES.gate_1f && D.DIALOGUES.laisheng && D.DIALOGUES.welfare, '普�
 check(collides(1176, 412, 13, 'apartment', {}, true) === true, '10F 楼梯井北端封墙碰撞体存在（不能走进 11 楼虚空）');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 check(html.includes('id="scene3d"') && html.includes('id="fpCrosshair"') && html.includes('id="fpPrompt"') && html.includes('id="fpMouseHint"'), 'index.html 含 3D 场景画布、准星、交互提示与鼠标提示层');
-check(html.includes('js/vendor/three.min.js') && html.includes('js/render3d.js') && html.includes('js/render3d-apartment.js'), 'index.html 引用本地 Three.js 与两个 3D 渲染脚本');
-check(html.indexOf('js/vendor/three.min.js') < html.indexOf('js/render3d.js') && html.indexOf('js/render3d.js') < html.indexOf('js/render3d-apartment.js') && html.indexOf('js/render3d-apartment.js') < html.indexOf('js/game.js'), '脚本顺序：three.min.js → render3d.js → render3d-apartment.js → game.js');
-const threePath = path.join(ROOT, 'js/vendor/three.min.js'), threeBuf = fs.readFileSync(threePath);
+check(html.includes('game/code/vendor/three.min.js') && html.includes('game/code/render/render3d.js') && html.includes('game/code/render/render3d-apartment.js'), 'index.html 引用本地 Three.js 与两个 3D 渲染脚本');
+check(html.indexOf('game/code/vendor/three.min.js') < html.indexOf('game/code/render/render3d.js') && html.indexOf('game/code/render/render3d.js') < html.indexOf('game/code/render/render3d-apartment.js') && html.indexOf('game/code/render/render3d-apartment.js') < html.indexOf('game/code/core/game.js'), '脚本顺序：three.min.js → render3d.js → render3d-apartment.js → game.js');
+const threePath = path.join(ROOT, 'game/code/vendor/three.min.js'), threeBuf = fs.readFileSync(threePath);
 check(threeBuf.length === 603445, '本地 Three.js r128 UMD 包完整（603,445 字节）', threeBuf.length);
 check(crypto.createHash('sha256').update(threeBuf).digest('hex').toUpperCase() === '9274BBCEC8D96168626C732B5D31C775AA8CFB7EAA0599BEC0C175908A2C1CE2', 'Three.js r128 包 SHA-256 与下载原件一致');
-for (const rel of ['js/render3d.js', 'js/render3d-apartment.js']) {
+for (const rel of ['game/code/render/render3d.js', 'game/code/render/render3d-apartment.js']) {
   const p = path.join(ROOT, rel), st = fs.statSync(p), txt = fs.readFileSync(p, 'utf8');
   check(st.size > 20000 && txt.includes('Game3D') && !/https?:\/\//.test(txt), `${rel} 存在、非空且不含外链资源`);
 }
-const gameSrc = fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8');
+const gameSrc = fs.readFileSync(path.join(ROOT, 'game/code/core/game.js'), 'utf8');
 check(gameSrc.includes('requestPointerLock') && gameSrc.includes('movementX') && gameSrc.includes('setLook') && gameSrc.includes('updatePointerHud'), 'game.js 接入指针锁定 / 鼠标环视 / 调试视角 API / HUD 提示');
 check(html.includes('第一人称 3D 大世界') && html.includes('BUILD 3.0'), '标题与版本号更新为 BUILD 3.0 · 第一人称 3D 大世界');
 

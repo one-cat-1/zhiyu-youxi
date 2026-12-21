@@ -1,5 +1,5 @@
 === 1. GLB 静态结构：用户绑定骨骼动作的 GLB → 游戏优化模型 ===
-  ✓ assets/models/players/nv2.glb 存在
+  ✓ game/assets/models/players/nv2.glb 存在
   ✓ manifest.json 登记 nv2=ready：指向游戏版 nv2.glb，来源为用户的「荷花少女已做骨骼和动作可复用.zip」
   ✓ 用户提供的原始 zip 保留在工作区（未改动）
   ✓ 合法 glTF 2.0 二进制（JSON + BIN 两个块）

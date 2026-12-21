@@ -37,9 +37,9 @@ try {
   check(meta.levels === 7 && meta.levels && meta.chat >= 10, '等级表 1–7 级 · 444 聊天室 11 条消息定义');
   check(meta.voice && meta.cine && meta.cineList === 18 && meta.cineCanvas && meta.cineHidden, '语音模块 / 18 个过场动画（含 3 段违规死亡演出）/ 过场画布已加载且初始隐藏', { v: meta.voice, c: meta.cine, n: meta.cineList });
   check(meta.hadHudLevel && meta.hadSkillBar && meta.hadBackpackBtn, 'HUD 含等级/点数、技能栏（Q/R）、背包按钮');
-  for (const rel of ['js/voice.js', 'js/cinematics.js']) { const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8'); check(txt.length > 3000 && !/https?:\/\//.test(txt) && !/src\s*=\s*["']http/.test(txt), `${rel} 非空、无外链资源（离线可用）`); }
+  for (const rel of ['game/code/features/voice.js', 'game/code/features/cinematics.js']) { const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8'); check(txt.length > 3000 && !/https?:\/\//.test(txt) && !/src\s*=\s*["']http/.test(txt), `${rel} 非空、无外链资源（离线可用）`); }
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  check(html.indexOf('js/voice.js') > 0 && html.indexOf('js/cinematics.js') > html.indexOf('js/voice.js') && html.indexOf('js/game.js') > html.indexOf('js/cinematics.js'), 'index.html 脚本顺序：voice.js → cinematics.js → game.js');
+  check(html.indexOf('game/code/features/voice.js') > 0 && html.indexOf('game/code/features/cinematics.js') > html.indexOf('game/code/features/voice.js') && html.indexOf('game/code/core/game.js') > html.indexOf('game/code/features/cinematics.js'), 'index.html 脚本顺序：voice.js → cinematics.js → game.js');
 
   // 启动游戏
   await page.clickAction('start-new'); await sleep(220); await page.clickAction('avatar-confirm'); await sleep(220); await page.clickAction('intro-enter'); await sleep(300);

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const D = window.GameData, THREE = window.THREE;
-  if (!THREE) { console.error('Three.js 未加载：请确认 js/vendor/three.min.js 存在'); return; }
+    if (!THREE) { console.error('Three.js 未加载：请确认 game/code/vendor/three.min.js 存在'); return; }
   window.Game3DBuilders = window.Game3DBuilders || {};
 
   // ---------- 比例与坐标 ----------

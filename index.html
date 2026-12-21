@@ -6,7 +6,7 @@
   <title>完美人生：一号公寓 · 第一人称 3D 大世界</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23070b12'/%3E%3Cpath d='M16 54V26l16-14 16 14v28H37V38H27v16Z' fill='none' stroke='%23dfb573' stroke-width='4'/%3E%3Ccircle cx='42' cy='27' r='4' fill='%23d35d57'/%3E%3C/svg%3E">
   <meta name="description" content="《完美人生：一号公寓》——依据《我的治愈系游戏》前一百章重构的第一人称 3D 大世界同人探索游戏。第一人称走在表世界新沪老城区查案，夜里进入十层里世界幸福小区一号公寓，找回七块人体拼图、继承楼长、打开黑盒的两面。">
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="game/styles/main.css">
 </head>
 <body>
   <div id="viewport">
@@ -201,20 +201,20 @@
   </div>
 
   <noscript>本游戏需要启用 JavaScript 才能运行。</noscript>
-  <script src="js/data.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/voice.js"></script>
-  <script src="js/cinematics.js"></script>
-  <script src="js/multiplayer.js"></script>
-  <script src="js/avatar-preview.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/render-novel.js"></script>
-  <script src="js/render-novel-runtime.js"></script>
-  <script src="js/vendor/three.min.js"></script>
-  <script src="js/vendor/GLTFLoader.js"></script>
-  <script src="js/vendor/SkeletonUtils.js"></script>
-  <script src="js/render3d.js"></script>
-  <script src="js/render3d-apartment.js"></script>
-  <script src="js/game.js"></script>
+  <script src="game/code/core/data.js"></script>
+  <script src="game/code/features/audio.js"></script>
+  <script src="game/code/features/voice.js"></script>
+  <script src="game/code/features/cinematics.js"></script>
+  <script src="game/code/features/multiplayer.js"></script>
+  <script src="game/code/features/avatar-preview.js"></script>
+  <script src="game/code/render/render-2d-toolkit.js"></script>
+  <script src="game/code/render/render-2d-scenes.js"></script>
+  <script src="game/code/render/render-2d-fallback.js"></script>
+  <script src="game/code/vendor/three.min.js"></script>
+  <script src="game/code/vendor/GLTFLoader.js"></script>
+  <script src="game/code/vendor/SkeletonUtils.js"></script>
+  <script src="game/code/render/render3d.js"></script>
+  <script src="game/code/render/render3d-apartment.js"></script>
+  <script src="game/code/core/game.js"></script>
 </body>
 </html>

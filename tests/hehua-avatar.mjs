@@ -12,9 +12,9 @@ const evA = e => A.eval(e);
 async function wait(pg, expr, t = 8000, i = 100) { const s = Date.now(); while (Date.now() - s < t) { if (await pg.eval(expr)) return true; await sleep(i); } return false; }
 try {
   log('=== 1. GLB 静态结构：用户绑定骨骼动作的 GLB → 游戏优化模型 ===');
-  const glbPath = path.join(ROOT, 'assets/models/players/nv2.glb');
-  check(fs.existsSync(glbPath), 'assets/models/players/nv2.glb 存在');
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/models/players/manifest.json'), 'utf8'));
+  const glbPath = path.join(ROOT, 'game/assets/models/players/nv2.glb');
+  check(fs.existsSync(glbPath), 'game/assets/models/players/nv2.glb 存在');
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/assets/models/players/manifest.json'), 'utf8'));
   const mm = manifest.models && manifest.models.nv2;
   check(!!(mm && mm.ready === true && mm.file === 'nv2.glb' && mm.joints === 8 && /荷花少女已做骨骼和动作可复用\.zip/.test(mm.sourceZip || '')), 'manifest.json 登记 nv2=ready：指向游戏版 nv2.glb，来源为用户的「荷花少女已做骨骼和动作可复用.zip」', { joints: mm && mm.joints, source: mm && mm.sourceZip });
   check(fs.existsSync(path.join(ROOT, mm.sourceZip)), '用户提供的原始 zip 保留在工作区（未改动）');

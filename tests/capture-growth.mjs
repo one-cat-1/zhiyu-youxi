@@ -4,7 +4,7 @@ import { startServer, launchPage, sleep, ROOT } from './cdp.mjs';
 const { server, url } = await startServer();
 const page = await launchPage(9382);
 const ev = e => page.eval(e);
-const snap = async (name) => { const fp = await page.screenshot(name); fs.copyFileSync(fp, path.join(ROOT, 'screenshots', name)); console.log('snap', name); };
+const snap = async (name) => { const fp = await page.screenshot(name); fs.copyFileSync(fp, path.join(ROOT, 'docs', 'screenshots', name)); console.log('snap', name); };
 try {
   await page.goto(url); await ev('localStorage.clear()'); await page.goto(url); await sleep(500);
   await page.clickAction('start-new'); await sleep(220); await page.clickAction('avatar-confirm'); await sleep(220); await page.clickAction('intro-enter'); await sleep(400);

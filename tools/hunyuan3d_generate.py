@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 用腾讯混元3D（TokenHub Hy3D）根据工作台三视图裁剪出的正面图生成 4 个玩家 3D 模型（GLB），
-并写入 assets/models/players/manifest.json 供游戏自动接入。
+并写入 game/assets/models/players/manifest.json 供游戏自动接入。
 本脚本只负责调用混元3D与下载结果，不会在本地自行生成/伪造任何玩家模型。
 
 准备：
@@ -37,7 +37,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "assets", "models", "players")
+OUT_DIR = os.path.join(ROOT, "game", "assets", "models", "players")
 CROP_DIR = os.path.join(ROOT, "玩家形象参考", "裁剪")
 JOBS_FILE = os.path.join(ROOT, "tools", "hunyuan3d_jobs.json")
 SUBMIT_URL = "https://tokenhub.tencentmaas.com/v1/api/3d/submit"
@@ -106,7 +106,7 @@ def save_manifest(m):
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(m, f, ensure_ascii=False, indent=2)
-    log("已更新模型清单：assets/models/players/manifest.json")
+    log("已更新模型清单：game/assets/models/players/manifest.json")
 
 
 def extract_error(j):
@@ -246,7 +246,7 @@ def main():
         log("        python tools/hunyuan3d_generate.py")
         log("      或者把 Key 单独写入 tools/.hunyuan3d_key（此文件已被 .gitignore 忽略）")
         log("  也可以直接在混元3D控制台的 3D 创作页上传 玩家形象参考/裁剪/*_front.jpg，")
-        log("  将下载的 GLB 依次保存为 assets/models/players/nv1.glb / nv2.glb / nan1.glb / nan2.glb，")
+        log("  将下载的 GLB 依次保存为 game/assets/models/players/nv1.glb / nv2.glb / nan1.glb / nan2.glb，")
         log("  然后运行：python tools/hunyuan3d_generate.py --mark-existing")
         log("================================================================")
         return 2
@@ -264,7 +264,7 @@ def main():
     for aid, name in targets:
         log("\n=== 混元3D生成：%s（%s）===" % (name, aid))
         if manifest["models"].get(aid, {}).get("ready") and os.path.isfile(os.path.join(OUT_DIR, aid + ".glb")) and not args.query_only:
-            log("  已有就绪模型，跳过（如需重生成请先备份并删除 assets/models/players/%s.glb 以及清单里的对应项）" % aid); continue
+            log("  已有就绪模型，跳过（如需重生成请先备份并删除 game/assets/models/players/%s.glb 以及清单里的对应项）" % aid); continue
         jid = (jobs.get(aid) or {}).get("id")
         if not jid and not args.query_only:
             try:

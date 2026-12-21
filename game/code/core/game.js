@@ -2976,7 +2976,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
 
   // ============================================================
-  // 玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 assets/models/players/）
+  // 玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/）
   // ============================================================
   function avatarDef(id) { return D.AVATARS.find(a => a.id === id) || D.AVATARS[0]; }
   function getAvatar() { return (state && state.avatar) || meta.avatar || null; }
@@ -3460,7 +3460,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     try { runtime.viewMode = (localStorage.getItem('wmrs_view_mode_v1') === 'third') ? 'third' : 'first'; } catch (e) { runtime.viewMode = 'first'; }
     runtime.cam3p = null; runtime.myRunning = false;
     // 混元3D 玩家模型清单：file:// 下 fetch 会被浏览器 CORS 拦截并报错，因此只在 http(s) 服务下探测；file:// 单机按“模型未接入”处理
-    try { window.AVATAR_MODELS = window.AVATAR_MODELS || {}; if (location.protocol === 'http:' || location.protocol === 'https:') fetch('assets/models/players/manifest.json', { cache: 'no-store' }).then(r => r && r.ok ? r.json() : null).then(j => { if (j && j.models) window.AVATAR_MODELS = j.models; }).catch(() => { /* 按未接入处理 */ }); } catch (e) { /* ignore */ }
+    try { window.AVATAR_MODELS = window.AVATAR_MODELS || {}; if (location.protocol === 'http:' || location.protocol === 'https:') fetch('game/assets/models/players/manifest.json', { cache: 'no-store' }).then(r => r && r.ok ? r.json() : null).then(j => { if (j && j.models) window.AVATAR_MODELS = j.models; }).catch(() => { /* 按未接入处理 */ }); } catch (e) { /* ignore */ }
     try { if (window.GameCinematics) window.GameCinematics.init(document.getElementById('cineCanvas')); } catch (e) { console.warn('过场动画初始化失败', e); }
     try { R.init(); } catch (e) {
       console.error('渲染初始化失败', e);

@@ -1,11 +1,13 @@
 # 完美人生：一号公寓
 
 > 依据小说《我的治愈系游戏》**前一百章**重构的非商业同人 **第一人称 3D 大世界 / 双世界探索 / 心理恐怖 / 规则怪谈** 网页游戏。  
-> **BUILD 3.0 · 成长觉醒版 + 危险临场 / 双人联机**：在 Three.js WebGL 第一人称 3D 大世界（本地离线包 r128）基础上，已有 **背包与全部道具效果、真实等级特权、可分配属性点、可升级技能树、444 号聊天室、18 段过场动画（15 段剧情 + 3 段危险死亡演出）和角色语音**；本轮新增 **非阻塞停靠面板、实时规则危险事件（看电视仪式 / 躲藏·开门即死 / 不要回头）、专属死亡演出与回床、未完待续阶段卡、4 套玩家形象选择、Python 标准库零依赖双人联机（大厅/聊天/位置共享/求援实时画面共享/面对面交易/双人看电视与连坐）、混元3D接入脚本**。**荷花少女（nv2）已接入真实混元3D模型与六组骨骼动作；支持按 V 在第一人称 / 第三人称间随时切换**（第三人称可看到自己的角色与动作，镜头自动避让墙体与天花板）。本阶段开始前完整备份在 `backup-v3-pre-coop/`；成长版备份在 `backup-v2-pre-growth/`。  
-> 单机 **无需安装依赖、无需联网、无需构建：双击即可游玩**；双人联机只需本机 Python 3（标准库，无第三方包），运行 [开始联机.bat](开始联机.bat) 即可。  
-> 上一版《完美人生：里世界》的虚构内容已整体替换；旧版代码完整保留在 `backup-v1/`。2D 关卡数据与备用渲染保留用于兼容回退。
+> **BUILD 3.0 · 成长觉醒版 + 危险临场 / 双人联机**：在 Three.js WebGL 第一人称 3D 大世界（本地离线包 r128）基础上，已有 **背包与全部道具效果、真实等级特权、可分配属性点、可升级技能树、444 号聊天室、18 段过场动画（15 段剧情 + 3 段危险死亡演出）和角色语音**；本轮新增 **非阻塞停靠面板、实时规则危险事件（看电视仪式 / 躲藏·开门即死 / 不要回头）、专属死亡演出与回床、未完待续阶段卡、4 套玩家形象选择、Python 标准库零依赖双人联机（大厅/聊天/位置共享/求援实时画面共享/面对面交易/双人看电视与连坐）、混元3D接入脚本**。**荷花少女（nv2）已接入真实混元3D模型与六组骨骼动作；支持按 V 在第一人称 / 第三人称间随时切换**（第三人称可看到自己的角色与动作，镜头自动避让墙体与天花板）。本阶段开始前完整备份在 `backups/v3-before-coop/`；成长版备份在 `backups/v2-before-growth/`。  
+> 单机 **无需安装依赖、无需联网、无需构建：双击即可游玩**；双人联机只需本机 Python 3（标准库，无第三方包），运行 [开始联机.bat](开始联机.bat) 即可。
+>
+> **文件排布速查：想改哪里去哪个文件，见 [项目结构.md](项目结构.md)。**  
+> 上一版《完美人生：里世界》的虚构内容已整体替换；旧版代码完整保留在 `backups/v1-old-2d/`。2D 关卡数据与备用渲染保留用于兼容回退。
 
-![第一人称 3D 北街：深空科技体验馆与北街 15 号院片场](screenshots/03-realworld-street.png)
+![第一人称 3D 北街：深空科技体验馆与北街 15 号院片场](docs/screenshots/03-realworld-street.png)
 
 > “欢迎来到完美人生。只是这里，好像和宣传的不太一样。”
 
@@ -146,7 +148,7 @@
 
 ### 6. 剧情过场动画（18 段 Canvas 2D 演出：15 段剧情 + 3 段危险死亡演出）
 
-关键事件现在会叠加一层 1280×720 的 **Canvas 2D 过场动画**（`js/cinematics.js`，无外链/无图片依赖，file:// 可播）。带上下电影黑边、片名/副题字幕、颗粒、暗角、进度条、动态分镜与 `GameAudio.cin` 合成提示音。**按 `空格`（或 `K`）可随时跳过**；不操作也会按各自时长自动淡出（4.2–7.8 秒）。过场层 `pointer-events:none`，不会阻塞底层对话/选择/状态机推进。
+关键事件现在会叠加一层 1280×720 的 **Canvas 2D 过场动画**（`game/code/features/cinematics.js`，无外链/无图片依赖，file:// 可播）。带上下电影黑边、片名/副题字幕、颗粒、暗角、进度条、动态分镜与 `GameAudio.cin` 合成提示音。**按 `空格`（或 `K`）可随时跳过**；不操作也会按各自时长自动淡出（4.2–7.8 秒）。过场层 `pointer-events:none`，不会阻塞底层对话/选择/状态机推进。
 
 | 过场 ID | 触发点 | 画面内容 |
 | --- | --- | --- |
@@ -210,10 +212,10 @@
 - 新的 Canvas 过场共 18 段：原 15 段 + `tvRiot`（44 台·诡异暴动 5.2s）+ `doorDeath`（不要开门 5.4s）+ `notLook`（不要回头 4.9s）。
 - **未完待续**：`showEnding()` 的结局界面新增 `.ending-tbc` 阶段卡（大标题「未完待续」+ 说明“第一阶段…游戏仍在持续更新中…”）；按钮改为「继续探索这一夜」「回到标题」「重新开始」。首选「继续探索这一夜」执行 `continueAfterEnding()`：写回并关闭结局、`ui.screen='playing'`、HUD 恢复、`final_choice_done` 保存，**不退出游戏、不强制回标题**，可继续留在这一夜的自由探索/补完收集。原有三种结局文案与图鉴计数保留。
 
-### 6. 双人联机（`server.py` + `js/multiplayer.js`）
+### 6. 双人联机（`server.py` + `game/code/features/multiplayer.js`）
 
 - **服务器**：`server.py` 纯 Python 3 标准库（`http.server` + `socket` + `threading`），自带原生 WebSocket 升级/掩码帧处理，零第三方包。静态服务根目录即游戏目录（禁止访问 `tests/`、备份目录与服务器源码），`/api/health` 返回 JSON，`/ws` 提供房间转发；房间号 4 位（去除易混淆字符），每房最多 2 人，不存盘，空房回收。`--host` 默认 `127.0.0.1`（本机双开）；`开始联机.bat` 用 `--host 0.0.0.0 --port 8787` 供局域网另一台设备访问。**附近设备发现**：同一进程额外在 UDP `--discover-port`（默认等于 HTTP 端口 8787，可 `--discover-port N` 修改、`--no-discover` 关闭）监听 `wmrs-lan-discover` v1 探测，回复设备名、HTTP 端口、正在发布等待匹配的主机列表 `hosts` 和未满可加入房间列表 `rooms`；`GET /api/discover` 会向 `255.255.255.255`、本机子网广播地址与 `127.0.0.1` 发送探测并收集 1.1 秒内的回复，返回本机+附近设备 JSON（带 `Access-Control-Allow-Origin: *`）。自动过滤 198.18/198.19 Clash 虚拟网卡与链路本地地址，确保返回可连接的局域网 IP（同机多开测试时不同 `--port` 的实例也会分列为独立设备）。
-- **客户端**：`js/multiplayer.js`（在 `game.js` 之前加载，依赖 `window.__WMRS__` 与 `GameData.AVATARS`）实现 `window.GameMP`。WebSocket 地址：页面经 http(s) 打开时用同源 `/ws`；`file://` 回退 `ws://127.0.0.1:8787/ws`。
+- **客户端**：`game/code/features/multiplayer.js`（在 `game.js` 之前加载，依赖 `window.__WMRS__` 与 `GameData.AVATARS`）实现 `window.GameMP`。WebSocket 地址：页面经 http(s) 打开时用同源 `/ws`；`file://` 回退 `ws://127.0.0.1:8787/ws`。
 - **附近设备自动匹配（本版新增，默认联机方式）**：
   - 打开联机大厅即自动调用本机 `/api/discover` 开始搜索，每 3.2 秒刷新一次（可点「🔄 重新搜索」）。面板列出局域网里所有运行 `server.py` 的电脑：🖥 设备名、`IP:端口`、状态（`🟢 等待匹配 · 昵称（形象）` / `🟢 房间等待加入 · 房主名 (1/2)` / `⚪ 在线 · 暂无等待中的玩家`）。未开启匹配的设备按钮显示禁用「未开启匹配」。
   - **主机**：在大厅填好昵称/形象后点「📡 让附近设备找到我」→ WebSocket `publish {name,avatar}` → 服务器在 `published` 登记并回 `published {id}`，大厅显示「📡 你正在被附近设备发现」（再点「停止等待」发 `unpublish`/断开）。发布期间改名/换形象会重新发布。
@@ -232,10 +234,10 @@
 
 ### 7. 玩家形象与混元3D（荷花少女 nv2：已接入用户绑定骨骼动作的 GLB）
 
-- **数据**：`js/data.js` 的 `AVATARS` 4 条：`nv1 白裙小提琴手（女1）`、`nv2 荷花少女（女2）`、`nan1 紫衣长发客（男1）`、`nan2 银发白衣骑士（男2）`；每条含正面裁剪 `ref`、原始三视图 `source`、`views.front/side/back`、`model:'assets/models/players/<id>.glb'`、主题色、描述。`nv2` 的描述已更新为「8 根骨骼 / 6 组动作」。
+- **数据**：`game/code/core/data.js` 的 `AVATARS` 4 条：`nv1 白裙小提琴手（女1）`、`nv2 荷花少女（女2）`、`nan1 紫衣长发客（男1）`、`nan2 银发白衣骑士（男2）`；每条含正面裁剪 `ref`、原始三视图 `source`、`views.front/side/back`、`model:'game/assets/models/players/<id>.glb'`、主题色、描述。`nv2` 的描述已更新为「8 根骨骼 / 6 组动作」。
 - **本版接入状态（替换上一版自建骨架）**：
   - 用户提供的 `玩家形象参考/形象2 荷花少女/3d模型/荷花少女已做骨骼和动作可复用.zip`（49.0MB，保持原样）内含 `可复用模型/huajian-girl.glb`（46.8MB：640,092 顶点 / 997,420 三角面、8 根骨骼、6 段动画、1 张 2048×2048 底色 JPEG）。**该 zip 及其内容未被修改**。
-  - 游戏使用的 `assets/models/players/nv2.glb`（1,807,948 字节，约 1.73MB）是它经减面/重展 UV/烘焙/尺度归一后的版本：**24,941 顶点 / 21,821 三角面、8 根骨骼、6 段动画、1024 JPEG 底色**；`manifest.json` 的 `models.nv2` 记录 `ready:true / joints:8 / animations:[Idle,Walk,Run,Jump,CrouchIdle,CrouchWalk] / sourceZip`。上一版由我自建 11 骨骼与 Greet/PlayFlute/Twirl 的 GLB 已被本版替换（历史保留在 git 中）。
+  - 游戏使用的 `game/assets/models/players/nv2.glb`（1,807,948 字节，约 1.73MB）是它经减面/重展 UV/烘焙/尺度归一后的版本：**24,941 顶点 / 21,821 三角面、8 根骨骼、6 段动画、1024 JPEG 底色**；`manifest.json` 的 `models.nv2` 记录 `ready:true / joints:8 / animations:[Idle,Walk,Run,Jump,CrouchIdle,CrouchWalk] / sourceZip`。上一版由我自建 11 骨骼与 Greet/PlayFlute/Twirl 的 GLB 已被本版替换（历史保留在 git 中）。
   - 其余 3 套（nv1 / nan1 / nan2）尚无 GLB，显示「当前：初始内置模型 · 混元3D可升级」，由 `render3d.js` 的 `makePerson('player_<id>')` 程序化低模代用；放入并登记 GLB 后自动替换。四套内置低模：`player_nv1`、`player_nv2`（仅在 GLB 不可用时回退）、`player_nan1`、`player_nan2`。
 - **保留的骨架（来自用户 GLB，未重建、未改名）**：`HuajianGirl` → `Hips`（根）→ `Spine`；`Hips` → `UpperLeg.R` → `LowerLeg.R` → `Foot.R`；`Hips` → `UpperLeg.L` → `LowerLeg.L` → `Foot.L`。共 **8 根骨骼**（骨盆 + 躯干 + 双腿大腿/小腿/脚）。用户说明：上半身保持原模型握长笛的姿势，裙摆随骨盆/大腿运动；`Jump` 的垂直位移已烘焙在 `Hips.position.y` 上。
 - **保留的 6 组动作（原始片段 → 游戏内名称，时长基本一致）**：
@@ -259,15 +261,15 @@
   - `render3d.js` 新增 `isOneShotClip(name)` 与 `pickPlayerClip(acts, {moving,running,crouch,emote,emoteActive})`：优先级 `一次性 emote（Jump）→ 蹲下移动 CrouchWalk → 奔跑 Run / 行走 Walk → 蹲下待机 CrouchIdle → Idle`；查不到的片段自动回退到可用片段。自己的第三人称模型（`updateSelfLayer`）和联机队友（`updatePeerLayer`）共用同一选择器。
   - **联机同步**：`multiplayer.js` 的 `state` 负载新增 `crouch: !!s.crouch`，队友端 `runtime.peers[0].crouch` 实时更新；`running` 原本就有；`Jump` 通过 `emote:'Jump'` + `emoteSeq` 广播。队友端 GLB 用 `SkeletonUtils.clone` 深克隆后绑定 `AnimationMixer`（普通 clone 会导致骨骼引用错误，模型不可见），Jump 播完自动回到当前移动/蹲下/待机状态；不同动画 0.14s 交叉淡入淡出。未接入 GLB 的 nv1 等仍走内置初始低模 + 程序化步伐，不会串用 nv2。
   - **第三人称自身**：按 `V` 后显示当前 `state.avatar` 的模型；`updateSelfLayer` 同样使用你的 8 骨骼 GLB 与 6 段动画；Jump 的升空来自 Hips 动画本身，角色根节点保持在原位置。
-  - **动作试衣镜**（`js/avatar-preview.js`）：按钮按 `manifest.models[id].animations` 动态生成，依次为 待机 / 行走 / 奔跑 / 跳跃 / 蹲下 / 蹲行；`Jump` 为单次并自动淡回 Idle，其余循环；内置初始低模回退时用程序化姿态示意同样的 6 个动作（含下蹲、蹲行、跳跃起伏）。关闭预览时停止 RAF 并释放 mixer / renderer。
+  - **动作试衣镜**（`game/code/features/avatar-preview.js`）：按钮按 `manifest.models[id].animations` 动态生成，依次为 待机 / 行走 / 奔跑 / 跳跃 / 蹲下 / 蹲行；`Jump` 为单次并自动淡回 Idle，其余循环；内置初始低模回退时用程序化姿态示意同样的 6 个动作（含下蹲、蹲行、跳跃起伏）。关闭预览时停止 RAF 并释放 mixer / renderer。
   - **快捷键变化**：上一版我自加的 `G 屈膝礼 / H 吹笛 / Z 转圈` 已随旧骨架一并移除；现在是 `空格` 跳跃、`C` 蹲下 / 蹲行、`V` 视角切换。`空格` 在对话/过场中仍按原逻辑推进对话或跳过过场，只有在正常探索时触发 Jump。动作纯表演，不影响位置、精神、追逐、任务或判定（`C` 的潜行减速/隐藏仍是原机制）。
-- **依赖**：`js/vendor/GLTFLoader.js`（96,550 字节）+ `js/vendor/SkeletonUtils.js`（11,872 字节），Three r128 官方 examples/js（MIT），本地加载、无外网请求。
-- **重建**：`tools/build_hehua_glb.py` 保留完整管线：先从 zip 解压出 `huajian-girl.glb`，再运行 `blender --background --factory-startup --python tools/build_hehua_glb.py -- <huajian-girl.glb> assets/models/players/nv2.glb <bake_2048.png> 0.022 <optional.blend>`（需要外部安装 Blender 4.2 LTS；本轮临时下载的便携版、中间 blend 与未采用贴图已清理，未塞进仓库）。旧的自建骨架脚本 `build_hehua_avatar.py` 已删除；`tools/hunyuan3d_generate.py` 仅保留给以后通过 API 生成其它形象。原始 FBX 与用户 zip 均保留作为素材。
+- **依赖**：`game/code/vendor/GLTFLoader.js`（96,550 字节）+ `game/code/vendor/SkeletonUtils.js`（11,872 字节），Three r128 官方 examples/js（MIT），本地加载、无外网请求。
+- **重建**：`tools/build_hehua_glb.py` 保留完整管线：先从 zip 解压出 `huajian-girl.glb`，再运行 `blender --background --factory-startup --python tools/build_hehua_glb.py -- <huajian-girl.glb> game/assets/models/players/nv2.glb <bake_2048.png> 0.022 <optional.blend>`（需要外部安装 Blender 4.2 LTS；本轮临时下载的便携版、中间 blend 与未采用贴图已清理，未塞进仓库）。旧的自建骨架脚本 `build_hehua_avatar.py` 已删除；`tools/hunyuan3d_generate.py` 仅保留给以后通过 API 生成其它形象。原始 FBX 与用户 zip 均保留作为素材。
 
 ### 8. 视角切换：第一人称 ↔ 第三人称（按 V）
 
 - **切换方式**：游戏中按 **V**（探索或对话中均可）；或 `Esc` 暂停菜单 →「切换视角（当前：第一人称/第三人称）」按钮。HUD 状态栏新增 `第一人称 / 第三人称` 胶囊指示（`#viewState`），底栏显示 `V 视角切换`。选择写入 `localStorage` 的 `wmrs_view_mode_v1`，刷新/重开后保持；默认仍是第一人称，不改动原有流程。
-- **第三人称镜头（`js/game.js` → `computeThirdPersonCamera`，每帧 `runtime.cam3p`；`js/render3d.js` → `setCameraFromState` 应用并 `lookAt` 角色上身）**：
+- **第三人称镜头（`game/code/core/game.js` → `computeThirdPersonCamera`，每帧 `runtime.cam3p`；`game/code/render/render3d.js` → `setCameraFromState` 应用并 `lookAt` 角色上身）**：
   - 镜头位于角色后上方，绕 yaw 后退 `(sin yaw, cos yaw)`；公寓期望臂长 2.75m、表世界 3.15m；目标点约 1.13m 高；第三人称俯仰限制 `[-0.98, 0.62]` 弧度（第一人称仍 `[-1.15, 1.15]`）。
   - **墙体/家具避障**：从角色中心沿后退方向每 2 世界像素步进做 2D 碰撞检测（相机半径 6px），遇阻立即缩短水平臂长；不会为了“最小距离”把镜头硬塞进墙里——极端狭窄处可贴近角色至 0.03m，此时自动隐藏自身模型防止穿模。镜头只平滑拉远、遇障碍立即缩短。
   - **高度限制**：公寓相机高度被限制在脚底 +0.28m ~ +2.68m（`APT_WALL_H` 天花板以下），表世界限制在脚底以上并 ≤ +3.8m；猛看下方/上方都不会穿出屋顶或穿入楼板。
@@ -282,7 +284,7 @@
 
 ## 重构后的一百章旅程
 
-![三楼孟诗家与对面1034](screenshots/06-floor3-mengshi.png)
+![三楼孟诗家与对面1034](docs/screenshots/06-floor3-mengshi.png)
 
 游戏把前一百章拆成两条彼此解锁的世界线，不再有上一版的“幸福小区 / 晚灯街 / 启明学校 / 童梦游乐园 / 第七纺织厂”虚构地图，也没有念念、老周、小北、猫眼护符与巡夜人。
 
@@ -342,7 +344,7 @@
 
 ### 五、三种结局
 
-![真结局：这个世界的家人](screenshots/20-ending-true.png)
+![真结局：这个世界的家人](docs/screenshots/20-ending-true.png)
 
 | 结局 | 条件 | 氛围 |
 | --- | --- | --- |
@@ -373,15 +375,15 @@
   - **回响**：26 条（20 条公寓 + 6 条表世界），手电照到微光按 E 拾取；未拾取只显示“？？？”；
   - **线索**：7 份可读长文书（住户守则、冰柜秘密、八号短歌、冬花造冰厂、黑色森林与童装、应月案、收网记录）+ 黄赢的黑盒三提示 + 进入过 444 号聊天室后的聊天记录。
 - **双世界地图**：里世界十层楼层图（当前位置、未完成标记、等级/拼图/香火/回响统计）；表世界北街示意图（当前人物位置、三段真相与收网状态）；找到 1101 手绘地图后，右侧追加“益民私立学院（西侧，红圈）？出口？”与黑盒提示。
-- **美术与声音（BUILD 3.0 · 成长觉醒版）**：游戏场景由 **Three.js r128 WebGL** 实时渲染——表世界是 104m 长的暮色北街（七栋地标立面、LED 大屏、片场灯、红毯、路灯、树、远景楼群），里世界是十层 3D 公寓（逐层不同壁纸、地板、门色、家具、鬼怪与动态灯光）。标题与开场白仍为原 2D Canvas 手绘风动画；旧版 Canvas 2D 世界、无面鬼/邻居/徐琴/应月/木偶等 2D 画面全部保留在 `render-novel*.js`，当 WebGL 初始化失败时自动回退。所有环境音、追逐层、心跳、脚步与提示音仍由 WebAudio 程序化合成；新增的 15 段剧情过场为 Canvas 2D 程序化绘制，新增的成长/加点特效为 CSS 动画；角色语音使用浏览器内置 Web Speech 合成，没有中文语音时降级为 WebAudio 角色音色。没有外部图片、模型或音频文件，唯一第三方代码是本地打包的 MIT 许可 Three.js r128 UMD 文件（`js/vendor/three.min.js`，603,445 字节，SHA-256 `9274BB…2C1CE2`）。
+- **美术与声音（BUILD 3.0 · 成长觉醒版）**：游戏场景由 **Three.js r128 WebGL** 实时渲染——表世界是 104m 长的暮色北街（七栋地标立面、LED 大屏、片场灯、红毯、路灯、树、远景楼群），里世界是十层 3D 公寓（逐层不同壁纸、地板、门色、家具、鬼怪与动态灯光）。标题与开场白仍为原 2D Canvas 手绘风动画；旧版 Canvas 2D 世界、无面鬼/邻居/徐琴/应月/木偶等 2D 画面全部保留在 `render-novel*.js`，当 WebGL 初始化失败时自动回退。所有环境音、追逐层、心跳、脚步与提示音仍由 WebAudio 程序化合成；新增的 15 段剧情过场为 Canvas 2D 程序化绘制，新增的成长/加点特效为 CSS 动画；角色语音使用浏览器内置 Web Speech 合成，没有中文语音时降级为 WebAudio 角色音色。没有外部图片、模型或音频文件，唯一第三方代码是本地打包的 MIT 许可 Three.js r128 UMD 文件（`game/code/vendor/three.min.js`，603,445 字节，SHA-256 `9274BB…2C1CE2`）。
 
 ---
 
 ## 第一人称 3D 大世界的实现（BUILD 3.0）
 
-![1044 韩非的凶宅：电视、沙发、深处的卧室与第一人称手电](screenshots/05-home-1044.png)
+![1044 韩非的凶宅：电视、沙发、深处的卧室与第一人称手电](docs/screenshots/05-home-1044.png)
 
-![1101 楼长旧居的手绘地图板](screenshots/14-floor10-map-room.png)
+![1101 楼长旧居的手绘地图板](docs/screenshots/14-floor10-map-room.png)
 
 - **真 3D，不是 2.5D 或视差伪 3D**：`<canvas id="scene3d">` 上是 Three.js r128 的 `WebGLRenderer` + `PerspectiveCamera(72°)` 透视投影；场景中有真实的长方体墙体、门洞、楼板、十二级台阶、斜向扶手、家具、人物、鬼怪与点/聚光灯光照，可以抬头低头、左右环视、走到物体背面查看。
 - **输入完整第一人称化**：`game.js` 玩家状态新增 `yaw / pitch`，`normalizeState` 校验并迁移旧档；`W/S` 沿 `(-sin yaw, -cos yaw)` 前进后退，`A/D` 沿 `(cos yaw, -sin yaw)` 横移；鼠标通过 Pointer Lock（`movementX/movementY`）控制镜头，锁定不可用时按住左键拖动画面作为回退。打开对话/手记/地图/暂停/选择框时释放锁定并记住“稍后要接回”；对话结束或模态框关闭后若已回到可操作状态，会在同一输入事件（或紧随其后的微任务）内再次调用 `requestPointerLock()`，连续对话只在最后一段结束时接回。首次引导大卡片只在还没成功锁定过鼠标时显示，之后不再反复弹出。
@@ -389,7 +391,7 @@
 - **表世界**：七处地标（出租屋 / 来生旧货店焦黑废墟 / 幸福路派出所 / 深空科技体验馆 / 北街 15 号院片场 / 北街 21 号院 / 幸福福利院旧址）各自有独立立面、发光招牌、窗格、门头与街道家具；黄赢、厉雪、姜义、魏父、孟长寿五个 NPC 可走近交谈。
 - **里世界**：每层由 `buildShell`（楼板、走廊与房间地面、内墙与门洞、门扇与门牌、声控灯、楼梯、10F 北端封口）与 `decorateFloor`（逐层家具、场景道具、NPC、动态物件）组成；26 个可交互点 + 20 条公寓回响 + 4 道闸门的可视化（垃圾与木板“别上来”、蓝灰手群与“擅动者死”、怨气血丝、血色丝帘）。孟诗、晨晨、哭、徐琴（持餐刀、红眼）、应月（空洞黑眼 / 金鱼缸 / 布偶兔状态切换）、木偶、无面鬼、虫楼、针筒男、七位家人魂影等都有对应的 3D 造型或状态显隐。
 - **第一人称手电**：`SpotLight` 挂在相机上并随 `yaw/pitch` 转动，附带近身溢光与右下角手持手电模型；`F` 关闭或电量耗尽时熄灭，在公寓内照出强烈中心锥光与四周暗部；各房间另有暖色/红色/粉色/冷色的局部点光与大量发光 Sprite 补足氛围，避免“全黑看不见房间”。
-- **性能与离线**：只加载本地 `js/vendor/three.min.js`（Three.js r128，MIT，非 module 经典脚本，`file://` 下可直接工作）；无外部字体、贴图、模型、CDN。公寓只显示当前楼层 ±1，实测无头 Edge 软件 WebGL 下场景 draw call 约 100 余次；`preserveDrawingBuffer:true` 仅用于截图稳定。
+- **性能与离线**：只加载本地 `game/code/vendor/three.min.js`（Three.js r128，MIT，非 module 经典脚本，`file://` 下可直接工作）；无外部字体、贴图、模型、CDN。公寓只显示当前楼层 ±1，实测无头 Edge 软件 WebGL 下场景 draw call 约 100 余次；`preserveDrawingBuffer:true` 仅用于截图稳定。
 - **回退与兼容**：若 WebGL 初始化失败，`use3D=false`，游戏回到旧版 2D 俯视绘制，所有逻辑、任务、存档仍可运行；本次 `tests/validate-data.mjs`（191 项）与 `tests/playthrough.mjs`（173 项）在 3D 模式下全部通过，证明改造未丢失前一百章的世界观、任务、关卡与三结局。
 
 ---
@@ -425,7 +427,7 @@
 | 核心目标 | 收集 4 件遗物，乘电梯 | 看电视/救人/破案 → 结交邻居 → 探索六楼 → 镜神 → 瞳屋 → 楼长 → **七块拼图合魂** → 现实收网 → **打开黑盒两面** |
 | 系统 | 遗物、残响、余温、猫眼护符、电话亭、巡夜人 | 房东的戒指、手电/回响、香火、护身符（一次性碎裂）、拼图、捉迷藏、演技选择、镜神表情模仿、管理者死亡计数、招魂/孩子王等被动、双世界调查 |
 | 结局 | 醒来 / 留下 / 拒绝治疗 | **醒来的演员 / 第四十六次 / 真正的家人** |
-| 虚构内容 | 念念、老周、小北、林女士、小满、阿福、年糕、旋转木马、第七纺织厂 | **全部移除**；原版完整备份在 `backup-v1/` |
+| 虚构内容 | 念念、老周、小北、林女士、小满、阿福、年糕、旋转木马、第七纺织厂 | **全部移除**；原版完整备份在 `backups/v1-old-2d/` |
 
 ### 改编边界与取舍
 
@@ -440,57 +442,77 @@
 
 ## 项目结构
 
+更面向“想改哪个功能该找哪个文件”的速查表见 **[项目结构.md](项目结构.md)**。运行时源码统一放在 `game/`，入口 `index.html` 与联机 `server.py` 留在根目录；`玩家形象参考/` 是你提供的原始素材，保持不动。
+
 ```
 .
-├─ index.html                    页面骨架、HUD、标题/开场白、模态层
-├─ 开始游戏.bat                  双击用默认浏览器打开 index.html
-├─ 开始联机.bat                  启动 server.py（0.0.0.0:8787，同时开启 UDP 8787 附近设备发现）并打开 http://127.0.0.1:8787/
-├─ server.py                     零依赖 Python 3 标准库联机服务器：静态文件 + 原生 WebSocket + 双人房间转发 + /api/health + UDP 附近设备发现 /api/discover / publish+quickJoin 一键匹配
-├─ assets/style.css              16:9 舞台、HUD、手记、地图、镜神/楼长界面 + 第一人称 + 成长/背包/聊天室/过场 + 危险面板/停靠面板/未完待续 + 玩家形象/联机大厅/聊天/求援/交易样式
-├─ assets/models/players/        玩家模型接入目录：manifest.json（nv2=ready）+ nv2.glb（荷花少女，用户骨骼动作版，1.81MB，8 骨骼/6 动作：Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk）；nv1/nan1/nan2 仍待接入（先用初始内置低模）
-├─ 玩家形象参考/                 4 套原始三视图（女1/女2/男1/男2）+ 裁剪/（{id}_avatar.jpg 正面头像、{id}_front/side/back.jpg 三视图 1024 高）
-├─ js/
-│  ├─ data.js                    楼层、碰撞、交互物、拼图、回响、文书、商店、结局数据 + ITEMS(20)/ATTRS(4)/SKILLS(8×3级)/LEVELS(7)/CHAT_444/AVATARS(4)
-│  ├─ audio.js                   WebAudio 程序化环境音/心跳/脚步/提示音 + 升级音/过场提示音/角色降级音色 blip
-│  ├─ voice.js                   角色语音：15 套声线配置、Web Speech 中文 TTS 朗读、无 TTS 时 blip 降级、开关与语速持久化
-│  ├─ cinematics.js              18 段过场动画（Canvas 2D 1280×720）：原 15 段剧情 + tvRiot（44台诡异暴动）/ doorDeath（开门即死）/ notLook（回头）；片头字幕/黑边/进度/空格跳过
-│  ├─ multiplayer.js             GameMP 双人联机客户端：大厅、房间、状态/进度同步、聊天、位置共享、求援实时画面与建议、面对面交易状态机、双人看电视邀请/违规/连坐/完成 + 附近设备自动发现、发布等待、一键匹配/一键加入、跨设备 WebSocket
-│  ├─ avatar-preview.js          玩家形象 3D 动作试衣镜（独立 Three.js 舞台 + GLTFLoader + AnimationMixer，6 组动作切换，关闭时释放）
-│  ├─ render.js                  可复用 Canvas 美术工具库（2D 回退仍用）
-│  ├─ render-novel.js            旧版 2D 公寓十层剖面 + 表世界北街的静态缓存绘制（标题插画与 WebGL 失败回退）
-│  ├─ render-novel-runtime.js    旧版 2D 动态世界/实体/光照/标题/双世界地图（标题与回退）
-│  ├─ vendor/three.min.js        本地 Three.js r128 UMD（MIT，603,445 字节，SHA-256 9274BB…2C1CE2）
-│  ├─ vendor/GLTFLoader.js       本地 Three.js r128 配套 GLTFLoader（MIT，96,550 字节），用于加载混元3D 玩家 GLB
-│  ├─ vendor/SkeletonUtils.js    本地 Three.js r128 配套 SkeletonUtils（MIT，11,872 字节），正确深克隆带骨骼的玩家 GLB
-│  ├─ render3d.js                第一人称 3D 引擎核心：WebGL 场景/相机/手电、程序化贴图、低多边形人物、表世界北街、引擎循环 + 联机队友 peerLayer（名牌/光圈/混元3D GLB 就绪时显示模型）
-│  ├─ render3d-apartment.js      里世界公寓 3D 生成器：十层楼板墙体门窗楼梯、逐层装修、NPC/鬼怪、动态眼睛/烛火/镜面/闸门 + 实时电视怨灵 tvGhostMesh/怒红光环、躲藏时真实站在门外的无面鬼
-│  └─ game.js                    状态/存档迁移、第一人称输入、双世界切换、任务场景、小游戏、对话与语音联动、过场触发、背包装备与道具效果、等级/属性/技能系统、444 聊天室、手记/商店/结局 + 停靠面板/实时危险事件/死亡回床/未完待续/玩家形象/联机对接
-├─ tools/hunyuan3d_generate.py   混元3D（TokenHub Hy3D 3.6）提交/查询/下载 GLB 并写 manifest 的脚本；缺 Key 时只打印操作提示，不调用网络、不写入密钥
-├─ tools/build_hehua_glb.py      「荷花少女」用户带动画 GLB → 游戏优化 GLB 的 Blender 4.2 后台脚本（保留 8 骨骼与 6 段用户动作、缩放 1.58m、减面、重展 UV、烘焙底色、重嵌材质、导出）
-├─ screenshots/                  展示截图：01–20 为 BUILD 3.0；21–27 为成长觉醒版；s3-*.png 14 张为第三阶段新界面；hehua-*.png 10 张为用户骨骼动作版荷花少女（试衣镜 idle/walk/run/jump/crouchidle/crouchwalk + 联机 idle/jump/crouchidle/crouchwalk）；tp-*.png 8 张为第三人称视角（含跳/蹲/蹲行）
-├─ tests/
-│  ├─ validate-data.mjs          纯 Node 静态校验：数据/碰撞/可达性/闸门/落点 + 3D 资源与脚本顺序/哈希校验
-│  ├─ playthrough.mjs            真实键鼠全流程验收（173 项断言，含 3D 激活检查、开局选形象、回头看即死与重试）+ playthrough-last.log
-│  ├─ mechanics.mjs              真实走楼道/追逐被抓/精神耗竭/多结局/旧档兼容 + 帮助界面 7 块说明（37 项）+ mechanics-last.log
-│  ├─ firstperson.mjs            第一人称 3D 专项验收（33 项：WebGL/拖动环视/相对视角移动/提示 HUD/楼梯眼高连续/对话与模态框结束自动续锁）+ firstperson-last.log
-│  ├─ file-open.mjs              file:// 直接打开、本地存储与表/里两套 3D 场景加载验证
-│  ├─ systems.mjs                成长觉醒版专项验收（89 项：背包与 13 件道具效果 / 等级特权 / 属性加点 / 技能升级与释放 / 聊天室 / 过场 / 语音 / 存档迁移）+ systems-last.log
-│  ├─ danger-coop.mjs            第三阶段验收（61 项：形象选择与内置初始低模 / 停靠面板与 X 收起 / 实时看电视正常完成与暴动死亡 / 躲藏存活与开门即死 / 未完待续 / 联机大厅·状态·3D名牌与初始模型·聊天·位置·求援画面与建议·交易·共享进度·双人看电视邀请/完成/连坐）+ danger-coop-last.log
-│  ├─ thirdperson.mjs            第三人称视角验收（33 项：V 切换 / 自身用户版 GLB 角色与 6 动作 / 行走奔跑同步 / 空格跳跃与 C 蹲下·蹲行同步 / 公寓与表世界镜头跟随 / 墙体避障与高度限制 / 手臂·准星·FOV / 暂停菜单按钮 / 视角持久化）+ thirdperson-last.log（同时产出 tests/shots/tp-*.png）
-│  ├─ nearby-lan.mjs             附近设备匹配验收（19 项：UDP 双向发现 / 自动扫描与面板 / 发布等待 / 一键匹配直接进入游戏 / 房主网页客人也可匹配 / 手动房间一键加入）+ nearby-lan-last.log（产出 tests/shots/nearby-01-lobby.png、nearby-02-ready.png）
-│  ├─ hehua-avatar.mjs           「荷花少女」用户骨骼动作版验收（37 项：GLB 结构/8 骨骼/6 动作/时长/尺度/烘焙贴图 / 试衣镜 Idle·Walk·Run·Jump（播完自动回 Idle）·CrouchIdle·CrouchWalk / 联机队友实时 Jump·CrouchIdle·CrouchWalk·Walk·Run·Idle 与自动回落）+ hehua-avatar-last.log（同时产出 tests/shots/hehua-*.png）
-│  ├─ capture-stage3.mjs         重新生成 screenshots/s3-*.png（14 张第三阶段展示图）
-│  ├─ capture-growth.mjs         重新生成 screenshots/21–27（背包 / 成长档案 / 技能树 / 444 聊天室 / 三段过场画面）
-│  ├─ capture.mjs                生成 screenshots/ 的 01–20 展示截图（标题与开场为 2D，其余为真实 3D 场景）
-│  ├─ shots/                     验收过程截图（playthrough/mechanics/firstperson/file-open）
-│  └─ cdp.mjs                    零依赖 CDP/Edge 测试工具（Node 24+ 内置 WebSocket）
-├─ backup-v1/                    上一版《里世界》完整备份（index.html / js / assets / README）
-├─ backup-v2-pre-growth/         成长觉醒版升级前的 BUILD 3.0 完整备份（回滚点：覆盖回根目录即可还原到升级前）
-├─ backup-v3-pre-coop/           第三阶段（危险临场 / 联机 / 形象选择）开始前的完整备份（回滚点：index.html / style.css / game.js / cinematics.js / render3d-apartment.js / README / 8 个旧测试）
-└─ README.md
+├─ index.html                        唯一网页入口：页面骨架、HUD、标题/开场白、模态层 + 按顺序加载 game/code 下的脚本
+├─ 开始游戏.bat                       双击用默认浏览器打开 index.html（纯静态、可直接 file:// 游玩）
+├─ 开始联机.bat                       启动 server.py（0.0.0.0:8787 + UDP 8787 发现）并打开 http://127.0.0.1:8787/
+├─ server.py                          联机服务器（Python 3 标准库）：静态文件 + WebSocket 房间转发 + 附近设备 UDP 发现 / /api/discover / publish·quickJoin
+├─ 项目结构.md                        【文件地图】每个目录/文件干什么、常见改动该去哪里找
+├─ README.md                          总说明（玩法、操作、系统设计、验收记录）
+├─ AGENTS.md                          协作约定（形态边界、脚本顺序、存档/联机语义、任务后拉取推送并检查）
+│
+├─ game/                              ★ 游戏运行时（全部前端源码与资源）
+│  ├─ code/
+│  │  ├─ core/
+│  │  │  ├─ data.js                  游戏数据：楼层/碰撞/交互物/拼图/回响/文书/商店/结局 + ITEMS/ATTRS/SKILLS/LEVELS/CHAT_444/AVATARS
+│  │  │  └─ game.js                  核心状态机：存档迁移、输入与镜头、双世界切换、任务/对话、背包、成长/技能、危险事件、结局、联机对接
+│  │  ├─ features/
+│  │  │  ├─ audio.js                 WebAudio 程序化环境音 / 心跳 / 脚步 / UI 提示音
+│  │  │  ├─ voice.js                 角色语音：15 套声线、Web Speech 中文 TTS、无 TTS 时降级音色
+│  │  │  ├─ cinematics.js            18 段 Canvas 过场动画（15 段剧情 + tvRiot / doorDeath / notLook 死亡演出）
+│  │  │  ├─ multiplayer.js           联机客户端：大厅、附近设备自动发现与一键匹配、房间、状态/进度同步、聊天、位置、求援画面、交易、双人看电视
+│  │  │  └─ avatar-preview.js        玩家形象 3D 动作试衣镜（独立小舞台，6 组动作切换）
+│  │  ├─ render/
+│  │  │  ├─ render3d.js              3D 引擎核心与表世界北街：WebGL 场景、相机、手电、天空/建筑/人物、联机队友 layer
+│  │  │  ├─ render3d-apartment.js    里世界十层公寓 3D 生成器：房间装修、NPC/鬼怪、镜头、电视怨灵、门外无面鬼
+│  │  │  ├─ render-2d-toolkit.js     可复用 Canvas 2D 美术工具库
+│  │  │  ├─ render-2d-scenes.js      旧版 2D 标题/公寓剖面/北街静态缓存绘制
+│  │  │  └─ render-2d-fallback.js    旧版 2D 动态世界/实体/光照/地图（WebGL 失败时的回退）
+│  │  └─ vendor/                     第三方本地库（Three.js r128 + GLTFLoader + SkeletonUtils，MIT）
+│  ├─ styles/
+│  │  └─ main.css                    全部界面样式：16:9 舞台、HUD、HUD 面板、背包、手记、商店、危险面板、联机大厅/附近设备/聊天/交易、试衣镜
+│  └─ assets/
+│     └─ models/players/             玩家 3D 模型：manifest.json（模型清单）+ nv2.glb（荷花少女，用户 8 骨骼/6 动作版）
+│
+├─ docs/
+│  └─ screenshots/                   展示截图（01–20 基础 3D、21–27 成长版、s3-* 第三阶段、hehua-* 荷花少女、tp-* 第三人称、nearby-* 附近设备匹配）
+│
+├─ tests/                            自动化验收脚本（零依赖 CDP + Node 内置 WebSocket）
+│  ├─ cdp.mjs                        CDP/Edge 测试工具
+│  ├─ validate-data.mjs              静态数据/可达性/3D 资源与脚本顺序/哈希校验
+│  ├─ playthrough.mjs                真实键鼠全流程（剧情主线与三结局）
+│  ├─ mechanics.mjs                  楼道行走/追逐/精神耗尽/多结局/帮助界面
+│  ├─ firstperson.mjs                第一人称视角/移动/楼梯眼高/指针锁定
+│  ├─ systems.mjs                    背包/道具/等级/属性/技能/聊天室/过场/语音/旧档迁移
+│  ├─ danger-coop.mjs                危险临场/死亡回床/未完待续/形象/联机交易·求援·双人电视
+│  ├─ hehua-avatar.mjs               荷花少女 GLB 结构/试衣镜/联机队友骨骼动画
+│  ├─ thirdperson.mjs                第三人称 V 切换/自模型动作/镜头避障
+│  ├─ nearby-lan.mjs                 附近设备 UDP 发现/一键匹配/一键加入
+│  ├─ file-open.mjs                  file:// 直接打开验证
+│  ├─ capture.mjs / capture-growth.mjs / capture-stage3.mjs   重新生成 docs/screenshots 展示截图
+│  ├─ shots/                         验收过程截图
+│  └─ *-last.log                     最近一次测试日志
+│
+├─ tools/
+│  ├─ hunyuan3d_generate.py          混元3D TokenHub API 批量生成模型并登记 manifest（Key 只从环境变量或 .gitignore 文件读）
+│  └─ build_hehua_glb.py             把用户提供的带动画 GLB 优化成游戏用 GLB（Blender 4.2 后台脚本）
+│
+├─ backups/                          历史回滚点（不是现行代码，勿在此改功能）
+│  ├─ v1-old-2d/                     最早的 2D《里世界》版本
+│  ├─ v2-before-growth/              成长觉醒版之前的 3D 版本
+│  └─ v3-before-coop/                危险临场/联机阶段之前的版本
+│
+└─ 玩家形象参考/                     用户提供的原始素材（三视图、FBX、可复用 zip；8 个玩家参考图；只读不改）
 ```
 
----
+### 脚本加载顺序（`index.html` 末尾，存在真实依赖）
+
+`game/code/core/data.js → features/audio.js → features/voice.js → features/cinematics.js → features/multiplayer.js → features/avatar-preview.js → render/render-2d-toolkit.js → render/render-2d-scenes.js → render/render-2d-fallback.js → vendor/three.min.js → vendor/GLTFLoader.js → vendor/SkeletonUtils.js → render/render3d.js → render/render3d-apartment.js → core/game.js`
+
+> 本项目**纯静态、无构建、无外链**；双击 `index.html` 即可运行，改完源码刷新浏览器即可，无需编译步骤（所谓“编译/构建检查”就是语法检查 + `tests/validate-data.mjs`）。
 
 ## 验收与测试
 
@@ -509,7 +531,7 @@ node tests/hehua-avatar.mjs     # 荷花少女（用户骨骼动作版）：GLB 
 node tests/thirdperson.mjs       # 第三人称视角：V 切换 / 自己的角色与动作 / 镜头跟随与墙体·天花板避让 / 暂停菜单与偏好持久化
 node tests/nearby-lan.mjs        # 附近设备自动发现：启动两个模拟设备服务器（8811/8812）+ 两个浏览器，验证 UDP 发现、一键匹配、房主页匹配、手动房间一键加入
 node tests/capture.mjs           # 重新生成 20 张展示截图
-node tests/capture-stage3.mjs    # 重新生成 screenshots/s3-*.png 14 张第三阶段截图
+node tests/capture-stage3.mjs    # 重新生成 docs/screenshots/s3-*.png 14 张第三阶段截图
 ```
 
 | 检查 | 最近结果 |

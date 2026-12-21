@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { startServer, launchPage, sleep, ROOT } from './cdp.mjs';
-const outDir = path.join(ROOT, 'screenshots'); fs.mkdirSync(outDir, { recursive: true });
+const outDir = path.join(ROOT, 'docs', 'screenshots'); fs.mkdirSync(outDir, { recursive: true });
 const PORT = 8796, MP_URL = `http://127.0.0.1:${PORT}/index.html`;
 const { server, url } = await startServer();
 const py = spawn('python', ['server.py', '--port', String(PORT)], { cwd: ROOT, stdio: 'ignore', env: Object.assign({}, process.env, { COOP_QUIET: '1' }) });

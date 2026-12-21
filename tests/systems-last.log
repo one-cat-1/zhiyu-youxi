@@ -7,8 +7,8 @@
   ✓ 等级表 1–7 级 · 444 聊天室 11 条消息定义
   ✓ 语音模块 / 18 个过场动画（含 3 段违规死亡演出）/ 过场画布已加载且初始隐藏
   ✓ HUD 含等级/点数、技能栏（Q/R）、背包按钮
-  ✓ js/voice.js 非空、无外链资源（离线可用）
-  ✓ js/cinematics.js 非空、无外链资源（离线可用）
+  ✓ game/code/features/voice.js 非空、无外链资源（离线可用）
+  ✓ game/code/features/cinematics.js 非空、无外链资源（离线可用）
   ✓ index.html 脚本顺序：voice.js → cinematics.js → game.js
 
 === 2. 初始成长状态 · 背包（B）· 消耗品真实恢复 ===

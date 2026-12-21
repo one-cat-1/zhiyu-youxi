@@ -26,7 +26,7 @@ try {
   const health = await waitHealth();
   check(health, 'Python 零依赖联机服务器启动成功（/api/health 正常）');
   await A.goto(url); await evA('localStorage.clear()'); await A.goto(url); await sleep(450);
-  check(await evA('!!window.GameMP && GameData.AVATARS.length===4 && GameData.AVATARS.every(a=>a.model.startsWith("assets/models/players/") && a.views && a.views.front && a.views.side && a.views.back)'), '4 套玩家形象定义：参考图/三视图裁剪/GLB 目标路径齐全');
+  check(await evA('!!window.GameMP && GameData.AVATARS.length===4 && GameData.AVATARS.every(a=>a.model.startsWith("game/assets/models/players/") && a.views && a.views.front && a.views.side && a.views.back)'), '4 套玩家形象定义：参考图/三视图裁剪/GLB 目标路径齐全');
   await clickJS(A, '[data-action="title-avatar"]'); await sleep(280);
   const avInfo = await evA('(()=>{const m=__WMRS__.ui.modal; const cards=Array.from(document.querySelectorAll(".avatar-card")); return {type:m&&m.type,mode:m&&m.mode,cards:cards.length,imgs:cards.map(c=>{const i=c.querySelector("img");return {ok:i.complete&&i.naturalWidth>0,src:i.getAttribute("src").slice(-18)};}),tags:Array.from(document.querySelectorAll(".avatar-model-tag")).map(e=>e.textContent)};})()');
   check(avInfo.type === 'avatar' && avInfo.mode === 'settings' && avInfo.cards === 4 && avInfo.imgs.every(i => i.ok) && avInfo.tags[1].includes('混元3D模型已接入') && avInfo.tags.every((t, i) => i === 1 || t.includes('初始内置模型')), '标题 →「玩家形象设置」：4 张参考正面图真实加载；荷花少女(nv2)显示「混元3D模型已接入」，其余三套显示「当前：初始内置模型 · 混元3D可升级」', avInfo);

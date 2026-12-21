@@ -565,7 +565,7 @@ class Handler(BaseHTTPRequestHandler):
         # 禁止访问隐藏/备份/服务端源码目录，只允许静态游戏资源
         rel = path.lstrip("/").replace("\\", "/")
         first = rel.split("/")[0].lower()
-        if first in ("backup-v1", "backup-v2-pre-growth", "backup-v3-pre-coop", "tests", "server.py", ".git"):
+        if first in ("backups", "tools", "tests", "server.py", ".git"):
             self._send(403, "禁止访问".encode("utf-8")); return
         full = os.path.abspath(os.path.join(ROOT, rel))
         if not full.startswith(ROOT + os.sep) and full != ROOT:

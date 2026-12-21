@@ -1,8 +1,8 @@
-// 生成 screenshots/ 中的 20 张 BUILD 3.0 精选画面：标题仍为原 2D 主视觉，游戏内全部为真实 WebGL 第一人称 3D 场景 + DOM 界面。
+// 生成 docs/screenshots/ 中的 20 张 BUILD 3.0 精选画面：标题仍为原 2D 主视觉，游戏内全部为真实 WebGL 第一人称 3D 场景 + DOM 界面。
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, startServer, launchPage, sleep } from './cdp.mjs';
-const outDir = path.join(ROOT, 'screenshots'); fs.mkdirSync(outDir, { recursive: true });
+const outDir = path.join(ROOT, 'docs', 'screenshots'); fs.mkdirSync(outDir, { recursive: true });
 const { server, url } = await startServer();
 const page = await launchPage(9338);
 const ev = e => page.eval(e);
