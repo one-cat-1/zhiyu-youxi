@@ -13,3 +13,7 @@ plan.md
 /tests/shots/
 /tests/*-last.log
 __pycache__/
+
+# 本地生成的展示图（README 插图已跟踪）
+/docs/screenshots/*.png
+!/docs/screenshots/night-*.png

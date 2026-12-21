@@ -35,7 +35,6 @@
     c.fillStyle = g; c.beginPath(); c.arc(x, y, Math.max(1, r), 0, TAU); c.fill();
   }
   function vGrad(c, y0, y1, stops) { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; }
-  function hGrad(c, x0, x1, stops) { const g = c.createLinearGradient(x0, 0, x1, 0); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; }
   function txt(c, s, x, y, font, col, align) { c.font = font; c.fillStyle = col; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
 
   // 低多边形/剪影人物：footY 为脚底，h 为全身高度
@@ -97,10 +96,6 @@
     c.beginPath(); c.moveTo(0, 12); c.bezierCurveTo(-26, -8, -14, -26, 0, -12); c.bezierCurveTo(14, -26, 26, -8, 0, 12); c.closePath(); c.fill();
     c.restore();
   }
-  function clockFace(c, cx, cy, r) { // 楼长记忆里的假时钟不需要细节，保留
-    c.strokeStyle = 'rgba(223,181,115,.5)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
-  }
-
   // ============================================================
   // 场景：G级新手任务 · 看电视
   // ============================================================

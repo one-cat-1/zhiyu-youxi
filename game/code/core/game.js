@@ -137,7 +137,6 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
 
   function levelFromFlags(f) { return 1 + LEVEL_FLAGS.filter(k => f && f[k]).length; }
   function calcLevel() { return levelFromFlags(state.flags); }
-  function calcBody() { return D.PROFILE.body + LEVEL_FLAGS.filter(k => state.flags[k]).length; }
   // —— 成长：有效属性 / 精神上限 / 等级 ——
   function attrEffFor(s, k) {
     let v = Number(s.attrs && s.attrs[k]);
@@ -219,7 +218,6 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function patchesCount() { return D.PATCHES.filter(p => state.flags[p.flag]).length; }
   function patchById(id) { return D.PATCHES.find(p => p.id === id); }
   function lightOn() { return !!(state.flashlight && state.battery > 0); }
-  function flagValue(d) { return !!state.flags[d.flag]; }
 
   // ============================================================
   // 存档 / 元数据
@@ -249,7 +247,6 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       state = s; return true;
     } catch (e) { return false; }
   }
-  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
 
   // ============================================================
   // 通用界面
@@ -501,13 +498,6 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (immediate) { runtime.cam.x = tx; runtime.cam.y = ty; }
     else { const k = 1 - Math.exp(-7 * dt); runtime.cam.x += (tx - runtime.cam.x) * k; runtime.cam.y += (ty - runtime.cam.y) * k; }
     if (runtime.viewMode === 'third') computeThirdPersonCamera(dt, immediate); else runtime.cam3p = null;
-  }
-  function inputAxis() {
-    const k = ui.keys;
-    return {
-      dx: (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0),
-      dy: (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0)
-    };
   }
   function isSprinting() { return !!(ui.keys.ShiftLeft || ui.keys.ShiftRight) && !state.crouch; }
 

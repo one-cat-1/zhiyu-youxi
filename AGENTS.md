@@ -13,7 +13,7 @@
 - 联机由 `server.py` 提供（Python 3 标准库，自实现 WebSocket 与房间转发，不落盘）；`开始联机.bat` 以 `--host 0.0.0.0 --port 8787` 启动。`server.py` 的静态服务有意拒绝 `tests/`、`backups/`、`tools/`、`server.py`、`.git`，不要放宽；游戏运行时文件统一放在 `game/` 下（入口 `index.html` 仍在根目录）。客户端在 `game/code/features/multiplayer.js`，依赖 `window.__WMRS__` 与 `GameData.AVATARS`，必须在 `game.js` 之前加载。
 - 所有脚本都是 classic script（非 ESM），通过全局对象协作，加载顺序写在 `index.html` 末尾且存在真实依赖：`core/data → assets/voice/index.js（台词→配音文件表，非逻辑脚本）→ features/audio → features/voice → features/cinematics → features/multiplayer → features/avatar-preview → render/render-2d-toolkit → render/render-2d-scenes → render/render-2d-fallback → vendor/three.min → vendor/GLTFLoader → vendor/SkeletonUtils → render/render3d → render/render3d-apartment → core/game`（脚本在 `game/code/`，配音索引在 `game/assets/voice/`，样式在 `game/styles/main.css`）。新增脚本要按依赖插入该序列。
 - 职责划分：`game/code/core/data.js` 是关卡、交互物、回响、文书、道具、属性、技能、等级、聊天室、形象等数据；`game/code/core/game.js` 是核心状态机（存档与迁移、输入、双世界切换、任务/对话、背包、等级属性技能、危险事件、过场与语音触发、联机对接）；`game/code/render/render3d.js` 与 `game/code/render/render3d-apartment.js` 是 3D 引擎与十层公寓及动态鬼怪生成；`game/code/render/render-2d-toolkit.js`、`render-2d-scenes.js`、`render-2d-fallback.js` 负责标题、开场白与 2D 回退；`game/code/features/cinematics.js`、`game/code/features/voice.js`、`game/code/features/avatar-preview.js`、`game/code/features/audio.js` 各自独立成模块。
-- `backups/v1-old-2d/`、`backups/v2-before-growth/`、`backups/v3-before-coop/` 是历史阶段的完整回滚点，不作为现行代码修改；`tests/` 是自动化验收脚本，不是游戏运行时。
+- 历史快照仅保留在 Git 历史（清理前提交 `82f7517`）；`tests/` 是自动化验收脚本，不是游戏运行时。
 
 ## 长期约定
 
