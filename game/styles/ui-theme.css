@@ -254,3 +254,40 @@ body.mp-event-open .hud-right { opacity: 0; }
   .solid-btn::after { display: none; }
   .solid-btn:active, .ghost-btn:active, .skill-slot:active, .bp-card:active, .avatar-card:active { transform: none; }
 }
+
+/* 夜访：朱印、墨迹与边缘光。只作用于游戏舞台。 */
+#stage { --ink-type: 'STKaiti','KaiTi','FangSong',var(--serif); }
+.title-corner, .title-en, .title-eyebrow, .title-menu .mb-arrow { display:none; }
+.title-left { left:8%; }
+.title-logo { position:relative; margin:0; width:max-content; transform:rotate(-3deg); }
+.title-logo .logo-main { font: bold calc(112 * var(--u))/1.12 var(--ink-type); letter-spacing:.06em; text-shadow: 0 4px 24px #000, 2px 1px #702b28; }
+.title-logo .logo-sub { position:absolute; left:102%; top:4%; writing-mode:vertical-rl; white-space:nowrap; word-spacing:-.5em; margin:0; padding:.32em .14em .12em; letter-spacing:.2em; font:bold calc(23 * var(--u))/1.2 var(--ink-type); color:#f4d7b7; background:#922c23; border:1px solid #cc7660; outline:1px solid #922c23; outline-offset:2px; transform:rotate(7deg); }
+.title-logo .logo-sub::before,.title-logo .logo-sub::after { display:none; }
+.title-quote { margin:calc(36 * var(--u)) 0 calc(28 * var(--u)); border:none; padding-left:.5em; color:#c1b6a7; font-family:var(--ink-type); }
+.title-menu { width:calc(338 * var(--u)); }
+.title-menu .menu-btn { position:relative; isolation:isolate; display:flex; gap:.9em; border:0; background:none; font:calc(22 * var(--u))/1.3 var(--ink-type); color:#d3c9b9; letter-spacing:.15em; text-shadow:0 2px 5px black; }
+.title-menu .mb-num { font-size:0; width:calc(8 * var(--u)); height:calc(8 * var(--u)); transform:rotate(45deg); border:1px solid #988166; }
+.title-menu .menu-btn::before { content:''; position:absolute; inset:0 0 0 -5%; z-index:-1; background:linear-gradient(95deg,#651f1c,#ad392abc 38%,transparent); clip-path:polygon(4% 18%,25% 9%,16% 6%,99% 0,86% 25%,100% 48%,76% 68%,98% 73%,22% 93%,6% 88%,0 95%,4% 60%,1% 49%); opacity:0; transition:opacity .2s; }
+.title-menu .menu-btn:is(:hover,:focus-visible), .title-menu:not(:has(:hover,:focus-visible)) .primary { color:#fff1d4; background:none; transform:translateX(.45em); }
+.title-menu .menu-btn:is(:hover,:focus-visible)::before,.title-menu:not(:has(:hover,:focus-visible)) .primary::before { opacity:1; }
+.title-menu .menu-btn:is(:hover,:focus-visible,.primary) .mb-num { background:#ffdfaa; box-shadow:0 0 10px #ff8855; }
+#hud { text-shadow:0 1px 4px black,0 0 9px #000; }
+#hud :is(.hud-status,.hud-objective,.hud-bp-btn,.skill-slot,.hud-state) { border:none; box-shadow:none; backdrop-filter:none; background:radial-gradient(ellipse,#050709b8,transparent 74%); }
+#hud .hud-status::before,#hud .hud-objective::before,.dialog-box::before { display:none; }
+#hud .hud-zone,#objectiveText,.dialog-box,.modal-card h2 { font-family:var(--ink-type); }
+#hud .hud-objective { top:2%; background:linear-gradient(90deg,transparent,#080a0cc9 14%,#080a0ca6 80%,transparent); }
+#hud .obj-mark { background:#ac392e; border-color:#efae79; box-shadow:0 0 12px #b53126; }
+#hud .hud-objective small { color:#efc598; }
+#hud .hud-status { background:linear-gradient(270deg,#050709bc,transparent); }
+#hud .stat-bar { height:calc(6 * var(--u)); clip-path:polygon(0 35%,100% 0,98% 90%,6% 100%); }
+#hud .hud-growth,#hud .hud-meta { border:none; }
+#hud .hud-controls span:nth-child(-n+10) { display:none; }
+#hud .hud-controls { color:#d2c6b3; bottom:3%; }
+#hud .skill-bar { bottom:2.4%; }
+#hud .skill-slot kbd { border-radius:50%; border-color:currentColor; }
+#hud :is(.skill-slot,.hud-bp-btn):hover { color:#ffe3b5; background:#632620cc; }
+#stage .dialog-box { border:0; background:linear-gradient(90deg,transparent,#090909ed 9% 91%,transparent); box-shadow:none; }
+#stage .modal-card { background:radial-gradient(ellipse at top left,#302824,#121416 55%,#090b0d); border-color:#786040; }
+#stage .modal-card::before { opacity:.4; }
+#stage .choice-btn { border-color:transparent; border-left:2px solid #916b49; background:linear-gradient(90deg,#352b24,transparent); font-family:var(--ink-type); }
+#stage .choice-btn:is(:hover,:focus-visible) { background:linear-gradient(90deg,#752821,transparent); color:#fff1d4; }
