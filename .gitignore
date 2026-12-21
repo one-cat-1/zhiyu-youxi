@@ -8,3 +8,8 @@ tests/_*
 node_modules/
 debug.log
 plan.md
+
+# 本地测试产物与 Python 缓存
+/tests/shots/
+/tests/*-last.log
+__pycache__/

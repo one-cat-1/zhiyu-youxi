@@ -523,8 +523,8 @@
 │  ├─ nearby-lan.mjs                 附近设备 UDP 发现/一键匹配/一键加入
 │  ├─ file-open.mjs                  file:// 直接打开验证
 │  ├─ capture.mjs / capture-growth.mjs / capture-stage3.mjs / capture-ui.mjs   重新生成 docs/screenshots 展示截图（capture-ui.mjs 产出 ui-*：标题页 / 游戏内 HUD / 演示页 8 章节）
-│  ├─ shots/                         验收过程截图
-│  └─ *-last.log                     最近一次测试日志
+│  ├─ shots/                         验收过程截图（本地生成，不提交）
+│  └─ *-last.log                     最近一次测试日志（仅本地保留）
 │
 ├─ tools/
 │  ├─ hunyuan3d_generate.py          混元3D TokenHub API 批量生成模型并登记 manifest（Key 只从环境变量或 .gitignore 文件读）
@@ -580,7 +580,7 @@ node tests/capture-ui.mjs        # 重新生成 docs/screenshots/ui-*.png（标�
 | `capture.mjs` / `capture-stage3.mjs` | 01–20 仍为上一轮生成的 BUILD 3.0 展示截图；21–27 由 `tests/capture-growth.mjs` 生成；s3-*.png 14 张由 `tests/capture-stage3.mjs` 重新生成（含修复后的完整实时画面与不遮挡的选择面板）。`capture.mjs` 已适配开局形象弹框（新增 `02-avatar-picker.png` 入口），本轮未重跑全量旧展示图 |
 | `capture-ui.mjs` | **通过**（运行时错误 0 条）：ui-*.png 12 张——`ui-title`（标题页含演示入口）、`ui-ingame-hud`（3D 内 HUD：右上状态牌不再与状态胶囊压叠）、`ui-demo-01-hero` 至 `ui-demo-11-hud-low`（演示页 8 章节、升级特效、示例弹窗、HUD 低量态）；演示页的弹窗关闭 / 提示条 / 特效 / 滑块交互均在脚本中实际点击验证 |
 
-`systems.mjs` 实际覆盖（89 项断言，`tests/systems-last.log`）：
+`systems.mjs` 实际覆盖（历史记录：89 项断言）：
 
 - **数据/脚本**：20 项物品图鉴（13 件道具 + 7 块拼图）、4 属性、8 技能各 3 级、7 个等级、11 条聊天室消息、18 个过场定义（15 剧情 + 3 危险死亡）；新脚本无外链、`voice.js → cinematics.js → game.js` 加载顺序正确；
 - **背包与消耗品**：按 `B` 打开、5 个分类、详情与「使用」按钮；红烛 +80 烛光并扣数量；安神汤/招牌菜走真实使用路径并受厨艺/魅力加成、首次招牌菜魅力 -1；数量为 0 被拒；
