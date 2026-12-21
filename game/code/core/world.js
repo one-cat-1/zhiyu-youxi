@@ -1,0 +1,40 @@
+(function () {
+  'use strict';
+  const D = window.GameData;
+  function patchesCount(state) { return D.PATCHES.filter(p => state.flags[p.flag]).length; }
+  function gateOpen(g, state) {
+    if (state.gateForce && Number(state.gateForce[g.id]) > Date.now()) return true;
+    if (g.openFlag) return !!state.flags[g.openFlag];
+    if (g.needPatches) return patchesCount(state) >= g.needPatches;
+    return false;
+  }
+  function collidesAt(x, y, r, mapId, state) {
+    const m = D.MAPS[mapId]; if (!m) return true;
+    const b = m.bounds;
+    if (x - r < b.x || x + r > b.x + b.w || y - r < b.y || y + r > b.y + b.h) return true;
+    const cs = m.colliders;
+    for (let i = 0; i < cs.length; i++) {
+      const c = cs[i];
+      if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y, rr = r + c.r; if (dx * dx + dy * dy < rr * rr) return true; }
+      else if (x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h) return true;
+    }
+    if (m.gates) for (const g of m.gates) { if (!gateOpen(g, state) && x + r > g.x && x - r < g.x + g.w && y + r > g.y && y - r < g.y + g.h) return true; }
+    return false;
+  }
+  function pointBlocked(x, y, mapId, state) {
+    const m = D.MAPS[mapId]; if (!m) return true;
+    for (const c of m.colliders) {
+      if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy < c.r * c.r) return true; }
+      else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return true;
+    }
+    if (m.gates) for (const g of m.gates) { if (!gateOpen(g, state) && x > g.x && x < g.x + g.w && y > g.y && y < g.y + g.h) return true; }
+    return false;
+  }
+  function hasLOS(x1, y1, x2, y2, mapId, state) {
+    const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy); if (dist < 1) return true;
+    const steps = Math.ceil(dist / 16);
+    for (let i = 2; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId, state)) return false; }
+    return true;
+  }
+  window.GameWorld = Object.freeze({ patchesCount, gateOpen, collidesAt, pointBlocked, hasLOS });
+})();

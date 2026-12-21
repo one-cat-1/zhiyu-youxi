@@ -16,8 +16,9 @@
   const SERIF = '"KaiTi","STKaiti","SimSun",serif';
   let use3D = false, pointerLocked = false, dragLook = null;
   const V = window.GameVoice || null;
-  const LEVEL_FLAGS = ['tv_done', 'chenchen_saved', 'xq_friend', 'mirror_done', 'warden_done', 'family_restored'];
-  const SKILL_FLAG_MAP = [['skill_hide', 'hide'], ['skill_mirror_bless', 'mirror'], ['skill_childking', 'childking'], ['skill_zhaohun', 'zhaohun'], ['skill_touch', 'touch'], ['midnight_butcher', 'butcher']];
+  const { newState, normalizeState } = window.GameState;
+  const { SKILL_FLAG_MAP, levelFromFlags, attrEffFor, maxSanityFor } = window.GameProgression;
+  const world = window.GameWorld;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -27,105 +28,6 @@
   // ============================================================
   // 状态
   // ============================================================
-  function newState() {
-    return {
-      v: 2, map: 'realworld', avatar: null,
-      player: { x: 235, y: 560, dirX: 0, dirY: -1, yaw: 0, pitch: 0, anim: 0, moving: false },
-      sanity: 100, battery: 100, batteryMax: 100, flashlight: true, crouch: false,
-      currency: 2, inventory: Object.assign({ pupa: 0 }, D.STARTING_INVENTORY),
-      flags: {}, echoes: [],
-      attrs: { body: 4, brain: 6, charm: -10, luck: 9, evil: 0 },
-      progress: { levelSeen: 1, attrPoints: 0, skillPoints: 0 },
-      skills: { acting: 1, cooking: 1 },
-      skillSlots: ['acting', 'cooking'],
-      equipped: { ring: null, amulet: null, trinket: null },
-      cooldowns: {}, gateForce: {}, cineSeen: [],
-      lastApt: { x: D.APT_SPAWN.x, y: D.APT_SPAWN.y },
-      playTime: 0, worldMinutes: 20 * 60 + 40,
-      stats: { steps: 0, caught: 0, collapses: 0, echoesFound: 0, trialDeaths: 0, attrAllocated: 0, skillsUpgraded: 0, itemsUsed: 0, skillsUsed: 0, deaths: 0, tvRituals: 0, hidesSurvived: 0 }
-    };
-  }
-
-  function normalizeState(raw) {
-    if (!raw || raw.v !== 2) return null;
-    const base = newState();
-    const s = Object.assign(base, raw);
-    s.player = Object.assign({}, base.player, raw.player || {});
-    s.inventory = Object.assign({ pupa: 0 }, D.STARTING_INVENTORY, raw.inventory || {});
-    s.flags = Object.assign({}, raw.flags || {});
-    s.attrs = Object.assign({}, base.attrs, raw.attrs || {});
-    s.progress = Object.assign({}, base.progress, raw.progress || {});
-    s.skills = Object.assign({}, base.skills, raw.skills || {});
-    s.equipped = Object.assign({}, base.equipped, raw.equipped || {});
-    s.cooldowns = Object.assign({}, raw.cooldowns || {});
-    s.gateForce = Object.assign({}, raw.gateForce || {});
-    s.cineSeen = Array.isArray(raw.cineSeen) ? raw.cineSeen.slice() : [];
-    s.avatar = (raw.avatar && D.AVATARS.some(a => a.id === raw.avatar)) ? raw.avatar : (meta.avatar || null);
-    s.skillSlots = Array.isArray(raw.skillSlots) && raw.skillSlots.length ? raw.skillSlots.slice(0, 2) : base.skillSlots.slice();
-    while (s.skillSlots.length < 2) s.skillSlots.push(base.skillSlots[s.skillSlots.length] || 'cooking');
-    if (!['acting', 'cooking', 'zhaohun', 'touch'].includes(s.skillSlots[0])) s.skillSlots[0] = 'acting';
-    if (!['acting', 'cooking', 'zhaohun', 'touch'].includes(s.skillSlots[1])) s.skillSlots[1] = s.skillSlots[0] === 'cooking' ? 'acting' : 'cooking';
-    s.lastApt = Object.assign({}, base.lastApt, raw.lastApt || {});
-    s.stats = Object.assign({}, base.stats, raw.stats || {});
-    s.echoes = Array.isArray(raw.echoes) ? [...new Set(raw.echoes.filter(id => D.ECHOES.some(e => e.id === id)))] : [];
-    // 属性校验与旧档迁移
-    const clampInt = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(a, Math.min(b, Math.floor(n))) : d; };
-    s.attrs.body = clampInt(s.attrs.body, 4, 30, 4);
-    s.attrs.brain = clampInt(s.attrs.brain, 6, 30, 6);
-    s.attrs.charm = clampInt(s.attrs.charm, -20, 30, -10);
-    s.attrs.luck = clampInt(s.attrs.luck, 9, 30, 9);
-    s.attrs.evil = clampInt(s.attrs.evil, 0, 99, 0);
-    D.SKILLS.forEach(def => { const cur = Number(s.skills[def.id]); s.skills[def.id] = def.kind === 'active' && !def.unlockFlag ? clampInt(cur, 1, def.levels.length, 1) : clampInt(cur, 0, def.levels.length, 0); });
-    SKILL_FLAG_MAP.forEach(([fl, id]) => { if (s.flags[fl] && !(s.skills[id] >= 1)) s.skills[id] = 1; });
-    // 成长点：旧存档没有 progress 时按已达等级补发属性点与技能点
-    const lvNow = levelFromFlags(s.flags);
-    if (!raw.progress || typeof raw.progress.levelSeen !== 'number') {
-      s.progress.levelSeen = lvNow;
-      s.progress.attrPoints = Math.max(0, lvNow - 1) * 2;
-      s.progress.skillPoints = Math.max(0, lvNow - 1);
-    } else {
-      s.progress.levelSeen = clampInt(s.progress.levelSeen, 1, 7, 1);
-      if (s.progress.levelSeen > lvNow) s.progress.levelSeen = lvNow;
-      s.progress.attrPoints = clampInt(s.progress.attrPoints, 0, 99, 0);
-      s.progress.skillPoints = clampInt(s.progress.skillPoints, 0, 99, 0);
-    }
-    // 旧档：持有小号人蛹但旧格式 inventory 里根本没有 pupa 字段时补 1（新档里 pupa:0 表示已全部掷出，不能靠读档刷回来）
-    const hadPupaField = !!(raw.inventory && Object.prototype.hasOwnProperty.call(raw.inventory, 'pupa'));
-    if (s.flags.human_pupa && !hadPupaField) s.inventory.pupa = Math.max(Number(s.inventory.pupa) || 0, 1);
-    // 装备槽校验与旧档自动佩戴
-    if (!['ring', null].includes(s.equipped.ring)) s.equipped.ring = null;
-    if (!['talisman', null].includes(s.equipped.amulet)) s.equipped.amulet = null;
-    if (!['cinema_pass', 'teacher_pass', null].includes(s.equipped.trinket)) s.equipped.trinket = null;
-    if (s.flags.ring && !s.equipped.ring) s.equipped.ring = 'ring';
-    if (s.flags.talisman_given && !s.flags.talisman_broken && !s.equipped.amulet) s.equipped.amulet = 'talisman';
-    if (s.flags.talisman_broken && s.equipped.amulet === 'talisman') s.equipped.amulet = null;
-    if (s.equipped.trinket === 'cinema_pass' && !s.flags.cinema_pass) s.equipped.trinket = null;
-    if (s.equipped.trinket === 'teacher_pass' && !s.flags.teacher_pass) s.equipped.trinket = null;
-    // 过期的冷却/强制开门记录
-    const nowMs = Date.now();
-    Object.keys(s.cooldowns).forEach(k => { if (!(Number(s.cooldowns[k]) > nowMs)) delete s.cooldowns[k]; });
-    Object.keys(s.gateForce).forEach(k => { if (!(Number(s.gateForce[k]) > nowMs)) delete s.gateForce[k]; });
-    if (!D.MAPS[s.map]) s.map = 'realworld';
-    s.batteryMax = Number(s.batteryMax) || 100;
-    s.battery = Number.isFinite(Number(s.battery)) ? clamp(Number(s.battery), 0, s.batteryMax) : 100;
-    s.currency = Math.max(0, Math.floor(Number(s.currency) || 0));
-    Object.keys(s.inventory).forEach(k => { const n = Number(s.inventory[k]); s.inventory[k] = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; });
-    s.sanity = Number.isFinite(Number(s.sanity)) ? clamp(Number(s.sanity), 0, maxSanityFor(s)) : maxSanityFor(s);
-    s.player.x = Number(s.player.x); s.player.y = Number(s.player.y);
-    if (!Number.isFinite(s.player.x) || !Number.isFinite(s.player.y)) { s.player.x = 235; s.player.y = 560; }
-    if (s.map === 'realworld') {
-      if (collidesAt(s.player.x, s.player.y, 13, 'realworld')) { s.player.x = 235; s.player.y = 560; }
-    } else if (collidesAt(s.player.x, s.player.y, 13, 'apartment')) {
-      s.player.x = D.APT_SPAWN.x; s.player.y = D.APT_SPAWN.y;
-    }
-    s.player.moving = false; s.player.anim = 0;
-    s.player.yaw = Number.isFinite(Number(s.player.yaw)) ? Number(s.player.yaw) : 0;
-    s.player.pitch = Number.isFinite(Number(s.player.pitch)) ? clamp(Number(s.player.pitch), -1.15, 1.15) : 0;
-    // 第一人称：朝向始终由镜头水平转角 yaw 推导（yaw=0 面向北 / 公寓房间深处）
-    s.player.dirX = -Math.sin(s.player.yaw); s.player.dirY = -Math.cos(s.player.yaw);
-    return s;
-  }
-
   let state = newState();
 let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, chase: false, invulnT: 0, collapseCd: 0, heartbeatT: 0, stepT: 0, hudT: 0, gateHintT: 0, lastFloor: 0, wasLightOn: false, wantResumeLock: false, buffs: {}, decoy: null, stunUntil: 0, parryReadyAt: 0, guardUntil: 0, revealUntil: 0, regenT: 0, ringPulse: null, chatNotified: false,
     // 危险临场系统状态
@@ -135,20 +37,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   let ui = { screen: 'title', modal: null, collapsed: null, dialog: null, ending: null, keys: {}, mirror: null, trial: null, bannerT: null, overlayT: null, journalTab: 'tasks', bpFilter: 'all', bpSel: 'candle', seenCine: {} };
   let meta = { endings: [], avatar: null, playerName: '' };
 
-  function levelFromFlags(f) { return 1 + LEVEL_FLAGS.filter(k => f && f[k]).length; }
   function calcLevel() { return levelFromFlags(state.flags); }
   // —— 成长：有效属性 / 精神上限 / 等级 ——
-  function attrEffFor(s, k) {
-    let v = Number(s.attrs && s.attrs[k]);
-    if (!Number.isFinite(v)) v = (D.ATTRS.find(a => a.id === k) || {}).base || 0;
-    const lv = levelFromFlags(s.flags);
-    if (lv >= 7) v += 2;
-    if (k === 'charm' && s.equipped && s.equipped.trinket === 'cinema_pass') v += 1;
-    if (k === 'brain' && s.equipped && s.equipped.trinket === 'teacher_pass') v += 2;
-    return v;
-  }
   function effectiveAttr(k) { return attrEffFor(state, k); }
-  function maxSanityFor(s) { return 100 + Math.max(0, attrEffFor(s, 'body') - 4) * 6 + (levelFromFlags(s.flags) >= 5 ? 10 : 0); }
   function maxSanity() { return maxSanityFor(state); }
   function levelTitle(lv) { const L = D.LEVELS.find(x => x.lv === lv); return L ? L.title : '初入完美人生'; }
   function skillDef(id) { return D.SKILLS.find(s => s.id === id); }
@@ -215,7 +106,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     }
     if (p.levelSeen > lv) p.levelSeen = lv;
   }
-  function patchesCount() { return D.PATCHES.filter(p => state.flags[p.flag]).length; }
+  function patchesCount() { return world.patchesCount(state); }
   function patchById(id) { return D.PATCHES.find(p => p.id === id); }
   function lightOn() { return !!(state.flashlight && state.battery > 0); }
 
@@ -242,7 +133,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (!d || !d.state) return false;
-      const s = normalizeState(d.state);
+      const s = normalizeState(d.state, meta);
       if (!s) return false;
       state = s; return true;
     } catch (e) { return false; }
@@ -417,40 +308,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 移动、碰撞与镜头
   // ============================================================
-  function gateOpen(g) {
-    if (state.gateForce && Number(state.gateForce[g.id]) > Date.now()) return true;
-    if (g.openFlag) return !!state.flags[g.openFlag];
-    if (g.needPatches) return patchesCount() >= g.needPatches;
-    return false;
-  }
-  function collidesAt(x, y, r, mapId) {
-    const m = D.MAPS[mapId]; if (!m) return true;
-    const b = m.bounds;
-    if (x - r < b.x || x + r > b.x + b.w || y - r < b.y || y + r > b.y + b.h) return true;
-    const cs = m.colliders;
-    for (let i = 0; i < cs.length; i++) {
-      const c = cs[i];
-      if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y, rr = r + c.r; if (dx * dx + dy * dy < rr * rr) return true; }
-      else if (x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h) return true;
-    }
-    if (m.gates) for (const g of m.gates) { if (!gateOpen(g) && x + r > g.x && x - r < g.x + g.w && y + r > g.y && y - r < g.y + g.h) return true; }
-    return false;
-  }
-  function pointBlocked(x, y, mapId) {
-    const m = D.MAPS[mapId]; if (!m) return true;
-    for (const c of m.colliders) {
-      if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy < c.r * c.r) return true; }
-      else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return true;
-    }
-    if (m.gates) for (const g of m.gates) { if (!gateOpen(g) && x > g.x && x < g.x + g.w && y > g.y && y < g.y + g.h) return true; }
-    return false;
-  }
-  function hasLOS(x1, y1, x2, y2, mapId) {
-    const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy); if (dist < 1) return true;
-    const steps = Math.ceil(dist / 16);
-    for (let i = 2; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId)) return false; }
-    return true;
-  }
+  function gateOpen(g) { return world.gateOpen(g, state); }
+  function collidesAt(x, y, r, mapId) { return world.collidesAt(x, y, r, mapId, state); }
+  function pointBlocked(x, y, mapId) { return world.pointBlocked(x, y, mapId, state); }
+  function hasLOS(x1, y1, x2, y2, mapId) { return world.hasLOS(x1, y1, x2, y2, mapId, state); }
   // 第三人称相机：围绕角色后上方，水平方向沿后退射线做 2D 碰撞避障，垂直方向限制在楼板与天花板之间
   function computeThirdPersonCamera(dt, immediate) {
     const p = state.player, map = state.map, G3 = window.Game3D;
