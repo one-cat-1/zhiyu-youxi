@@ -37,6 +37,22 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   let ui = { screen: 'title', modal: null, collapsed: null, dialog: null, ending: null, keys: {}, mirror: null, trial: null, bannerT: null, overlayT: null, journalTab: 'tasks', bpFilter: 'all', bpSel: 'candle', seenCine: {} };
   let meta = { endings: [], avatar: null, playerName: '' };
 
+  // —— 鼠标灵敏度（第一/第三人称环视）：0.3×–2.5×，持久化在 wmrs_look_v1 ——
+  const LOOK_KEY = 'wmrs_look_v1', LOOK_SENS_MIN = 0.3, LOOK_SENS_MAX = 2.5;
+  let lookSens = 1;
+  try {
+    const sv = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null');
+    if (sv && typeof sv.sens === 'number' && isFinite(sv.sens)) lookSens = clamp(sv.sens, LOOK_SENS_MIN, LOOK_SENS_MAX);
+  } catch (e) { /* ignore */ }
+  function getLookSens() { return lookSens; }
+  function setLookSens(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return lookSens;
+    lookSens = Math.round(clamp(n, LOOK_SENS_MIN, LOOK_SENS_MAX) * 100) / 100;
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify({ sens: lookSens })); } catch (e) { /* ignore */ }
+    return lookSens;
+  }
+
   function calcLevel() { return levelFromFlags(state.flags); }
   // —— 成长：有效属性 / 精神上限 / 等级 ——
   function effectiveAttr(k) { return attrEffFor(state, k); }
@@ -270,9 +286,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function applyMouseLook(dx, dy, kx, ky) {
     if ((ui.screen !== 'playing' && ui.screen !== 'dialog') || modalBlocksWorld() || !use3D) return;
     const p = state.player;
-    p.yaw = (Number(p.yaw) || 0) - (Number(dx) || 0) * (kx || .0022);
+    const s = lookSens;
+    p.yaw = (Number(p.yaw) || 0) - (Number(dx) || 0) * (kx || .0022) * s;
     const pitchLim = runtime.viewMode === 'third' ? [-0.98, 0.62] : [-1.15, 1.15];
-    p.pitch = clamp((Number(p.pitch) || 0) - (Number(dy) || 0) * (ky || .0020), pitchLim[0], pitchLim[1]);
+    p.pitch = clamp((Number(p.pitch) || 0) - (Number(dy) || 0) * (ky || .0020) * s, pitchLim[0], pitchLim[1]);
     p.dirX = -Math.sin(p.yaw); p.dirY = -Math.cos(p.yaw);
   }
   document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === scene3d; if (pointerLocked) { dragLook = null; runtime.wantResumeLock = false; runtime.lockHintDone = true; } updatePointerHud(); });
@@ -1665,7 +1682,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     return modalHead('Perfect Life · 一号公寓', '生存须知', '《我的治愈系游戏》前一百章 · 非商业同人互动作品', true) + `<div class="modal-body"><div class="help-grid">
       <div class="help-block"><h4>我的邻居们 · N</h4><p>搜索得零件，搜索或夜间异常后按 N 看便条。每晚可送礼、交委托各一次，信任满 20 可求助一次。1044 床边按 N 修门轴、台灯、抽屉或制作安神汤。离开公寓时结算，关系和修缮随个人存档保留。</p><p>3D 房内关门后按住 P 看猫眼。1044 床头柜前 K 拉开或关闭抽屉，O 拾取或检视照片，床右黑盒前 K 解锁。</p></div>
       <div class="help-block"><h4>活着的公寓</h4><p>靠近房间南侧衣柜或 1044 床按 Z，静止翻找两秒，搜刮会惊动巡夜者。H 躲入或离开，按住 L 屏息最多六秒。门边 G 开关门，C 蹲下可轻推；远离门按 G 向前投瓶。雨夜降低声响，回声放大声响，鬼吹灯后可按 F 重开。剧情危险时以事件面板为准。</p></div>
-      <div class="help-block"><h4>继续游戏</h4><p>读档按存档中的闸门状态检查站位，位置被阻挡时返回该地图出生点。</p></div><div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。按 <b>V</b>（或暂停菜单）可切换 <b>第一人称 / 第三人称</b>：第三人称下镜头位于角色后上方并自动避让墙体/家具，能看到自己当前选择的形象（荷花少女会播放真实骨骼动画）与动作，适合看角色与走位。</p></div>
+      <div class="help-block"><h4>继续游戏</h4><p>读档按存档中的闸门状态检查站位，位置被阻挡时返回该地图出生点。</p></div><div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视（暂停菜单可按 0.30×–2.50× 调鼠标灵敏度）。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。按 <b>V</b>（或暂停菜单）可切换 <b>第一人称 / 第三人称</b>：第三人称下镜头位于角色后上方并自动避让墙体/家具，能看到自己当前选择的形象（荷花少女会播放真实骨骼动画）与动作，适合看角色与走位。</p></div>
       <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜仍可按 <b>1/2/3</b> 快捷使用；<b>4</b> 释放戒指的「灵视脉冲」，<b>5</b> 握紧护身符。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
       <div class="help-block"><h4>等级与可分配属性点</h4><p>完成六个主线里程碑依次升到 <b>Lv.1–7</b>，每次升级立刻获得 <b>2 点可分配属性点 + 1 点技能点</b>。在 <b>Tab 手记 → 档案</b> 里加点：<b>体力</b>提高精神上限、移速与抗追逐；<b>脑力</b>延长镜神展示时间、省电、减少解谜失误；<b>魅力</b>降低灶台价格、提高餐食恢复；<b>幸运</b>提高额外香火、红烛不消耗与招魂成功率。等级还会真实解锁：Lv.2 装备栏与加点、Lv.3 444 聊天室与回响感知 +15%、Lv.4 第二技能槽与省电、Lv.5 精神上限 +10 与冷却 -10%、Lv.6 公寓缓慢回神与移速、Lv.7 全属性 +2。</p></div>
       <div class="help-block"><h4>四项主动 / 被动技能</h4><p>按 <b>Q</b> 释放技能槽一，达到 Lv.4 后按 <b>R</b> 释放技能槽二；可在档案的「技能」面板用技能点把演技、厨艺、捉迷藏、镜神的祝福、孩子王、招魂、触摸灵魂、午夜屠夫从 Lv.1 强化到 Lv.3，并把主动技能装进 Q/R 槽。演技=入戏降察觉；厨艺=耗 1 香火回精神；招魂=概率得香火、显形回响、震慑无面鬼；触摸灵魂=回精神并震慑；午夜屠夫=加速与被抓时反震。</p></div>
@@ -1682,7 +1699,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const au = A.getState();
     const vo = V ? V.getState() : { enabled: false, rate: 1, zhVoices: [], ttsAvailable: false };
     const voiceMode = (vo.clips && vo.clips.available) ? `MiMo 本地配音 · ${vo.clips.size} 条` : (vo.ttsAvailable ? `浏览器中文语音 · ${vo.zhVoices.length} 个` : '程序化角色音色（未找到中文 TTS）');
-    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音与语音</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用随游戏打包的 MiMo 配音（离线可用、带情绪与角色声线），<b>旁白只显示文字、不出声</b>，只给人物台词配音；未命中时回退到浏览器内置中文语音，再没有则切换为每个角色不同的程序化音色。当前：${esc(voiceMode)}。建议佩戴耳机。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
+    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音 · 语音 · 操作手感</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><div class="setting-row"><span>鼠标灵敏度 <b id="lookSensVal">${lookSens.toFixed(2)}×</b></span><input id="lookSensSlider" type="range" min="${Math.round(LOOK_SENS_MIN * 100)}" max="${Math.round(LOOK_SENS_MAX * 100)}" step="5" value="${Math.round(lookSens * 100)}"></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用随游戏打包的 MiMo 配音（离线可用、带情绪与角色声线），<b>旁白只显示文字、不出声</b>，只给人物台词配音；未命中时回退到浏览器内置中文语音，再没有则切换为每个角色不同的程序化音色。当前：${esc(voiceMode)}。建议佩戴耳机。<br>鼠标灵敏度同时作用于指针锁定环视、按住左键拖动回退与第三人称镜头（0.30×–2.50×，实时生效并立即保存）。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
   }
 
   // ---------- 手记 ----------
@@ -3239,12 +3256,19 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (!e.target) return;
     if (e.target.id === 'volSlider') A.setVolume(Number(e.target.value) / 100);
     else if (e.target.id === 'voiceRateSlider' && V) V.setRate(Number(e.target.value) / 100);
+    else if (e.target.id === 'lookSensSlider') applyLookSensInput(e.target);
   });
   modalCard.addEventListener('change', e => {
     if (!e.target) return;
     if (e.target.id === 'volSlider') A.setVolume(Number(e.target.value) / 100);
     else if (e.target.id === 'voiceRateSlider' && V) V.setRate(Number(e.target.value) / 100);
+    else if (e.target.id === 'lookSensSlider') applyLookSensInput(e.target);
   });
+  function applyLookSensInput(el) {
+    const v = setLookSens(Number(el.value) / 100);
+    const out = document.getElementById('lookSensVal');
+    if (out) out.textContent = v.toFixed(2) + '×';
+  }
   function toggleVoiceFromButton() {
     if (!V) return;
     const now = V.toggle(); if (!now) V.stop();
@@ -3372,6 +3396,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     collidesAt, hasSave, patchesCount, updateHUD, getObjective, calcLevel, mirrorPick, trialPick, buyItem, useItem, getSaveInfo,
     flags() { return state.flags; }, debugSetFlag(k, v) { state.flags[k] = v === undefined ? true : v; syncWatchers(); updateHUD(true); }, syncWatchers,
     isInteractableActive: isInteractableActiveById, setLook, lookBy, requestPointerLock, releasePointerLock,
+    getLookSens, setLookSens,
     get3DInfo() { return { use3D, pointerLocked, viewMode: runtime.viewMode, three: window.Game3D ? window.Game3D.info : null }; }
   };
 

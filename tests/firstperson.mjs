@@ -35,6 +35,22 @@ try {
   const look = await ev('(()=>{const p=window.__WMRS__.state.player;return {yaw:p.yaw,pitch:p.pitch,dirX:p.dirX,dirY:p.dirY}})()');
   check(Math.abs(yaw0) < 0.0001 && look.yaw < -0.25, '在3D画面上按住左键拖动，镜头水平转角 yaw 随鼠标右移而改变', look);
   check(look.pitch < -0.02, '鼠标下移时镜头俯仰 pitch 改变并受范围限制', look.pitch);
+  // 鼠标灵敏度：同一段拖动在 2.0× 下转角约为 1.0× 的两倍（设置存 wmrs_look_v1）
+  await ev('window.__WMRS__.setLook(0,0); window.__WMRS__.setLookSens(2)');
+  await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 720, y: 450, button: 'left', clickCount: 1 });
+  await sleep(60);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 760, y: 458, button: 'left', buttons: 1 });
+  await sleep(45);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 466, button: 'left', buttons: 1 });
+  await sleep(45);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 880, y: 480, button: 'left', buttons: 1 });
+  await sleep(60);
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 880, y: 480, button: 'left', clickCount: 1 });
+  await sleep(200);
+  const look2 = await ev('(()=>{const p=window.__WMRS__.state.player; return {yaw:p.yaw, pitch:p.pitch, sens:window.__WMRS__.getLookSens(), saved:JSON.parse(localStorage.getItem("wmrs_look_v1")||"null")};})()');
+  check(look2.sens === 2 && look2.saved && look2.saved.sens === 2, 'setLookSens(2) 写入 localStorage（wmrs_look_v1）', look2.saved);
+  check(Math.abs(look2.yaw / look.yaw - 2) < 0.02, '鼠标灵敏度 2.0× 下同一段拖动转角约为 1.0× 的两倍', { base: look.yaw, double: look2.yaw });
+  await ev('(()=>{const w=window.__WMRS__; w.setLookSens(1); w.setLook(' + look.yaw + ',' + look.pitch + ');})()');
   const p0 = await ev('(()=>({x:window.__WMRS__.state.player.x,y:window.__WMRS__.state.player.y}))()');
   await holdUntil('KeyW', 'w', `window.__WMRS__.state.player.x > ${p0.x + 18}`, 2500);
   const p1 = await ev('(()=>({x:window.__WMRS__.state.player.x,y:window.__WMRS__.state.player.y,yaw:window.__WMRS__.state.player.yaw}))()');

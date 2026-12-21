@@ -303,6 +303,11 @@ try {
   await ev('(()=>{const s=document.getElementById("voiceRateSlider"); s.value=100; s.dispatchEvent(new Event("input",{bubbles:true}));})()');
   const savedVoice = await ev('JSON.parse(localStorage.getItem("wmrs_voice_v1")||"null")');
   check(savedVoice && savedVoice.enabled === true && Math.abs(savedVoice.rate - 1) < 0.001, '语音开关与语速持久化到 localStorage（wmrs_voice_v1）', savedVoice);
+  await ev('(()=>{const s=document.getElementById("lookSensSlider"); s.value=180; s.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  const lookSet = await ev('(()=>{const w=window.__WMRS__; const el=document.getElementById("lookSensVal"); return {sens:w.getLookSens(), label:el?el.textContent:"", saved:JSON.parse(localStorage.getItem("wmrs_look_v1")||"null")};})()');
+  check(Math.abs(lookSet.sens - 1.8) < 0.001 && lookSet.saved && Math.abs(lookSet.saved.sens - 1.8) < 0.001 && String(lookSet.label).includes('1.80'), '暂停菜单「鼠标灵敏度」滑条实时生效并持久化（wmrs_look_v1）', lookSet);
+  await ev('(()=>{const s=document.getElementById("lookSensSlider"); s.value=100; s.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  check((await ev('(()=>{const s=document.getElementById("lookSensSlider"); return {has:!!s, val:s&&s.value, sens:window.__WMRS__.getLookSens()};})()')).sens === 1, '鼠标灵敏度可调回 1.00×');
   await page.press('Escape', 'Escape'); await sleep(160);
 
   log('\n=== 10. 存档兼容（成长字段保存/读取 · 旧版 v2 存档迁移补发点数） ===');

@@ -18,7 +18,7 @@
 ## 长期约定
 
 1. **保持零依赖与离线可玩**：不引入构建步骤、CDN、必须安装的 npm 运行时依赖；新资源本地化。改动不能破坏 `file://` 直接打开。
-2. **存档兼容**：进度在 `localStorage['wmrs_save_v2']`，元数据（结局图鉴、玩家形象偏好）在 `wmrs_meta_v2`，另有 `wmrs_view_mode_v1`、`wmrs_voice_v1`。旧版 v1 存档不兼容且不会被误读。新增/变更存档字段时，要在读取既有 v2 存档时补默认值或迁移（相关逻辑集中在 `game/code/core/state.js` 的状态规范化/迁移路径）。
+2. **存档兼容**：进度在 `localStorage['wmrs_save_v2']`，元数据（结局图鉴、玩家形象偏好）在 `wmrs_meta_v2`，另有 `wmrs_view_mode_v1`、`wmrs_voice_v1`、`wmrs_look_v1`（鼠标灵敏度，`{ sens }`）。旧版 v1 存档不兼容且不会被误读。新增/变更存档字段时，要在读取既有 v2 存档时补默认值或迁移（相关逻辑集中在 `game/code/core/state.js` 的状态规范化/迁移路径）。
 3. **联机语义**：服务器不存盘，断线后可继续单人进度。共享剧情进度只通过 `COOP_SHARED_FLAGS` 白名单合并；`tv_done` 及物品/装备所有权各自结算，不共享。物品交换要求同图且距离达标，双方都确认才原子结算。求援查看端只能给出建议，不能替求助方选择。
 4. **玩家形象与模型**：形象定义在 `game/code/core/data.js` 的 `AVATARS`，模型清单在 `game/assets/models/players/manifest.json`（浏览器同步副本 `manifest.js`）。只有 manifest 标 `ready` 且 GLB 存在时加载模型（目前仅 `nv2` 荷花少女：8 根骨骼、6 段动作 Idle/Walk/Run/Jump/CrouchIdle/CrouchWalk）；`index.html` 加载 `manifest.js`，`Game3D.loadAvatarGltf()` 在 `file://` 或 `.glb` 加载失败时读取 `<id>.embedded.js`（由 `tools/sync_player_models.py` 从 GLB 生成），保证 file:// 单机/联机房主自己的模型与队友一致。修改模型/清单后必须运行 `python tools/sync_player_models.py`；其余三套回退到 `makePerson('player_<id>')` 内置低模。模型重建用 `tools/build_hehua_glb.py`（需外部 Blender 4.2 LTS，不是项目依赖）；`玩家形象参考/` 下的原始素材与 zip 保持原样不改。`tools/hunyuan3d_generate.py` 仅用于通过混元 3D API 生成并登记新形象，API Key 只从环境变量 `TENCENT_TOKENHUB_API_KEY` 或已被 `.gitignore` 的 `tools/.hunyuan3d_key` 读取，绝不写入仓库、脚本或文档。
 5. **内容边界**：非商业同人，对白与短歌为自写/意译，不复制原著原文；剧情与设定以 `game/code/core/data.js` 和 `README.md` 为准，原著本身未定论的问题保持开放，不把推断写成既有情节。三种结局与关键流程（如楼长试炼不可中途退出、死亡只回床不重开）是设计约定，改动前需确认不是回归。
