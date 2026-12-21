@@ -143,9 +143,9 @@ def write_index(lines):
     """台词原文 → 文件映射（键就是游戏里那句台词，逐字一致；值带 FNV 校验）。"""
     idx = {}
     for e in lines:
-        idx[e['text']] = {'f': clip_name(e), 'h': fnv1a(e['text'])}
+        idx[e['text']] = {'f': clip_name(e), 'h': fnv1a(e['text']), 'r': e.get('role', '')}
     js = ('/* 由 tools/mimo_tts.py 生成，请勿手改。\n'
-          '   台词原文 → 配音文件（assets/voice/<f>）；h 为 text 的 FNV-1a(UTF-8) 校验。 */\n'
+          '   台词原文 → 配音文件（assets/voice/<f>）；h 为 text 的 FNV-1a(UTF-8) 校验；r 为角色（narrator=旁白，客户端据此静音旁白）。 */\n'
           'window.GameVoiceIndex = ' + json.dumps(idx, ensure_ascii=False, separators=(',', ':')) + ';\n')
     with open(INDEX_JS, 'w', encoding='utf-8', newline='\n') as f:
         f.write(js)

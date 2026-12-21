@@ -175,6 +175,19 @@
     return 'blip';
   }
 
+  // —— 旁白不发声：narrator 台词只显示文字；整句都是引号里的人物台词时例外（那才是“人物要说的话”） ——
+  function isDialogueOnly(text) {
+    const t = String(text || '').trim();
+    if (!/“[^”]*”/.test(t)) return false;
+    const rest = t.replace(/“[^”]*”/g, '').replace(/[\s\u3000，。、；：！？…—·,.!?;:()（）【】「」『』"'\-]/g, '');
+    return rest.length === 0;
+  }
+  // 角色取生成时写进索引的 role（准确），未命中台词表时退回按说话人规则推断
+  function isNarratorSilence(raw, entry) {
+    const role = (entry && entry.r) ? entry.r : profileKey(currentSpeaker);
+    return role === 'narrator' && !isDialogueOnly(raw);
+  }
+
   function speak(speaker, text) {
     stop();
     currentSpeaker = String(speaker || '');
@@ -184,8 +197,10 @@
     const clean = cleanText(text);
     lastUtterance = clean;
     if (!clean || !raw.trim()) { mode = 'off'; return 'off'; }
-    // 1) MiMo 本地配音（有就优先；缺失/坏文件则往下）
+    // 0) 旁白（叙述文字）静音：不出声，也不回退 Web Speech / 逐字音色
     const entry = lookupClip(raw);
+    if (isNarratorSilence(raw, entry)) { mode = 'off'; return 'off'; }
+    // 1) MiMo 本地配音（有就优先；缺失/坏文件则往下）
     if (entry && playClip(entry, raw, p)) return mode;
     if (!entry && clipIndex) { try { if (clipMissed.length < 30) clipMissed.push(raw.slice(0, 60)); } catch (e) { /* ignore */ } }
     // 2) Web Speech → 3) 逐字音色

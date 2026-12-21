@@ -48,8 +48,8 @@ try {
   check(idxInfo.size === lines.length && idxInfo.clipReady, `index.js 已加载：${idxInfo.size} 条台词 → 文件映射`, idxInfo);
   check(idxInfo.clips.available && idxInfo.clips.size === lines.length, 'GameVoice.getState().clips 报告本地配音可用', idxInfo.clips);
 
-  // 3 句真实台词：徐琴 / 旁白 / 系统
-  const picks = [lines.find(e => e.role === 'xuqin' && e.mood === 'warm'), lines.find(e => e.role === 'narrator' && e.mood === 'dread'), lines.find(e => e.role === 'system')];
+  // 人物台词：徐琴 / 系统照常播放本地配音
+  const picks = [lines.find(e => e.role === 'xuqin' && e.mood === 'warm'), lines.find(e => e.role === 'system')];
   for (const e of picks) {
     await page.eval(`(()=>{ if(__WMRS__.ui.screen==='dialog'){for(let i=0;i<6 && __WMRS__.ui.screen==='dialog';i++) __WMRS__.advanceDialog();} __WMRS__.startDialog(${JSON.stringify(e.sp)}, [${JSON.stringify(e.text)}]); })()`);
     await sleep(700);
@@ -57,6 +57,25 @@ try {
     check(st.mode === 'clip' && st.failed === 0 && /game\/assets\/voice\/v\d+_[0-9a-f]{8}\.mp3$/.test(st.url || ''), `#${e.id} [${e.role}/${e.mood}] 命中本地配音并按台词原文播放（mode=clip）`, st);
     await page.eval(`(()=>{for(let i=0;i<4 && __WMRS__.ui.screen==='dialog';i++) __WMRS__.advanceDialog();})()`);
   }
+
+  // 旁白静音：narrator 且带叙述的台词只显示文字不出声；整句都是引号人物台词的 narrator 句（“你还记得自己叫什么吗？”…）仍播放
+  const dialogOnly = t => {
+    const s = String(t).trim();
+    return /“[^”]*”/.test(s) && s.replace(/“[^”]*”/g, '').replace(/[\s\u3000，。、；：！？…—·,.!?;:()（）【】「」『』"'\-]/g, '').length === 0;
+  };
+  const narrPlain = lines.find(e => e.role === 'narrator' && !dialogOnly(e.text));
+  const beforePlayed = await page.eval('GameVoice.getState().clips.played');
+  await page.eval(`(()=>{ if(__WMRS__.ui.screen==='dialog'){for(let i=0;i<6 && __WMRS__.ui.screen==='dialog';i++) __WMRS__.advanceDialog();} __WMRS__.startDialog(${JSON.stringify(narrPlain.sp)}, [${JSON.stringify(narrPlain.text)}]); })()`);
+  await sleep(400);
+  const narrSt = await page.eval(`(()=>{const g=GameVoice.getState(); return {mode:g.mode, played:g.clips.played, failed:g.clips.failed, speaking:g.speaking};})()`);
+  check(narrSt.mode === 'off' && narrSt.played === beforePlayed && !narrSt.speaking, `旁白 #${narrPlain.id} 只显示文字、不发声（mode=off，不增加播放计数，也不回退 Web Speech）`, narrSt);
+  await page.eval(`(()=>{for(let i=0;i<4 && __WMRS__.ui.screen==='dialog';i++) __WMRS__.advanceDialog();})()`);
+  const narrQuote = lines.find(e => e.role === 'narrator' && dialogOnly(e.text));
+  await page.eval(`(()=>{ if(__WMRS__.ui.screen==='dialog'){for(let i=0;i<6 && __WMRS__.ui.screen==='dialog';i++) __WMRS__.advanceDialog();} __WMRS__.startDialog(${JSON.stringify(narrQuote.sp)}, [${JSON.stringify(narrQuote.text)}]); })()`);
+  await sleep(500);
+  const quoteSt = await page.eval(`(()=>{const g=GameVoice.getState(); return {mode:g.mode, played:g.clips.played, failed:g.clips.failed};})()`);
+  check(quoteSt.mode === 'clip' && quoteSt.failed === 0, `人物原话 #${narrQuote.id}（整句都是引号对白的 narrator 句）仍播放本地配音（mode=clip）`, quoteSt);
+  await page.eval(`(()=>{for(let i=0;i<4 && __WMRS__.ui.screen==='dialog';i++) __WMRS__.advanceDialog();})()`);
 
   // 全量查表：359 条台词原文都能查到文件
   const allHit = await page.eval(`(()=>{const miss=[]; for(const t of ${JSON.stringify(lines.map(e => e.text))}){ const e=GameVoice.lookupClip(t); if(!e) miss.push(t.slice(0,20)); } return miss;})()`);
