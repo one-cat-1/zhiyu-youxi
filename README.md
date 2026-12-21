@@ -37,7 +37,7 @@
 2. 推荐桌面版 **Microsoft Edge / Chrome**（需要 WebGL；近几年的显卡/浏览器均支持），横屏、佩戴耳机。已在无头 Edge 159（1440×900）完成自动化验收。若浏览器无法创建 WebGL 上下文，会给出控制台错误并自动回退到旧版 2D 俯视世界，剧情与存档不受影响。
 3. 进入游戏后 **点击 3D 画面锁定鼠标** 即可环视：移动鼠标转头，`W/S` 沿视线前进/后退，`A/D` 相对镜头左右横移。打开手记、背包、地图、对话、选择界面时鼠标自动释放；**关闭界面或结束对话后会自动重新请求并接回鼠标锁定**，连续对话只在最后一段结束后接回，不需要每段对话后都点一次画面。首次引导大卡片只在还没成功锁定过鼠标时出现，之后不会反复弹出；HUD 底栏始终保留“鼠标 第一人称环视 / 点击锁定”。若浏览器/内嵌环境拒绝指针锁定，点一下画面或**按住左键在 3D 画面上拖动也能环视**。
 4. 首次点击页面后才会启用 WebAudio 环境音；进度保存在浏览器 `localStorage`（新键 `wmrs_save_v2`，**旧版 v1 存档不兼容**，也不会误读旧档）。存档新增 `yaw / pitch` 镜头朝向；旧 v2 存档缺少这两个字段时会默认面向北。
-5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 银发白衣骑士），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入你自己绑定骨骼与动作的模型**：8 根骨骼（Hips / Spine / 左右大腿·小腿·脚）与 6 组动作（待机 Idle / 行走 Walk / 奔跑 Run / 跳跃 Jump / 蹲下 CrouchIdle / 蹲行 CrouchWalk），由你提供的 `荷花少女已做骨骼和动作可复用.zip` 内 `huajian-girl.glb` 优化而来（约 2.18 万三角面、1.81MB）。在形象选择里选中她并点「动作预览」可实时查看、切换六组动作；游戏中按 `空格` 跳跃、`C` 蹲下（移动时自动蹲行）、`V` 切换第三人称可直接看到自己，联机时队友在 3D 场景中看到的就是这个模型并实时同步移动 / 跳跃 / 蹲下动作。其余 3 套尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`）。模型与动作详见下文「玩家形象与混元3D」。
+5. **玩家形象**：点「开始今夜的调查」后先从 4 套参考形象中选择（白裙小提琴手 / 荷花少女 / 紫衣长发客 / 星辉少年），再进入开场白；标题界面「玩家形象设置」与暂停菜单「更换玩家形象」可随时更换，选择保存在 `wmrs_meta_v2.avatar` 并写入存档与联机档案。**荷花少女（nv2）已接入你自己绑定骨骼与动作的模型**：8 根骨骼（Hips / Spine / 左右大腿·小腿·脚）与 6 组动作（待机 Idle / 行走 Walk / 奔跑 Run / 跳跃 Jump / 蹲下 CrouchIdle / 蹲行 CrouchWalk），由你提供的 `荷花少女已做骨骼和动作可复用.zip` 内 `huajian-girl.glb` 优化而来（约 2.18 万三角面、1.81MB）。**星辉少年（nan2，形象4）已接入你新增的 FBX 高精 3D 模型**：原始 `EYeN6Uv8UYl1kD2sZQAG5.fbx`（129MB、约 199.8 万三角面，单网格静态模型，无骨骼、无动画）优化为 `nan2.glb`（24,000 三角面、61,870 顶点、2.41MB、1.72m、1024 底色 + 1024 法线贴图）；因为原始 FBX 没有骨骼与 AnimationStack，游戏内不伪造骨骼动画，而是用程序化步伐 / 前倾 / 蹲姿 / 跳跃驱动这个真实高精网格。在形象选择里选中任一已接入模型并点「动作预览」可实时查看：荷花少女切换六组真实骨骼动作，星辉少年展示六组程序化姿态。游戏中按 `空格` 跳跃、`C` 蹲下（移动时自动蹲行）、`V` 切换第三人称可直接看到自己，联机时队友在 3D 场景中看到的就是这个模型。其余 2 套（白裙小提琴手、紫衣长发客）尚未接入 GLB，暂用游戏内置初始人物低模代用（`makePerson('player_<id>')`）。模型与动作详见下文「玩家形象与混元3D」。
 6. **双人联机（附近设备自动匹配）**：每台电脑都双击 [开始联机.bat](开始联机.bat)（等价于 `python server.py --host 0.0.0.0 --port 8787`，默认同时开启 UDP 发现端口 8787），浏览器打开各自的 `http://127.0.0.1:8787/`（或其它电脑直接打开房主页面 `http://<房主IP>:8787/`）。进入标题 →「联机模式 · 双人」后大厅会**自动搜索同一局域网里运行本游戏的附近设备**：一方填好昵称/形象后点「📡 让附近设备找到我」，另一方 1–3 秒内就会在「附近设备」列表看到这台电脑，点「**⚡ 一键匹配**」→ 服务器直接把两人配进同一房间并让双方同时进入游戏，**不必输入 IP、房间号，也不用房主再点开始**。若对方用旧方式手动「创建双人房间」并等待，附近设备列表会出现「⚡ 一键加入」。传统 4 位房间号仍保留在页面下方折叠区（兼容同一台电脑普通窗口 + InPrivate 窗口双开）。需要：同一 Wi-Fi/路由器、未开访客/AP 隔离；Windows 防火墙放行 Python（或 TCP+UDP 8787）。示例：`New-NetFirewallRule -DisplayName "Game Coop 8787" -Direction Inbound -Protocol TCP -LocalPort 8787 -Action Allow`（UDP 再建一条 `-Protocol UDP`）。联机只转发消息、不落盘；断线后可继续单人当前进度。`file://` 打开时发现接口会回退请求 `http://127.0.0.1:8787/api/discover`（服务器带 CORS 头），但需本机运行 server.py。
 
 
@@ -252,13 +252,14 @@
 - **面对面物品交换**：同一地图且双方距离 ≤130px（公寓约 3.3m）才能通过右侧「🎁 交换」或弹窗接受请求。交易状态机：发起方填写报价（`tradeRequest`，列出背包可交易物与数量）→ 对方小弹窗接受（`tradeAccept`）→ 双方各自在窗口中调整自己的报价（`tradeUpdate`）→ 各自点「确认交换」锁定（`tradeLock`）→ **双方都锁定后**，发起方校验并本地结算，再发 `tradeCommit {aOffer,bOffer}`，对方按提交结算；任一方校验失败则 `tradeCancel`。支持可叠加物（红烛/安神汤/招牌菜/人蛹按数量）与唯一物品（戒指/钥匙/护身符/工作证/教师证/合照/作业/鱼缸/剧本等按旗标迁移；护身符已碎或鱼缸已赠予则不可接收；拼图不可交易）。交换可能改变 `equipped`（卸下/自动佩戴）；全程每步 UI 与系统聊天记录可见。
 - **共同影响世界 / 双人看电视**：A 与 B 各自可自由探索、推进共享任务；最直接的双人玩法是 44 台：A 选完魏有福台词后，`GameMP.inviteTvRitual()` 向 B 发红色危险邀请弹窗（20 秒、必须各坐一侧沙发并面向电视）。B 接受 → `tvAccept` → A 发 `tvStart` → 两端 `startTvRitualLocal({mode:'coop', seat:0/1, duration:20000})` 同步开始；每一帧用 `runtime.myTvSeated` 上报自己是否坐好，`updateTvRitual` 的 `peerOk` 要求队友同图且 `coopPeer.tvSeated !== false`，任何一方没坐好都会暂停进度并显示“等待队友坐好”。任一方离座/扭头触发暴动 → `notifyTvViolation({reason,chain})`：`chain` 依据队友距离（离座者距队友 <140px，或暴动/阶段过程中 <135px，或队友未坐好）；被波及者收到后播放同样的 `tvRiot` 过场并计入死亡，未波及者则收到警告且 1.5 秒后因队友倒下而中止仪式。正常完成由先完成方发 `tvComplete`，另一方若仍在仪式中且未暴动则同步完成。双方各自进入第二阶段并各自领取奖励；连坐死亡则各自回 1044 旧床并可重新组织。另有 `notifyDeath` / `notifyChainDeath` 用于其他死亡（如躲藏开门）的通知与连坐。
 
-### 7. 玩家形象与混元3D（荷花少女 nv2：已接入用户绑定骨骼动作的 GLB）
+### 7. 玩家形象与混元3D（荷花少女 nv2：带动画 GLB；星辉少年 nan2：用户新增高精静态模型）
 
-- **数据**：`game/code/core/data.js` 的 `AVATARS` 4 条：`nv1 白裙小提琴手（女1）`、`nv2 荷花少女（女2）`、`nan1 紫衣长发客（男1）`、`nan2 银发白衣骑士（男2）`；每条含正面裁剪 `ref`、原始三视图 `source`、`views.front/side/back`、`model:'game/assets/models/players/<id>.glb'`、主题色、描述。`nv2` 的描述已更新为「8 根骨骼 / 6 组动作」。
+- **数据**：`game/code/core/data.js` 的 `AVATARS` 4 条：`nv1 白裙小提琴手（女1）`、`nv2 荷花少女（女2）`、`nan1 紫衣长发客（男1）`、`nan2 星辉少年（形象4 · 原「银发白衣骑士」，男2）`；每条含正面裁剪 `ref`、原始三视图 `source`、`views.front/side/back`、`model:'game/assets/models/players/<id>.glb'`、主题色、描述。`nv2` 的描述写明「8 根骨骼 / 6 组动作」，`nan2` 的描述写明已接入 2.4 万三角面静态模型。
 - **本版接入状态（替换上一版自建骨架）**：
   - 用户提供的 `玩家形象参考/形象2 荷花少女/3d模型/荷花少女已做骨骼和动作可复用.zip`（49.0MB，保持原样）内含 `可复用模型/huajian-girl.glb`（46.8MB：640,092 顶点 / 997,420 三角面、8 根骨骼、6 段动画、1 张 2048×2048 底色 JPEG）。**该 zip 及其内容未被修改**。
   - 游戏使用的 `game/assets/models/players/nv2.glb`（1,807,948 字节，约 1.73MB）是它经减面/重展 UV/烘焙/尺度归一后的版本：**24,941 顶点 / 21,821 三角面、8 根骨骼、6 段动画、1024 JPEG 底色**；`manifest.json` 的 `models.nv2` 记录 `ready:true / joints:8 / animations:[Idle,Walk,Run,Jump,CrouchIdle,CrouchWalk] / sourceZip`。上一版由我自建 11 骨骼与 Greet/PlayFlute/Twirl 的 GLB 已被本版替换（历史保留在 git 中）。
-  - 其余 3 套（nv1 / nan1 / nan2）尚无 GLB，显示「当前：初始内置模型 · 混元3D可升级」，由 `render3d.js` 的 `makePerson('player_<id>')` 程序化低模代用；放入并登记 GLB 后自动替换。四套内置低模：`player_nv1`、`player_nv2`（仅在 GLB 不可用时回退）、`player_nan1`、`player_nan2`。
+  - 其余 2 套（nv1 / nan1）尚无 GLB，显示「当前：初始内置模型 · 混元3D可升级」，由 `render3d.js` 的 `makePerson('player_<id>')` 程序化低模代用；放入并登记 GLB 后自动替换。四套内置低模：`player_nv1`、`player_nv2`（仅在 GLB 不可用时回退）、`player_nan1`、`player_nan2`（仅在 GLB/嵌入副本不可用时回退）。
+  - **星辉少年（nan2 · 形象4）**：用户新增 `玩家形象参考/形象4 星辉少年/3 d模型/EYeN6Uv8UYl1kD2sZQAG5.fbx`（129,247,628 字节）。二进制解析与 FBX2glTF 结果一致：只有 1 个 `Mesh_0` 几何体、1 个 Phong/PBR 材质、4 张 2048 内嵌贴图（底色 / 法线 / ORM），**没有 Deformer / LimbNode / AnimationStack**，是纯静态网格。详见下方「星辉少年 nan2 实装」。
 - **保留的骨架（来自用户 GLB，未重建、未改名）**：`HuajianGirl` → `Hips`（根）→ `Spine`；`Hips` → `UpperLeg.R` → `LowerLeg.R` → `Foot.R`；`Hips` → `UpperLeg.L` → `LowerLeg.L` → `Foot.L`。共 **8 根骨骼**（骨盆 + 躯干 + 双腿大腿/小腿/脚）。用户说明：上半身保持原模型握长笛的姿势，裙摆随骨盆/大腿运动；`Jump` 的垂直位移已烘焙在 `Hips.position.y` 上。
 - **保留的 6 组动作（原始片段 → 游戏内名称，时长基本一致）**：
   | 游戏片段 | 原始时长 → 游戏时长 | 循环 | 游戏中的触发方式与表现 |
@@ -286,6 +287,29 @@
 - **file:// 直开 / 联机房主自己的模型**：`index.html` 额外加载 `game/assets/models/players/manifest.js`（由 `manifest.json` 同步生成，`file://` 下也立即知道 `nv2` ready）；每个 ready 模型另有 `<id>.embedded.js`（GLB 的 base64 包装）。`Game3D.loadAvatarGltf()` 在 http(s) 下正常用 `GLTFLoader.load()` 读取 `.glb`，在 `file://`（Chromium 禁止本地 XHR）或 `.glb` 加载失败时改为 `<script>` 加载嵌入副本再 `GLTFLoader.parse()`。因此不管是联机房主直接双击 `index.html`、单机 file://，还是队友经 http 打开，大家看到的都是同一份真实荷花少女 GLB（第三人称按 V 可见；第一人称看不到自己但队友能看到你）。**替换/新增模型后运行 `python tools/sync_player_models.py` 重新生成 `manifest.js` 与 `*.embedded.js`**（`tools/hunyuan3d_generate.py` 保存清单时也会自动调用）。
 - **依赖**：`game/code/vendor/GLTFLoader.js`（96,550 字节）+ `game/code/vendor/SkeletonUtils.js`（11,872 字节），Three r128 官方 examples/js（MIT），本地加载、无外网请求。
 - **重建**：`tools/build_hehua_glb.py` 保留完整管线：先从 zip 解压出 `huajian-girl.glb`，再运行 `blender --background --factory-startup --python tools/build_hehua_glb.py -- <huajian-girl.glb> game/assets/models/players/nv2.glb <bake_2048.png> 0.022 <optional.blend>`（需要外部安装 Blender 4.2 LTS；本轮临时下载的便携版、中间 blend 与未采用贴图已清理，未塞进仓库）。旧的自建骨架脚本 `build_hehua_avatar.py` 已删除；`tools/hunyuan3d_generate.py` 仅保留给以后通过 API 生成其它形象。原始 FBX 与用户 zip 均保留作为素材。
+
+#### 星辉少年 nan2 实装（用户新增 FBX → 静态高精 GLB）
+
+- **用户新增素材**：`玩家形象参考/形象4 星辉少年/3 d模型/EYeN6Uv8UYl1kD2sZQAG5.fbx`（129,247,628 字节，FBX Binary 7400）。用自写二进制解析器核对：`Objects` 下只有 1 个 `Model(Mesh)`、1 个 `Geometry(Mesh_0)`、1 个 `Material_0`、4 个 `Video` 贴图节点（底色 / 法线 / Roughness / Metallic）；`Vertices` 数组 1,053,867 个 double（约 105.4 万顶点）、`PolygonVertexIndex` 5,992,626 个 int（199.75 万三角面）；**没有 Deformer / LimbNode / Skin / AnimationStack / AnimationCurve**，`Takes` 下也没有任何 Take 片段。因此它是纯静态角色高精网格，不是带动画资产；实装时没有伪造骨骼。
+- **格式转换**：`FBX2glTF v0.9.7`（临时下载的官方 Windows 独立可执行文件，不是项目运行依赖）执行 `--binary --pbr-metallic-roughness`，得到 82.5MB 中间 GLB：1,053,868 顶点 / 1,997,542 三角面、0 蒙皮、0 动画，材质使用 2048 底色 / 法线 / ORM（metallicRoughness，两个 shader 分离贴图在 FBX 内，转换后合成一张 ORM）三张贴图。中间文件与转换工具只在系统临时目录使用，不入库。
+- **减面与贴图**：`tools/build_xinghui_glb.py` 使用 PyMeshLab 两段式 Quadric Edge Collapse：第一段 `qualitythr=0.3 / optimalplacement=False`（保形中点放置）从 199.75 万面降到 109,972 面；第二段 `qualitythr=0.02 / optimalplacement=True` 降到 **24,000 三角面**（11,977 个几何顶点；保留楔形 UV，接缝拆分后 GLB 为 61,870 个顶点、16 位索引）。若一步到位用低质量阈值，二次型最优解会把顶点推到包围盒外（实测 X/Y 范围膨胀约 8 倍），所以必须分两段。原 2048 底色与法线用 Pillow 重采样为 1024 JPEG 重嵌（底色 191KB、法线 85KB）；材质 `roughness 0.82 / metallic 0`，去掉了会带来不必要金属感的 ORM 贴图。结果 `game/assets/models/players/nan2.glb`：**2,410,100 字节**（比原始 129MB 小约 53 倍），无任何 glTF 扩展依赖，Three r128 GLTFLoader 直接解析。
+- **坐标与朝向**：FBX2glTF 节点变换 `(x,y,z)→(x,z,-y)`、缩放后身高 1.72m；脚底 y=0、水平居中；正面朝 +Z（与游戏里 `makePerson` 角色朝向约定一致：`yaw=0` 附加 `rotation.y=π` 即面向北）。变换烘进顶点，节点不带额外 scale/rotation。宽度 0.563m、深度 0.306m，符合瘦高少年体型。
+- **游戏内驱动（无骨骼静态模型的程序化表演）**：
+  - `render3d.js`：`getPeerTemplate` 在 GLB 解析后记录 `clips` 与 `static`；`updatePeerLayer` / `updateSelfLayer` 仅在 `clips.length > 0` 时创建 `AnimationMixer`，否则走程序化姿态分支——待机呼吸起伏、行走/奔跑按正弦抬升并前倾（`rotX≈0.04 / 0.07`）、`Space` 跳跃用 `jumpLift`（抬升约 0.42m，持续 1.07s）、`C` 蹲下/蹲行把模型 Y 轴压缩到 0.84 倍并保留起伏。`holder` 高度与名牌高度仍按 ready 模型约 1.9m 处理。第三人称按 `V` 看到自己，联机队友经 `state` 同步 `moving / running / crouch / emote` 后看到同一套程序化动作；没有动作片段的模型不会创建空的 AnimationMixer（否则会卡在“有 mixer 但无动作”而不播放程序化步伐）。
+  - `features/avatar-preview.js`：`mode='glb'` 解析真实网格后，若没有 Idle 等片段则保留 `mode='builtin'` 的程序化姿态循环（真实高精网格，不再是低模），并发布 `__AVATAR_PREVIEW__ = { ready:true, staticModel:true, procedural:true, clips:[] }`；六组按钮（待机/行走/奔跑/跳跃/蹲下/蹲行）用程序化姿态模拟，Jump 约 1.07 秒（预览按逐帧 dt≤0.05s 推进）后自动回 Idle。
+  - `core/game.js`：形象卡片按模型类型分别标注——`nv2` 为「混元3D模型已接入」，`nan2` 为「3D 模型已接入 · 静态」，未接入的 `nv1/nan1` 仍为「当前：初始内置模型 · 混元3D可升级」；动作试衣镜标题、来源说明、动作说明按有没有 `animations` 分别显示真实骨骼动画或程序化预览，避免把静态模型说成“六组骨骼动画”。`chooseAvatar` 的提示文案也按类型区分。
+  - `core/data.js`：`nan2` 显示名改为「星辉少年」（与用户素材文件夹「形象4 星辉少年」一致，原显示名「银发白衣骑士」），`source` / `dir` 指向已实际存在的 `玩家形象参考/形象4 星辉少年/…`；`desc` 写明星辉少年已接入 2.4 万三角面静态模型。
+- **清单与离线副本**：`game/assets/models/players/manifest.json` 新增 `models.nan2`（`ready:true / file:nan2.glb / bytes:2410100 / tris:24000 / verts:61870 / height:1.72 / joints:0 / bones:[] / animations:[] / sourceFbx / notes`）。运行 `python tools/sync_player_models.py` 生成 `manifest.js`（含 nan2）和 `nan2.embedded.js`（GLB base64，3,213,702 字节）；测试中将其 base64 解码后与 `nan2.glb` 比对 **SHA-256 逐字节一致**，因此 http 与 `file://` 直开加载的是同一份真实模型（单机第三人称、联机队友、自己作为房主、试衣镜都一致）。
+- **重建命令**（以后换更精细/带骨骼版本时）：
+  ```powershell
+  # 1) FBX → 中间 GLB（FBX2glTF v0.9.7，可选）
+  FBX2glTF -b --pbr-metallic-roughness -i "玩家形象参考/形象4 星辉少年/3 d模型/EYeN6Uv8UYl1kD2sZQAG5.fbx" -o "$env:TEMP\wmrs_xinghui\xinghui_raw.glb"
+  # 2) 减面 / 重定向 / 重嵌贴图 → 游戏 GLB
+  python tools/build_xinghui_glb.py --raw-glb "$env:TEMP\wmrs_xinghui\xinghui_raw.glb" --out game/assets/models/players/nan2.glb --target 24000 --height 1.72
+  # 3) 同步 manifest.js 与 file:// 嵌入副本
+  python tools/sync_player_models.py
+  ```
+  `tools/build_xinghui_glb.py` 需要 `pymeshlab / numpy / Pillow`（只在制作模型时用，游戏运行零依赖）。**入库策略**：129MB 的原始 FBX 超过 GitHub 100MB 单文件上限，保留在本地工作区 `玩家形象参考/形象4 星辉少年/3 d模型/`（只读不动）但不纳入 Git；入库的是优化后的 `nan2.glb`、`nan2.embedded.js`、清单与构建脚本。若之后提供带骨骼动画的 FBX/GLB，可直接替换 `nan2.glb` 并在清单填入 `animations`/`joints`，游戏会自动从程序化姿态切换到真实骨骼动画，无需再改渲染代码。
 
 ### 8. 视角切换：第一人称 ↔ 第三人称（按 V）
 
@@ -480,6 +504,7 @@ node tests/systems.mjs           # 成长系统专项：背包装备与道具 / 
 node tests/file-open.mjs         # file:// 直接打开（表世界 + 里世界 3D）
 node tests/danger-coop.mjs      # 第三阶段：实时危险事件 / 死亡演出 / 未完待续 / 玩家形象 / 双人联机全链路（会自行启动 python server.py 于 8795 端口）
 node tests/hehua-avatar.mjs     # 荷花少女（用户骨骼动作版）：GLB 结构 / 试衣镜六动作 / 联机队友实时 Jump（空格）·CrouchIdle·CrouchWalk·Walk·Run（自行启动 python server.py 于 8799 端口）
+node tests/xinghui-avatar.mjs   # 星辉少年（用户新增 FBX）：nan2.glb 静态结构 / 清单与嵌入副本 SHA-256 一致 / 试衣镜程序化预览 / 第三人称程序化步伐·蹲姿·跳跃 / file:// 嵌入副本加载
 node tests/thirdperson.mjs       # 第三人称视角：V 切换 / 自己的角色与动作 / 镜头跟随与墙体·天花板避让 / 暂停菜单与偏好持久化
 node tests/nearby-lan.mjs        # 附近设备自动发现：启动两个模拟设备服务器（8811/8812）+ 两个浏览器，验证 UDP 发现、一键匹配、房主页匹配、手动房间一键加入
 node tests/capture.mjs           # 重新生成 20 张展示截图

@@ -983,7 +983,7 @@
             // 已是游戏尺寸（1.3~1.9m）的 GLB 保持原身高（如荷花少女 1.58m）；其它尺寸归一化为 1.72m
             if (size.y < 1.3 || size.y > 1.9) root.scale.setScalar(1.72 / Math.max(.001, size.y));
             const nb = new THREE.Box3().setFromObject(root); const ctr = nb.getCenter(new THREE.Vector3()); root.position.x -= ctr.x; root.position.z -= ctr.z; root.position.y -= nb.min.y;
-            cache.clips = gltf.animations || [];
+            cache.clips = gltf.animations || []; cache.static = cache.clips.length === 0;
             cache.template = root; cache.status = 'ready'; cache.loading = false;
           } catch (e) { cache.status = 'initial'; cache.loading = false; }
         }, () => { cache.status = 'initial'; cache.loading = false; });
@@ -1041,10 +1041,13 @@
             // 骨骼网格必须用 SkeletonUtils.clone 重新绑定克隆后的骨骼；普通 clone(true) 的 skeleton 仍指向原模板骨骼，会导致模型不可见/错位
             const clone = (THREE.SkeletonUtils && THREE.SkeletonUtils.clone) ? THREE.SkeletonUtils.clone(tpl0) : tpl0.clone(true);
             g.userData.holder.add(clone);
-            const mixer = new THREE.AnimationMixer(clone); const actions = {};
             const clips = (peerModelCache[peer.avatar] && peerModelCache[peer.avatar].clips) || [];
-            clips.forEach(cl => { const act = mixer.clipAction(cl); const once = isOneShotClip(cl.name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
-            g.userData.mixer = mixer; g.userData.actions = actions;
+            // 只有带骨骼动作片段的 GLB（如荷花少女）才创建 AnimationMixer；无动画的静态模型（如星辉少年）走下面的程序化姿态分支
+            if (clips.length > 0) {
+              const mixer = new THREE.AnimationMixer(clone); const actions = {};
+              clips.forEach(cl => { const act = mixer.clipAction(cl); const once = isOneShotClip(cl.name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
+              g.userData.mixer = mixer; g.userData.actions = actions;
+            }
           } catch (e) { g.userData.mixer = null; }
         } else if (tpl0) { try { g.userData.holder.add(tpl0.clone(true)); } catch (e) { /* ignore */ } }
       }
@@ -1074,7 +1077,7 @@
             if (next) { if (prev && prev !== next) prev.fadeOut(0.14); next.reset(); next.setEffectiveWeight(1); next.fadeIn(0.14); next.play(); g.userData.activeClip = want; }
           }
           g.userData.mixer.update(dt || 0.016);
-          g.userData.holder.position.y = 0; g.userData.holder.rotation.z = 0;
+          g.userData.holder.position.y = 0; g.userData.holder.rotation.z = 0; g.userData.holder.rotation.x = 0; g.userData.holder.scale.y = 1;
         } else {
           if (peer.emote === 'Jump' && peer.emoteSeq !== g.userData.lastEmoteSeq) {
             g.userData.lastEmoteSeq = peer.emoteSeq;
@@ -1083,8 +1086,12 @@
           }
           g.position.y += jumpLift(g.userData.jump);
           const mv = !!peer.moving;
-          g.userData.holder.position.y = mv ? Math.abs(Math.sin(sec * (peer.running ? 13 : 8))) * (peer.running ? 0.035 : 0.022) : 0;
-          g.userData.holder.rotation.z = mv ? Math.sin(sec * (peer.running ? 13 : 8)) * 0.035 : 0;
+          // 静态 GLB（无骨骼）与内置低模共用程序化步伐：行走/奔跑起伏、前倾、待机呼吸、蹲下压低、跳跃腾空
+          const sp = peer.running ? 13 : 8;
+          g.userData.holder.scale.y = peer.crouch ? 0.84 : 1;
+          g.userData.holder.position.y = mv ? Math.abs(Math.sin(sec * sp)) * (peer.running ? 0.04 : 0.024) : Math.sin(sec * 1.6 + (peer.x || 0) * .03) * 0.006;
+          g.userData.holder.rotation.z = mv ? Math.sin(sec * sp) * (peer.running ? 0.05 : 0.035) : Math.sin(sec * 1.1) * 0.008;
+          g.userData.holder.rotation.x = mv ? (peer.running ? 0.07 : 0.04) : 0;
         }
       }
     });
@@ -1109,10 +1116,13 @@
         try {
           const clone = (THREE.SkeletonUtils && THREE.SkeletonUtils.clone) ? THREE.SkeletonUtils.clone(tpl) : tpl.clone(true);
           selfGroup.add(clone);
-          const mixer = new THREE.AnimationMixer(clone); const actions = {};
           const clips = (peerModelCache[avatarId] && peerModelCache[avatarId].clips) || [];
-          clips.forEach(cl => { const act = mixer.clipAction(cl); const once = isOneShotClip(cl.name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
-          selfGroup.userData.mixer = mixer; selfGroup.userData.actions = actions;
+          // 仅带动画片段的 GLB 使用骨骼混合器；静态模型交给 else 分支做程序化姿态
+          if (clips.length > 0) {
+            const mixer = new THREE.AnimationMixer(clone); const actions = {};
+            clips.forEach(cl => { const act = mixer.clipAction(cl); const once = isOneShotClip(cl.name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
+            selfGroup.userData.mixer = mixer; selfGroup.userData.actions = actions;
+          }
         } catch (e) { selfGroup.userData.mixer = null; }
       } else if (tpl) { try { selfGroup.add(tpl.clone(true)); } catch (e) { /* ignore */ } }
     }
@@ -1142,11 +1152,14 @@
       }
       selfGroup.userData.mixer.update(dt || 0.016);
       selfGroup.position.y = pos.y + 0.015;
+      selfGroup.scale.y = 1; selfGroup.rotation.x = 0; selfGroup.rotation.z = 0;
     } else {
-      // 内置初始低模的轻量程序化步伐（无骨骼）
+      // 内置初始低模 + 无骨骼的静态 GLB（星辉少年）：轻量程序化步伐、前倾、呼吸、蹲下压低
       const mv = !!p.moving; const sp = running ? 13 : 8;
-      selfGroup.position.y = pos.y + 0.015 + jumpLift(runtime.myEmote) + (mv ? Math.abs(Math.sin(sec * sp)) * (running ? 0.035 : 0.022) : 0);
-      selfGroup.rotation.z = mv ? Math.sin(sec * sp) * 0.035 : 0;
+      selfGroup.scale.y = state.crouch ? 0.84 : 1;
+      selfGroup.position.y = pos.y + 0.015 + jumpLift(runtime.myEmote) + (mv ? Math.abs(Math.sin(sec * sp)) * (running ? 0.04 : 0.024) : Math.sin(sec * 1.7) * 0.006);
+      selfGroup.rotation.x = mv ? (running ? 0.07 : 0.04) : 0;
+      selfGroup.rotation.z = mv ? Math.sin(sec * sp) * (running ? 0.05 : 0.035) : Math.sin(sec * 1.1) * 0.008;
     }
   }
 

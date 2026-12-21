@@ -29,7 +29,7 @@ try {
   check(await evA('!!window.GameMP && GameData.AVATARS.length===4 && GameData.AVATARS.every(a=>a.model.startsWith("game/assets/models/players/") && a.views && a.views.front && a.views.side && a.views.back)'), '4 套玩家形象定义：参考图/三视图裁剪/GLB 目标路径齐全');
   await clickJS(A, '[data-action="title-avatar"]'); await sleep(280);
   const avInfo = await evA('(()=>{const m=__WMRS__.ui.modal; const cards=Array.from(document.querySelectorAll(".avatar-card")); return {type:m&&m.type,mode:m&&m.mode,cards:cards.length,imgs:cards.map(c=>{const i=c.querySelector("img");return {ok:i.complete&&i.naturalWidth>0,src:i.getAttribute("src").slice(-18)};}),tags:Array.from(document.querySelectorAll(".avatar-model-tag")).map(e=>e.textContent)};})()');
-  check(avInfo.type === 'avatar' && avInfo.mode === 'settings' && avInfo.cards === 4 && avInfo.imgs.every(i => i.ok) && avInfo.tags[1].includes('混元3D模型已接入') && avInfo.tags.every((t, i) => i === 1 || t.includes('初始内置模型')), '标题 →「玩家形象设置」：4 张参考正面图真实加载；荷花少女(nv2)显示「混元3D模型已接入」，其余三套显示「当前：初始内置模型 · 混元3D可升级」', avInfo);
+  check(avInfo.type === 'avatar' && avInfo.mode === 'settings' && avInfo.cards === 4 && avInfo.imgs.every(i => i.ok) && avInfo.tags[1].includes('混元3D模型已接入') && avInfo.tags[3].includes('3D 模型已接入') && avInfo.tags.every((t, i) => i === 1 || i === 3 || t.includes('初始内置模型')), '标题 →「玩家形象设置」：4 张参考正面图真实加载；荷花少女(nv2)显示「混元3D模型已接入」，星辉少年(nan2)显示「3D 模型已接入 · 静态」，未接入的两套显示初始内置模型', avInfo);
   await clickJS(A, '.avatar-card[data-avatar="nan1"]'); await sleep(120); await clickJS(A, '[data-action="avatar-confirm"]'); await sleep(250);
   check((await evA('__WMRS__.meta.avatar')) === 'nan1' && (await evA('__WMRS__.ui.modal')) === null, '标题设置中可保存玩家形象（meta.avatar=nan1）');
   await clickJS(A, '[data-action="start-new"]'); await sleep(280);
@@ -145,8 +145,9 @@ try {
   await waitFor(B, '!!(GameMP.getState().peerState && __WMRS__.runtime.peers.length===1)', 4000);
   const peerA = await evA('({peer:GameMP.getState().peerProfile,peers:__WMRS__.runtime.peers.map(p=>({name:p.name,avatar:p.avatar,map:p.map}))})');
   check(peerA.peer.name === '小七' && peerA.peer.avatar === 'nan2' && peerA.peers.length === 1 && peerA.peers[0].avatar === 'nan2', '双方状态同步：A 看到队友小七(nan2)的地图/坐标/形象，B 同理', peerA);
-  const layer = await evA('(()=>{const pl=Game3D.engine.peerLayer; const g=pl.children[0]; return g?{n:pl.children.length,visible:g.visible,holder:g.userData.holder.children.length,tag:!!g.userData.tag,avatar:g.userData.modelAvatar,status:g.userData.modelStatus,tagY:g.userData.tag&&g.userData.tag.position.y}:null;})()');
-  check(layer && layer.n === 1 && layer.visible && layer.tag && layer.avatar === 'nan2' && layer.status === 'initial' && layer.holder === 1, '3D 场景出现队友地面标记、名牌与内置初始人物低模（peerLayer：modelStatus=initial，holder 含 1 个 makePerson 玩家模型）', layer);
+  await waitFor(A, '(()=>{const g=Game3D.engine.peerLayer&&Game3D.engine.peerLayer.children[0]; return !!(g&&g.userData.modelStatus==="ready");})()', 10000);
+  const layer = await evA('(()=>{const pl=Game3D.engine.peerLayer; const g=pl.children[0]; return g?{n:pl.children.length,visible:g.visible,holder:g.userData.holder.children.length,tag:!!g.userData.tag,avatar:g.userData.modelAvatar,status:g.userData.modelStatus,mixer:!!g.userData.mixer,tagY:g.userData.tag&&g.userData.tag.position.y}:null;})()');
+  check(layer && layer.n === 1 && layer.visible && layer.tag && layer.avatar === 'nan2' && layer.status === 'ready' && layer.holder === 1 && layer.mixer === false, '3D 场景出现队友地面标记、名牌与星辉少年真实 GLB 模型（peerLayer：modelStatus=ready，holder 含 1 个静态 GLB；无骨骼 mixer，走程序化姿态）', layer);
   check(await evA('(()=>{const ids=["nv1","nv2","nan1","nan2"]; return ids.every(id=>{const g=Game3DKit.makePerson("player_"+id); return g && g.type==="Group" && g.children.length>5;});})()'), '4 套内置初始玩家模型 player_nv1/player_nv2/player_nan1/player_nan2 均可由 makePerson 生成（供 GLB 未接入时代用）');
 
   log('\n=== 8. 联机：局内聊天（U）· 位置共享（L）· 输入聊天时不误触移动 ===');

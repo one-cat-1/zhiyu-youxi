@@ -17,3 +17,6 @@ __pycache__/
 # 本地生成的展示图（README 插图已跟踪）
 /docs/screenshots/*.png
 !/docs/screenshots/night-*.png
+
+# 用户新增的 129MB 原始 FBX 超过 GitHub 100MB 单文件上限：只留在本地素材目录，游戏使用优化后的 game/assets/models/players/nan2.glb
+玩家形象参考/形象4 星辉少年/3 d模型/

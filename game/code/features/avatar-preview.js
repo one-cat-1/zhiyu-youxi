@@ -87,7 +87,8 @@
             clips.forEach(cl => { const a = mixer.clipAction(cl); actions[cl.name] = a; });
             if (mixer && mixer.addEventListener) mixer.addEventListener('finished', ev => { if (isOneShot(activeName)) { if (play('Idle')) highlight('Idle'); } });
             publish({ ready: true, animationNames: clips.map(c => c.name + ':' + c.duration.toFixed(2)) });
-            if (!play('Idle')) { mode = 'builtin'; }
+            // 没有骨骼动画片段的静态 GLB（例如用户新增的星辉少年）：保留真实网格，用程序化姿态预览六组动作示意
+            if (!play('Idle')) { mode = 'builtin'; activeName = 'Idle'; builtinT = 0; publish({ ready: true, staticModel: true, procedural: true, animationNames: [] }); highlight('Idle'); }
           } catch (e) { console.warn('动作预览加载模型失败', e); makeFallback(); }
         };
         const onErr = err => { if (myGen === generation && renderer) { console.warn('动作预览 GLB 加载失败，回退内置模型', err); makeFallback(); } };

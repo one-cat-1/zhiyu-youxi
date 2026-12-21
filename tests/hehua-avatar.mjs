@@ -42,7 +42,7 @@ try {
   check(await evA('!!(window.AVATAR_MODELS && AVATAR_MODELS.nv2 && AVATAR_MODELS.nv2.ready) && AVATAR_MODELS.nv2.animations.join(",") === "Idle,Walk,Run,Jump,CrouchIdle,CrouchWalk"'), '页面经 http 启动后加载模型清单：nv2=ready，动作列表为新 6 组');
   await evA('document.querySelector(\'[data-action="title-avatar"]\').click()'); await sleep(500);
   const tags = await evA('Array.from(document.querySelectorAll(".avatar-model-tag")).map(e=>e.textContent)');
-  check(tags[1] === '混元3D模型已接入' && tags[0].includes('初始内置模型'), '形象选择：荷花少女卡片显示「混元3D模型已接入」，其余三套仍诚实标注初始内置低模', tags);
+  check(tags[1] === '混元3D模型已接入' && tags[3] === '3D 模型已接入 · 静态' && tags[0].includes('初始内置模型') && tags[2].includes('初始内置模型'), '形象选择：荷花少女卡片显示「混元3D模型已接入」，星辉少年卡片显示已接入静态 3D 模型，未接入的两套仍诚实标注初始内置低模', tags);
   check(await evA('GameData.AVATARS.find(a=>a.id==="nv2").name === "荷花少女" && GameData.AVATARS.find(a=>a.id==="nv2").desc.includes("8 根骨骼")'), '荷花少女形象名称与描述更新为你的 8 骨骼 / 6 动作版本');
   await evA('document.querySelector(\'.avatar-card[data-avatar="nv2"]\').click()'); await sleep(180);
   await evA('document.querySelector(\'[data-action="avatar-preview-open"]\').click()'); await sleep(350);

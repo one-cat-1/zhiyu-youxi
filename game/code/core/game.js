@@ -2876,6 +2876,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function avatarDef(id) { return D.AVATARS.find(a => a.id === id) || D.AVATARS[0]; }
   function getAvatar() { return (state && state.avatar) || meta.avatar || null; }
   function avatarModelReady(id) { try { return !!(window.AVATAR_MODELS && window.AVATAR_MODELS[id] && window.AVATAR_MODELS[id].ready); } catch (e) { return false; } }
+  function avatarAnimated(id) { try { const mo = window.AVATAR_MODELS && window.AVATAR_MODELS[id]; return !!(mo && Array.isArray(mo.animations) && mo.animations.length > 0); } catch (e) { return false; } }
   function openAvatarPicker(mode) {
     ui.avatarPickMode = mode || 'settings';
     ui.avatarPick = (meta.avatar && D.AVATARS.some(a => a.id === meta.avatar)) ? meta.avatar : 'nv1';
@@ -2883,20 +2884,30 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function avatarHTML(m) {
     const sel = ui.avatarPick || 'nv1';
-    const cards = D.AVATARS.map(a => `<button class="avatar-card ${a.id === sel ? 'selected' : ''}" data-action="avatar-pick" data-avatar="${a.id}"><div class="avatar-portrait"><img src="${encodeURI(a.ref)}" alt="${esc(a.name)}" draggable="false"></div><strong>${esc(a.name)}</strong><small>${esc(a.gender)} · ${esc(a.desc)}</small><em class="avatar-model-tag ${avatarModelReady(a.id) ? 'ready' : ''}">${avatarModelReady(a.id) ? '混元3D模型已接入' : '当前：初始内置模型 · 混元3D可升级'}</em></button>`).join('');
+    const cards = D.AVATARS.map(a => `<button class="avatar-card ${a.id === sel ? 'selected' : ''}" data-action="avatar-pick" data-avatar="${a.id}"><div class="avatar-portrait"><img src="${encodeURI(a.ref)}" alt="${esc(a.name)}" draggable="false"></div><strong>${esc(a.name)}</strong><small>${esc(a.gender)} · ${esc(a.desc)}</small><em class="avatar-model-tag ${avatarModelReady(a.id) ? 'ready' : ''}">${avatarModelReady(a.id) ? (avatarAnimated(a.id) ? '混元3D模型已接入' : '3D 模型已接入 · 静态') : '当前：初始内置模型 · 混元3D可升级'}</em></button>`).join('');
     const isStart = m.mode === 'start';
     return modalHead('玩家形象 · 镜像', isStart ? '选择你的形象，开始今夜的调查' : '设置你的玩家形象', '形象会写进存档与联机档案；联机队友会在 3D 场景里看到你的形象名牌与模型。', true) +
-      `<div class="modal-body"><div class="avatar-grid">${cards}</div><div class="avatar-note">这 4 套形象来自工作台提供的三视图参考。<b>荷花少女（nv2）已接入你制作的带动画 3D 模型</b>：自己绑定的 8 根骨骼与 6 组动作（待机 / 行走 / 奔跑 / 跳跃 / 蹲下 / 蹲行），点「动作预览」可实时查看。其它形象暂用游戏内置初始人物低模代用，放入对应 GLB 并登记清单后自动替换。你之后仍可在标题界面「玩家形象设置」或暂停菜单里更换。</div><div class="foot-actions avatar-actions"><button class="ghost-btn" data-action="avatar-preview-open">动作预览</button><button class="ghost-btn" data-action="close-modal">取消</button><button class="solid-btn" data-action="avatar-confirm">${isStart ? '确认形象并开始' : '保存形象'}</button></div></div>`;
+      `<div class="modal-body"><div class="avatar-grid">${cards}</div><div class="avatar-note">这 4 套形象来自工作台提供的三视图参考。<b>荷花少女（nv2）</b>：你提供并绑定骨骼动作的带动画 3D 模型（8 根骨骼、6 组动作：待机 / 行走 / 奔跑 / 跳跃 / 蹲下 / 蹲行）。<b>星辉少年（nan2）</b>：你新增的高精 FBX 3D 模型已实装（24,000 三角面、1.72m、1024 底色 + 法线贴图；为静态网格，无骨骼动画，游戏内用程序化步伐 / 蹲姿 / 跳跃驱动）。白裙小提琴手与紫衣长发客暂用游戏内置初始人物低模代用。点「动作预览」可实时查看所选形象。你之后仍可在标题界面「玩家形象设置」或暂停菜单里更换。</div><div class="foot-actions avatar-actions"><button class="ghost-btn" data-action="avatar-preview-open">动作预览</button><button class="ghost-btn" data-action="close-modal">取消</button><button class="solid-btn" data-action="avatar-confirm">${isStart ? '确认形象并开始' : '保存形象'}</button></div></div>`;
   }
   function avatarPreviewHTML(m) {
     const a = avatarDef(m.avatar); const ready = avatarModelReady(m.avatar);
     const order = [['Idle', '待机'], ['Walk', '行走'], ['Run', '奔跑'], ['Jump', '跳跃'], ['CrouchIdle', '蹲下'], ['CrouchWalk', '蹲行']];
     const meta = (window.AVATAR_MODELS && window.AVATAR_MODELS[m.avatar]) || null;
-    const allowed = ready && meta && Array.isArray(meta.animations) ? meta.animations : null;
+    const animated = !!(ready && meta && Array.isArray(meta.animations) && meta.animations.length > 0);
+    const allowed = animated ? meta.animations : null;
     const actions = (allowed ? order.filter(([id]) => allowed.includes(id)) : order);
     const list = actions.length ? actions : order;
-    return modalHead('玩家形象 · 动作试衣镜', a.name + ' · 3D 动作预览', ready ? '带动画的 3D 模型已接入 · 六组骨骼动画可切换' : '该形象暂用初始内置低模 · 带动画模型待接入', true) +
-      `<div class="modal-body"><div class="avatar-preview-grid"><div class="avatar-preview-stage"><canvas id="avatarPreviewCanvas" width="420" height="520"></canvas></div><div class="avatar-preview-side"><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p><p class="avatar-preview-status ${ready ? 'ready' : ''}">${ready ? '模型来源：你提供并绑定骨骼动作的荷花少女 GLB → 游戏优化（约 2.18 万三角面 · 8 根骨骼 · 6 组动作 · 1024 烘焙底色）' : '模型来源：游戏内置初始人物低模（等待带动画 GLB）'}</p><div class="avatar-preview-actions">${list.map(([id, label]) => `<button class="ghost-btn small ${id === 'Idle' ? 'active' : ''}" data-action="avatar-preview-action" data-clip="${id}">${label}</button>`).join('')}</div><p class="avatar-note">${ready ? '动作来自你绑定的骨架（Hips / Spine / 左右大腿·小腿·脚，共 8 根骨骼）：<b>待机 Idle</b>（呼吸）、<b>行走 Walk</b>（左右迈步）、<b>奔跑 Run</b>、<b>跳跃 Jump</b>（蓄力→腾空→落地，单次）、<b>蹲下 CrouchIdle</b>、<b>蹲行 CrouchWalk</b>。游戏中：<b>空格</b> 触发跳跃、<b>C</b> 切换蹲下 / 蹲行（移动时自动播放），第三人称按 <b>V</b> 可直接看到自己；联机时队友实时可见。动作仅影响表演，不改变碰撞或判定。' : '该形象尚未接入带动画 GLB；这里显示游戏内置初始低模，按钮仅切换姿态示意（对应同样的 6 组动作）。'}</p></div></div><div class="foot-actions"><button class="ghost-btn" data-action="avatar-preview-back">返回形象选择</button><button class="solid-btn" data-action="avatar-preview-use">使用此形象</button><button class="ghost-btn" data-action="close-modal">关闭</button></div></div>`;
+    const subtitle = animated ? '带动画的 3D 模型已接入 · 六组骨骼动画可切换' : (ready ? '静态高精 3D 模型已接入 · 六组程序化动作预览（无骨骼动画）' : '该形象暂用初始内置低模 · 模型待接入');
+    let sourceText;
+    if (animated) sourceText = '模型来源：你提供并绑定骨骼动作的荷花少女 GLB → 游戏优化（约 ' + (Number(meta.tris) / 10000).toFixed(2) + ' 万三角面 · ' + meta.joints + ' 根骨骼 · ' + meta.animations.length + ' 组动作 · 1024 烘焙底色）';
+    else if (ready) sourceText = '模型来源：你新增的「' + esc(meta.model || a.name) + '」（原始 FBX → 游戏优化：' + Number(meta.tris || 0).toLocaleString('en-US') + ' 三角面 · ' + (meta.height || 1.72) + ' m · 1024 底色 + 1024 法线 · ' + (meta.bytes || 0).toLocaleString('en-US') + ' 字节）。原始 FBX 只有静态网格，无骨骼、无 AnimationStack。';
+    else sourceText = '模型来源：游戏内置初始人物低模（等待对应 GLB 接入）';
+    const note = animated
+      ? '动作来自你绑定的骨架（Hips / Spine / 左右大腿·小腿·脚，共 8 根骨骼）：<b>待机 Idle</b>（呼吸）、<b>行走 Walk</b>（左右迈步）、<b>奔跑 Run</b>、<b>跳跃 Jump</b>（蓄力→腾空→落地，单次）、<b>蹲下 CrouchIdle</b>、<b>蹲行 CrouchWalk</b>。游戏中：<b>空格</b> 触发跳跃、<b>C</b> 切换蹲下 / 蹲行（移动时自动播放），第三人称按 <b>V</b> 可直接看到自己；联机时队友实时可见。动作仅影响表演，不改变碰撞或判定。'
+      : (ready ? '该模型只有静态网格（原始 FBX 未包含骨骼与 AnimationStack）：预览里的六组按钮用程序化姿态模拟——<b>待机</b> 呼吸微晃、<b>行走 / 奔跑</b> 起伏与前倾、<b>跳跃</b> 腾空落地、<b>蹲下 / 蹲行</b> 压低身形。游戏中同样以这套程序化步伐驱动：<b>空格</b> 跳跃、<b>C</b> 蹲下、第三人称按 <b>V</b> 看到自己、联机时队友可见。若之后提供带骨骼动作的版本，可直接替换为真实骨骼动画。'
+      : '该形象尚未接入 3D GLB；这里显示游戏内置初始低模，按钮仅切换姿态示意（对应同样的 6 组动作）。');
+    return modalHead('玩家形象 · 动作试衣镜', a.name + ' · 3D 动作预览', subtitle, true) +
+      `<div class="modal-body"><div class="avatar-preview-grid"><div class="avatar-preview-stage"><canvas id="avatarPreviewCanvas" width="420" height="520"></canvas></div><div class="avatar-preview-side"><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p><p class="avatar-preview-status ${ready ? 'ready' : ''}">${sourceText}</p><div class="avatar-preview-actions">${list.map(([id, label]) => `<button class="ghost-btn small ${id === 'Idle' ? 'active' : ''}" data-action="avatar-preview-action" data-clip="${id}">${label}</button>`).join('')}</div><p class="avatar-note">${note}</p></div></div><div class="foot-actions"><button class="ghost-btn" data-action="avatar-preview-back">返回形象选择</button><button class="solid-btn" data-action="avatar-preview-use">使用此形象</button><button class="ghost-btn" data-action="close-modal">关闭</button></div></div>`;
   }
   function chooseAvatar(id, mode) {
     if (!D.AVATARS.some(a => a.id === id)) return;
@@ -2908,7 +2919,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (mode === 'start') { beginNewGame(); return; }
     updateTitleMeta();
     if (ui.screen === 'playing') { saveGame(false); updateHUD(true); }
-    showToast('玩家形象已保存：' + a.name, 'gold', avatarModelReady(id) ? '带动画的模型已就绪（8 骨骼 / 6 组动作）；空格跳跃、C 蹲下，联机中队友可见。' : '当前使用游戏内置初始人物低模显示；带动画 GLB 就绪后会自动替换。');
+    showToast('玩家形象已保存：' + a.name, 'gold', avatarModelReady(id) ? (avatarAnimated(id) ? '带动画的模型已就绪（8 骨骼 / 6 组动作）；空格跳跃、C 蹲下，联机中队友可见。' : '3D 模型已就绪（静态高精网格，无骨骼动画）；游戏内以程序化步伐 / 蹲姿 / 跳跃驱动，按 V 切换第三人称查看，联机中队友可见。') : '当前使用游戏内置初始人物低模显示；3D 模型就绪后会自动替换。');
   }
   function refreshAvatarDom() {
     // 可选的界面徽标（标题/暂停），不存在则忽略
