@@ -1,0 +1,163 @@
+// 静态校验：二号公寓的数据完整性 / 地图可达性 / 闸门 / 场景物件落点
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const src = fs.readFileSync(path.join(ROOT, 'js/data.js'), 'utf8');
+const sandbox = { window: {} };
+vm.runInNewContext(src, sandbox);
+const D = sandbox.window.GameData;
+let pass = 0, fail = 0;
+const errors = [];
+function check(cond, msg) { if (cond) { pass++; } else { fail++; errors.push(msg); console.log('  ✗ ' + msg); } }
+
+// 地图尺寸与边界
+check(D.MAPS.apartment && D.MAPS.realworld, '两个可玩地图都存在');
+check(D.APT_W === 1280 && D.APT_H === 6020, '公寓画布尺寸 1280×6020');
+check(D.MAPS.apartment.bounds.x === 80 && D.MAPS.apartment.bounds.w === 1152, '公寓碰撞边界与走廊一致');
+check(D.ECHOES.length === 26, `回响总数应为 26，实际 ${D.ECHOES.length}`);
+check(D.PATCHES.length === 7, `拼图应为 7 块，实际 ${D.PATCHES.length}`);
+check(D.DOCS.length === 7, `文书应为 7 份，实际 ${D.DOCS.length}`);
+check(D.ENDING_META.length === 3 && ['front', 'back', 'both'].every(id => D.ENDINGS[id]), '结局定义完整（front/back/both）');
+check(D.PATCHES.every(p => p.flag && p.victim && p.desc && p.loc), '拼图字段完整');
+check(new Set(D.ECHOES.map(e => e.id)).size === D.ECHOES.length, '回响 id 唯一');
+const interIds = [...D.INTERACTABLES.apartment, ...D.INTERACTABLES.realworld].map(i => i.id);
+check(new Set(interIds).size === interIds.length, '交互物 id 全地图唯一');
+
+// 碰撞检查（与 game.js 同逻辑）
+function collides(x, y, r, mapId, flags = {}, gatesOpen = true) {
+  const m = D.MAPS[mapId], b = m.bounds;
+  if (x - r < b.x || x + r > b.x + b.w || y - r < b.y || y + r > b.y + b.h) return true;
+  for (const c of m.colliders) {
+    if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y, rr = r + c.r; if (dx * dx + dy * dy < rr * rr) return true; }
+    else if (x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h) return true;
+  }
+  if (!gatesOpen && m.gates) for (const g of m.gates) {
+    const open = g.openFlag ? !!flags[g.openFlag] : g.needPatches ? (flags.__patches || 0) >= g.needPatches : false;
+    if (!open && x + r > g.x && x - r < g.x + g.w && y + r > g.y && y - r < g.y + g.h) return true;
+  }
+  return false;
+}
+
+// 全闸门开启时的可达性 BFS（步长 5，走廊宽 100、门洞宽 60，足以精确验证）
+function reachable(mapId) {
+  const m = D.MAPS[mapId], step = 5;
+  const nx = Math.ceil(m.w / step), ny = Math.ceil(m.h / step);
+  const idx = (ix, iy) => iy * nx + ix;
+  const free = new Uint8Array(nx * ny);
+  for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+    const x = ix * step + step / 2, y = iy * step + step / 2;
+    if (!collides(x, y, 10, mapId, {}, true)) free[idx(ix, iy)] = 1;
+  }
+  let sx, sy;
+  if (mapId === 'apartment') { sx = D.APT_SPAWN.x; sy = D.APT_SPAWN.y; } else { sx = 235; sy = 560; }
+  const s = [Math.floor(sx / step), Math.floor(sy / step)];
+  const seen = new Uint8Array(nx * ny);
+  const qx = new Int32Array(nx * ny), qy = new Int32Array(nx * ny);
+  let h = 0, t = 0;
+  if (free[idx(s[0], s[1])]) { qx[t] = s[0]; qy[t] = s[1]; t++; seen[idx(s[0], s[1])] = 1; }
+  while (h < t) {
+    const x = qx[h], y = qy[h]; h++;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ax = x + dx, ay = y + dy;
+      if (ax < 0 || ay < 0 || ax >= nx || ay >= ny) continue;
+      const k = idx(ax, ay); if (!free[k] || seen[k]) continue;
+      seen[k] = 1; qx[t] = ax; qy[t] = ay; t++;
+    }
+  }
+  return { step, nx, ny, seen, free };
+}
+function canReach(R, x, y, radius) {
+  // 交互物半径内是否存在一个与出生点连通的自由格（且格中心到点距离 ≤ radius + 4）
+  const { step, nx, ny, seen } = R;
+  const cx = Math.floor(x / step), cy = Math.floor(y / step);
+  let best = Infinity;
+  const rx = Math.ceil(radius / step) + 1;
+  for (let dy = -rx; dy <= rx; dy++) for (let dx = -rx; dx <= rx; dx++) {
+    const ix = cx + dx, iy = cy + dy; if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) continue;
+    if (!seen[iy * nx + ix]) continue;
+    const px = ix * step + step / 2, py = iy * step + step / 2;
+    const d = Math.hypot(px - x, py - y);
+    if (d <= radius + 4 && d < best) best = d;
+  }
+  return best < Infinity ? best : null;
+}
+
+const RA = reachable('apartment'), RR = reachable('realworld');
+console.log('公寓可达性格数:', RA.seen.reduce((a, b) => a + b, 0), '· 真实世界:', RR.seen.reduce((a, b) => a + b, 0));
+// 公寓：每层大厅 + 每个房间至少有一个可达点
+for (let f = 10; f >= 1; f--) {
+  const t = D.floorTop(f);
+  check(canReach(RA, 640, t + 470, 60) !== null, `${f}F 走廊大厅可达`);
+  check(canReach(RA, 150, t + 300, 90) !== null, `${f}F 左房间可达`);
+  check(canReach(RA, 750, t + 300, 90) !== null, `${f}F 右房间可达`);
+  check(canReach(RA, 1176, t + 470, 40) !== null, `${f}F 楼梯平台可达`);
+}
+// 无障碍链：从 4F 出生点能走到 10F 楼梯平台与 1F 楼梯平台
+check(canReach(RA, 1176, 470, 30) !== null, '公寓楼梯井从 4F 可直通 10F 平台（门全开时）');
+check(canReach(RA, 1176, 5870, 30) !== null, '公寓楼梯井从 4F 可直通 1F 平台（门全开时）');
+
+// 闸门：关闭时堵住，开启后可通过
+for (const g of D.APT_GATES) {
+  const cx = g.x + g.w / 2, cy = g.y + g.h / 2;
+  check(collides(cx, cy, 13, 'apartment', {}, false) === true, `闸门 ${g.id} 关闭时阻挡玩家`);
+  const f = {}; if (g.openFlag) f[g.openFlag] = true; if (g.needPatches) f.__patches = g.needPatches;
+  check(collides(cx, cy, 13, 'apartment', f, false) === false, `闸门 ${g.id} 在条件满足后放行`);
+}
+// 闸门条件反向测试：没有对应旗标时不能通过
+check(collides(1176, 2962, 13, 'apartment', { xq_friend: false }, false) === true, '未结识徐琴时无法通过 gate6');
+check(collides(1176, 1762, 13, 'apartment', { xq_friend: true, mirror_done: false }, false) === true, '未完成镜神任务时无法通过 gate8');
+check(collides(1176, 1160, 13, 'apartment', { mirror_done: true, __patches: 4 }, false) === true, '拼图不足 5 块时无法通过 gate9');
+check(collides(1176, 1160, 13, 'apartment', { mirror_done: true, __patches: 5 }, false) === false, '5 块拼图时 gate9 放行');
+check(collides(1176, 560, 13, 'apartment', { __patches: 7 }, false) === true, '未完成楼长试炼时无法通过 gate10');
+
+// 公寓交互物落点：未卡进碰撞体，且半径内有可达点
+for (const it of D.INTERACTABLES.apartment) {
+  const inside = collides(it.x, it.y, 2, 'apartment', {}, true);
+  // 交互点本身允许位于家具边沿；只要半径内有可达格即可
+  const d = canReach(RA, it.x, it.y, it.r);
+  check(d !== null, `交互物 ${it.id} 可到达（半径 ${it.r}）`);
+  if (it.kind === 'npc' || it.kind === 'patch' || it.kind === 'kitchen') check(!inside, `交互物 ${it.id} 的交互点不在实心碰撞体内`);
+}
+for (const it of D.INTERACTABLES.realworld) {
+  check(collides(it.x, it.y, 10, 'realworld', {}, true) === false, `表世界交互物 ${it.id} 位于可行走区域`);
+  check(canReach(RR, it.x, it.y, it.r) !== null, `表世界交互物 ${it.id} 可到达`);
+}
+// 回响可达性
+for (const e of D.ECHOES) {
+  const R = e.map === 'apartment' ? RA : RR;
+  check(collides(e.x, e.y, 6, e.map, {}, true) === false, `回响 ${e.id} 不在碰撞体内`);
+  check(canReach(R, e.x, e.y, 56) !== null, `回响 ${e.id}（${e.zone}）可被手电照到并拾取`);
+}
+// 拼图/关键物件坐标与事件一致性
+const patchInter = { p1: 'patch_1021', p2: 'altar_1034', p3: 'loot_1061' };
+for (const [pid, iid] of Object.entries(patchInter)) check(D.INTERACTABLES.apartment.some(i => i.id === iid && i.patchId === pid), `拼图 ${pid} 对应交互物 ${iid}`);
+for (const id of ['blackbox_final', 'mirror_1074', 'ying_gift', 'trial_1091', 'wall_map', 'desk_1101']) check(D.INTERACTABLES.apartment.some(i => i.id === id), `关键交互物存在：${id}`);
+// 叙事关键数据
+check(D.SHOP_ITEMS.length === 3 && D.SHOP_ITEMS.every(i => i.price > 0), '徐琴灶台 3 件商品');
+check(D.WATCHERS.apartment.length === 1 && D.WATCHERS.apartment[0].disableFlag === 'no_look_done', '无面鬼在「不要回头」完成后移除');
+check(D.DIALOGUES.gate_1f && D.DIALOGUES.laisheng && D.DIALOGUES.welfare, '普通对话条目存在');
+
+// 第一人称 3D 构建静态检查（本地离线资源、加载顺序、楼梯井封口）
+check(collides(1176, 412, 13, 'apartment', {}, true) === true, '10F 楼梯井北端封墙碰撞体存在（不能走进 11 楼虚空）');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+check(html.includes('id="scene3d"') && html.includes('id="fpCrosshair"') && html.includes('id="fpPrompt"') && html.includes('id="fpMouseHint"'), 'index.html 含 3D 场景画布、准星、交互提示与鼠标提示层');
+check(html.includes('js/vendor/three.min.js') && html.includes('js/render3d.js') && html.includes('js/render3d-apartment.js'), 'index.html 引用本地 Three.js 与两个 3D 渲染脚本');
+check(html.indexOf('js/vendor/three.min.js') < html.indexOf('js/render3d.js') && html.indexOf('js/render3d.js') < html.indexOf('js/render3d-apartment.js') && html.indexOf('js/render3d-apartment.js') < html.indexOf('js/game.js'), '脚本顺序：three.min.js → render3d.js → render3d-apartment.js → game.js');
+const threePath = path.join(ROOT, 'js/vendor/three.min.js'), threeBuf = fs.readFileSync(threePath);
+check(threeBuf.length === 603445, '本地 Three.js r128 UMD 包完整（603,445 字节）', threeBuf.length);
+check(crypto.createHash('sha256').update(threeBuf).digest('hex').toUpperCase() === '9274BBCEC8D96168626C732B5D31C775AA8CFB7EAA0599BEC0C175908A2C1CE2', 'Three.js r128 包 SHA-256 与下载原件一致');
+for (const rel of ['js/render3d.js', 'js/render3d-apartment.js']) {
+  const p = path.join(ROOT, rel), st = fs.statSync(p), txt = fs.readFileSync(p, 'utf8');
+  check(st.size > 20000 && txt.includes('Game3D') && !/https?:\/\//.test(txt), `${rel} 存在、非空且不含外链资源`);
+}
+const gameSrc = fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8');
+check(gameSrc.includes('requestPointerLock') && gameSrc.includes('movementX') && gameSrc.includes('setLook') && gameSrc.includes('updatePointerHud'), 'game.js 接入指针锁定 / 鼠标环视 / 调试视角 API / HUD 提示');
+check(html.includes('第一人称 3D 大世界') && html.includes('BUILD 3.0'), '标题与版本号更新为 BUILD 3.0 · 第一人称 3D 大世界');
+
+console.log(`\n静态校验：${pass} 通过 / ${fail} 失败`);
+if (fail) { fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), 'FAIL\n' + errors.join('\n'), 'utf8'); process.exit(1); }
+fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), `PASS ${pass} / FAIL ${fail}\n`, 'utf8');

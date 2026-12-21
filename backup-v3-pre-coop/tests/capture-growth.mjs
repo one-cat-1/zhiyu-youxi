@@ -1,0 +1,38 @@
+﻿import fs from 'node:fs';
+import path from 'node:path';
+import { startServer, launchPage, sleep, ROOT } from './cdp.mjs';
+const { server, url } = await startServer();
+const page = await launchPage(9382);
+const ev = e => page.eval(e);
+const snap = async (name) => { const fp = await page.screenshot(name); fs.copyFileSync(fp, path.join(ROOT, 'screenshots', name)); console.log('snap', name); };
+try {
+  await page.goto(url); await ev('localStorage.clear()'); await page.goto(url); await sleep(500);
+  await page.clickAction('start-new'); await sleep(200); await page.clickAction('intro-enter'); await sleep(400);
+  await ev(`(()=>{const w=__WMRS__,s=w.state,f=s.flags; Object.assign(f,{visited_apt:true,tv_done:true,ring:true,key:true,human_pupa:true,eight_song:true,fuse_done:true,talisman_given:true,chenchen_saved:true,skill_hide:true,meng_truth:true,no_look_done:true,midnight_butcher:true,xq_friend:true,ate_pig_heart:true,six_1064_cleared:true,six_1062_cleared:true,six_explored:true,cinema_pass:true,cursed_photo:true,patch_p1:true,patch_p2:true,patch_p3:true,met_huang:true,met_wei:true,know_wei_wish:true,film_job:true}); s.attrs.charm=-11; s.inventory={candle:2,soup:1,special:1,pupa:1}; s.currency=9; s.sanity=78; s.battery=64; w.syncWatchers(); w.updateHUD(true); w.teleport(300,3810,'apartment');})()`);
+  await sleep(1400);
+  await ev('(()=>{const w=__WMRS__; w.state.progress.attrPoints=4; w.state.progress.skillPoints=2; w.updateHUD(true); document.getElementById("toasts").innerHTML=""; document.getElementById("fxLayer").innerHTML="";})()');
+  await sleep(250);
+  await ev('window.__WMRS__.openBackpack()'); await sleep(500);
+  await snap('21-backpack.png');
+  await page.press('Escape','Escape'); await sleep(250);
+  await ev('window.__WMRS__.openJournal(); document.querySelector(\'[data-action="journal-tab"][data-tab="profile"]\').click();'); await sleep(500);
+  await ev('document.getElementById("toasts").innerHTML=""; document.querySelector(".journal-content").scrollTop = 92;'); await sleep(250);
+  await snap('22-growth-profile.png');
+  await ev('document.querySelector(".journal-content").scrollTop = 600;'); await sleep(250);
+  await snap('26-growth-skills.png');
+  await page.press('Escape','Escape'); await sleep(250);
+  await ev('(()=>{const s=__WMRS__.state; s.worldMinutes=239.5; s.flags.met_huang=true; s.flags.chat_444=false; s.currency=9; s.flags.visited_apt=true; __WMRS__.runtime.invulnT=99999; __WMRS__.openChatRoom();})()'); await sleep(600);
+  await ev('document.getElementById("toasts").innerHTML="";'); await sleep(250);
+  await snap('23-chat-444.png');
+  await page.press('Escape','Escape'); await sleep(250);
+  await ev('document.getElementById("toasts").innerHTML=""; __WMRS__.playCine("reunion")'); await sleep(6500);
+  await snap('24-cinematic-reunion.png');
+  await ev('GameCinematics.stop()'); await sleep(200);
+  await ev('document.getElementById("toasts").innerHTML=""; __WMRS__.playCine("tv44")'); await sleep(3300);
+  await snap('25-cinematic-tv44.png');
+  await ev('GameCinematics.stop()'); await sleep(200);
+  await ev('document.getElementById("toasts").innerHTML=""; __WMRS__.playCine("wardenMemory")'); await sleep(3650);
+  await snap('27-cinematic-warden.png');
+  await ev('GameCinematics.stop()');
+  console.log('errors', page.errors.length, page.errors.slice(0,5));
+} finally { await page.close(); server.close(); }

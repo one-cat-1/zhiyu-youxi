@@ -1,0 +1,25 @@
+{
+  "models": {
+    "nv2": {
+      "ready": true,
+      "file": "nv2.glb",
+      "bytes": 1784452,
+      "generator": "Tencent Hunyuan3D 3.6 (FBX) -> Blender 4.2 优化/烘焙/骨骼/动作",
+      "model": "荷花少女",
+      "tris": 21813,
+      "verts": 24536,
+      "joints": 11,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Greet",
+        "PlayFlute",
+        "Twirl"
+      ],
+      "sourceFbx": "玩家形象参考/形象2 荷花少女/3d模型/q07J999S8mQsUTSyvV3JN.fbx",
+      "generatedAt": 1797843634,
+      "notes": "混元3D高模(约99.7万三角面/63.9万顶点/4张2048贴图) → 焊接/减面至21813三角面 → 烘焙1024底色JPEG → 11骨骼平滑蒙皮 → 6组动作；原始FBX保留在 玩家形象参考/形象2 荷花少女/3d模型/"
+    }
+  }
+}

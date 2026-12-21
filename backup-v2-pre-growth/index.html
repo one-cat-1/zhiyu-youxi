@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>完美人生：一号公寓 · 第一人称 3D 大世界</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23070b12'/%3E%3Cpath d='M16 54V26l16-14 16 14v28H37V38H27v16Z' fill='none' stroke='%23dfb573' stroke-width='4'/%3E%3Ccircle cx='42' cy='27' r='4' fill='%23d35d57'/%3E%3C/svg%3E">
+  <meta name="description" content="《完美人生：一号公寓》——依据《我的治愈系游戏》前一百章重构的第一人称 3D 大世界同人探索游戏。第一人称走在表世界新沪老城区查案，夜里进入十层里世界幸福小区一号公寓，找回七块人体拼图、继承楼长、打开黑盒的两面。">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage" aria-label="完美人生：一号公寓 游戏画面">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <canvas id="scene3d" class="hidden" aria-label="第一人称 3D 游戏场景"></canvas>
+
+      <!-- 第一人称界面层（指针锁定 / 准星 / 交互提示） -->
+      <div id="fpCrosshair" class="fp-crosshair hidden" aria-hidden="true"></div>
+      <div id="fpPrompt" class="fp-prompt hidden"><kbd>E</kbd><span id="fpPromptText"></span></div>
+      <div id="fpMouseHint" class="fp-mouse-hint hidden"><span class="fp-mouse-icon">◉</span><strong>点击画面，开始第一人称探索</strong><em>鼠标环视 · WASD 移动 · Shift 奔跑 · E 交互 · F 手电 · Esc 暂停</em><em>若浏览器未锁定鼠标：按住左键在画面上拖动也能环视</em></div>
+
+      <!-- 游戏内 HUD -->
+      <div id="hud" class="hidden" aria-live="off">
+        <div class="hud-location">
+          <div class="hud-kicker">表世界 · 新沪老城区</div>
+          <div id="zoneName" class="hud-zone">表世界 · 新沪老城区</div>
+          <div class="hud-zoneline"><span id="zoneSub">白天的真相，夜里的诡计</span><i></i><span id="clock">20:40</span></div>
+        </div>
+
+        <div class="hud-objective">
+          <span class="obj-mark"></span>
+          <div>
+            <small>当前目标</small>
+            <strong id="objectiveText">去北街21号院，拜访魏有福的父亲</strong>
+          </div>
+        </div>
+
+        <div class="hud-status">
+          <div class="stat-row">
+            <span class="stat-label">精神</span>
+            <div class="stat-bar sanity"><i id="sanityFill"></i></div>
+            <span class="stat-num" id="sanityNum">100</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">烛光</span>
+            <div class="stat-bar battery"><i id="batteryFill"></i></div>
+            <span class="stat-num" id="batteryNum">100</span>
+          </div>
+          <div class="hud-meta">
+            <span id="relicPips" class="relic-pips" title="已找回的拼图">◇ ◇ ◇ ◇ ◇ ◇ ◇</span>
+            <span id="currencyText" class="currency">香火 2</span>
+          </div>
+        </div>
+
+        <div class="hud-state">
+          <span id="lightState" class="pill on">手电 开</span>
+          <span id="stealthState" class="pill">站立</span>
+          <span id="charmState" class="pill hidden">戒指 · 微凉</span>
+        </div>
+
+        <div class="hud-controls">
+          <span><kbd>鼠标</kbd> 第一人称环视 / 点击锁定</span>
+          <span><kbd>WASD</kbd> 移动</span>
+          <span><kbd>E</kbd> 交互</span>
+          <span><kbd>F</kbd> 手电</span>
+          <span><kbd>C</kbd> 潜行</span>
+          <span><kbd>Shift</kbd> 奔跑</span>
+          <span><kbd>M</kbd> 地图</span>
+          <span><kbd>Tab</kbd> 手记</span>
+          <span><kbd>Esc</kbd> 暂停</span>
+        </div>
+
+        <div id="chaseAlert" class="chase-alert hidden">
+          <span class="eye"></span>
+          <span>无面鬼正跟着你</span>
+          <em>关掉手电 · 蹲下潜行 · 离开它的视线</em>
+        </div>
+      </div>
+
+      <!-- 进入区域横幅 -->
+      <div id="zoneBanner" class="zone-banner" aria-hidden="true">
+        <div class="zb-line"></div>
+        <div class="zb-kicker">表世界</div>
+        <div class="zb-name">新沪老城区</div>
+        <div class="zb-sub">先去见一个人</div>
+        <div class="zb-line"></div>
+      </div>
+
+      <!-- 被无面鬼抓住 / 精神阈值耗尽 -->
+      <div id="caughtOverlay" class="caught-overlay">
+        <div class="caught-inner">
+          <span class="caught-mark">惊醒</span>
+          <strong id="caughtTitle">它在楼道里追上了你</strong>
+          <em id="caughtSub">你在1044的旧床上惊醒。戒指冻得发疼——下次，关掉手电、蹲下，绕开它。</em>
+        </div>
+      </div>
+
+      <!-- 轻提示 -->
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+
+      <!-- 对话框 -->
+      <div id="dialogBox" class="dialog-box hidden" role="dialog" aria-live="polite">
+        <div class="dialog-head">
+          <span class="dialog-glyph">◈</span>
+          <span id="dialogSpeaker" class="dialog-speaker">？？？</span>
+        </div>
+        <p id="dialogText" class="dialog-text"></p>
+        <button class="dialog-next" id="dialogNext" data-action="dialog-next"><span>继续</span><kbd>E</kbd></button>
+      </div>
+
+      <!-- 标题界面 -->
+      <section id="titleScreen" class="title-screen">
+        <div class="title-left">
+          <div class="title-eyebrow"><span></span>深空科技 × 永生制药 · 第六次内测</div>
+          <h1 class="title-logo" aria-label="完美人生：一号公寓">
+            <span class="logo-main" data-text="完美人生">完美人生</span>
+            <span class="logo-sub">一 号 公 寓</span>
+          </h1>
+          <div class="title-en">PERFECT LIFE · NO.1 APARTMENT · FIRST-PERSON 3D</div>
+          <p class="title-quote">“欢迎来到完美人生。<br>只是这里，好像和宣传的不太一样。”</p>
+
+          <nav class="title-menu">
+            <button class="menu-btn primary" data-action="start-new"><span class="mb-num">01</span><span class="mb-text">开始今夜的调查</span><span class="mb-arrow">→</span></button>
+            <button class="menu-btn" id="continueBtn" data-action="continue-game"><span class="mb-num">02</span><span class="mb-text">回到一号公寓</span><span class="mb-arrow">→</span></button>
+            <button class="menu-btn" data-action="title-help"><span class="mb-num">03</span><span class="mb-text">生存须知</span><span class="mb-arrow">→</span></button>
+            <button class="menu-btn" data-action="title-endings"><span class="mb-num">04</span><span class="mb-text">结局回廊</span><span class="mb-arrow">→</span></button>
+          </nav>
+
+          <div class="title-progress">
+            <span>结局图鉴</span>
+            <div id="endingDots" class="ending-dots"><i></i><i></i><i></i></div>
+            <span id="endingCount">0 / 3</span>
+          </div>
+        </div>
+
+        <div class="title-corner">
+          <span class="corner-dot"></span>
+          <span>系统状态：内测进行中 · 权限编号 00000</span>
+        </div>
+        <div class="title-disclaimer">灵感来源：《我的治愈系游戏》前一百章 · 非商业同人互动作品</div>
+        <div class="title-version">BUILD 3.0 · 第一人称 3D 大世界 · 建议佩戴耳机 · 键鼠操作</div>
+        <div class="title-scan"></div>
+      </section>
+
+      <!-- 开场白 -->
+      <section id="introScreen" class="intro-screen hidden">
+        <div class="intro-inner">
+          <div class="intro-kicker">完美人生 · 第六次内测前夜</div>
+          <div class="intro-lines">
+            <p style="--d:.2s">12月31日，深夜。新沪，老城区。</p>
+            <p style="--d:1.5s">来生旧货店的老人，把一只二手头盔卖给了你。<b>《完美人生》</b>——标签上写着：温馨、治愈。</p>
+            <p style="--d:2.8s">你想起北街21号院里，那个等了十年的父亲。你还不知道他的儿子叫什么，长什么样子。</p>
+            <p class="intro-red" style="--d:4.1s">在戴上它之前，先去问问：一个死去的人，还挂念着什么？</p>
+            <p class="intro-red" style="--d:5.0s">从今晚起，你将用自己的眼睛，走进这场永不天亮的梦。</p>
+          </div>
+          <div class="intro-rule"></div>
+          <div class="intro-foot">
+            <span>玩家编号 0000 · 第一人称 3D 大世界 · 进入后点击画面锁定鼠标</span>
+            <button class="solid-btn" data-action="intro-enter">走进序章 <span>→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 通用模态层 -->
+      <div id="modalLayer" class="modal-layer hidden" role="dialog" aria-modal="true">
+        <div id="modalCard" class="modal-card"></div>
+      </div>
+
+      <div id="fade" class="fade"></div>
+    </div>
+  </div>
+
+  <noscript>本游戏需要启用 JavaScript 才能运行。</noscript>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/render-novel.js"></script>
+  <script src="js/render-novel-runtime.js"></script>
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/render3d.js"></script>
+  <script src="js/render3d-apartment.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
