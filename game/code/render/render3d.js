@@ -765,6 +765,54 @@
     const tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); sp.scale.set(1.62, .4, 1); sp.renderOrder = 50; return sp;
   }
+  // file:// 下 Chromium 禁止 XHR 读取本地 .glb（CORS），所以 tools/sync_player_models.py 会为 ready 模型额外生成
+  // <id>.embedded.js（window.WMRS_EMBEDDED_MODELS[id] = base64）。这里优先正常加载 http(s) 的 .glb；
+  // file:// 或正常加载失败时，用 <script> 加载嵌入副本再 GLTFLoader.parse，保证单机与联机房主自己的模型一致。
+  function tryEmbeddedAvatar(avatarId, ok, fail) {
+    const def = (window.GameData.AVATARS || []).find(a => a.id === avatarId);
+    if (!def) { fail && fail(new Error('unknown avatar: ' + avatarId)); return; }
+    const gname = 'WMRS_EMBEDDED_MODELS';
+    const parseIt = () => {
+      try {
+        const b64 = window[gname] && window[gname][avatarId];
+        if (!b64) throw new Error('embedded model data missing: ' + avatarId);
+        const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        new THREE.GLTFLoader().parse(bytes.buffer, '', ok, err => { fail && fail(err || new Error('embedded GLB parse failed')); });
+      } catch (e) { fail && fail(e); }
+    };
+    if (window[gname] && window[gname][avatarId]) { parseIt(); return; }
+    const sel = 'script[data-wmrs-embedded="' + avatarId + '"]';
+    let s = document.querySelector(sel);
+    if (s) {
+      if (s.dataset.loaded === '1') { parseIt(); return; }
+      s.addEventListener('load', () => { s.dataset.loaded = '1'; parseIt(); }, { once: true });
+      s.addEventListener('error', () => fail && fail(new Error('embedded model script load error')), { once: true });
+      return;
+    }
+    s = document.createElement('script');
+    s.src = encodeURI(def.model.replace(/\.glb$/i, '.embedded.js'));
+    s.dataset.wmrsEmbedded = avatarId;
+    s.onload = () => { s.dataset.loaded = '1'; parseIt(); };
+    s.onerror = () => fail && fail(new Error('embedded model script load error: ' + avatarId));
+    document.head.appendChild(s);
+  }
+  function loadAvatarGltf(avatarId, ok, fail) {
+    const def = (window.GameData.AVATARS || []).find(a => a.id === avatarId);
+    if (!def || !window.THREE || !THREE.GLTFLoader) { fail && fail(new Error('GLTFLoader unavailable')); return; }
+    let settled = false;
+    const success = g => { if (settled) return; settled = true; ok(g); };
+    const failWithFallback = err => {
+      if (settled) return;
+      tryEmbeddedAvatar(avatarId, success, e2 => { if (settled) return; settled = true; fail && fail(err || e2); });
+    };
+    if (location.protocol === 'file:') {
+      tryEmbeddedAvatar(avatarId, success, e => { if (settled) return; settled = true; fail && fail(e); });
+      return;
+    }
+    try { new THREE.GLTFLoader().load(encodeURI(def.model), success, undefined, failWithFallback); }
+    catch (e) { failWithFallback(e); }
+  }
   function getPeerTemplate(avatarId) {
     const def = (window.GameData.AVATARS || []).find(a => a.id === avatarId); if (!def) return null;
     let cache = peerModelCache[avatarId];
@@ -774,7 +822,7 @@
     if (ready && !cache.loading && !cache.tried && THREE.GLTFLoader) {
       cache.tried = true; cache.loading = true;
       try {
-        new THREE.GLTFLoader().load(encodeURI(def.model), gltf => {
+        loadAvatarGltf(avatarId, gltf => {
           try {
             const root = gltf.scene || gltf.scenes[0]; const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3());
             // 已是游戏尺寸（1.3~1.9m）的 GLB 保持原身高（如荷花少女 1.58m）；其它尺寸归一化为 1.72m
@@ -783,7 +831,7 @@
             cache.clips = gltf.animations || [];
             cache.template = root; cache.status = 'ready'; cache.loading = false;
           } catch (e) { cache.status = 'initial'; cache.loading = false; }
-        }, undefined, () => { cache.status = 'initial'; cache.loading = false; });
+        }, () => { cache.status = 'initial'; cache.loading = false; });
       } catch (e) { cache.status = 'initial'; cache.loading = false; }
     }
     if (cache.status === 'ready' && cache.template) return cache.template;
@@ -993,7 +1041,7 @@
 
   function worldPos(map, x, y, h) { return map === 'apartment' ? apos(x, y, h) : rpos(x, y, h); }
 
-  window.Game3D = { init, render, worldPos, aptElevAt, engine,
+  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar,
     get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible) }; } };
 
   // 供公寓生成器使用的工具箱

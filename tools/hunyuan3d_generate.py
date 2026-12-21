@@ -107,6 +107,12 @@ def save_manifest(m):
     with open(os.path.join(OUT_DIR, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(m, f, ensure_ascii=False, indent=2)
     log("已更新模型清单：game/assets/models/players/manifest.json")
+    # 同步生成 manifest.js 与 <id>.embedded.js（file:// 单机/联机房主也能加载真实 GLB）
+    try:
+        import sync_player_models
+        sync_player_models.main()
+    except Exception as e:
+        log("提示：请手动运行 python tools/sync_player_models.py 以更新 file:// 下使用的嵌入式模型副本（%s）" % e)
 
 
 def extract_error(j):

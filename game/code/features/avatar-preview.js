@@ -75,7 +75,7 @@
     const ready = !!(window.AVATAR_MODELS && window.AVATAR_MODELS[id] && window.AVATAR_MODELS[id].ready);
     if (ready && def && THREE.GLTFLoader) {
       try {
-        new THREE.GLTFLoader().load(encodeURI(def.model), gltf => {
+        const onGltf = gltf => {
           if (myGen !== generation || !renderer) return;
           try {
             const root = gltf.scene || gltf.scenes[0];
@@ -89,7 +89,11 @@
             publish({ ready: true, animationNames: clips.map(c => c.name + ':' + c.duration.toFixed(2)) });
             if (!play('Idle')) { mode = 'builtin'; }
           } catch (e) { console.warn('动作预览加载模型失败', e); makeFallback(); }
-        }, undefined, err => { if (myGen === generation && renderer) { console.warn('动作预览 GLB 加载失败，回退内置模型', err); makeFallback(); } });
+        };
+        const onErr = err => { if (myGen === generation && renderer) { console.warn('动作预览 GLB 加载失败，回退内置模型', err); makeFallback(); } };
+        // 与游戏内共用加载器：http 下直接加载 .glb；file:// 下自动改用 .embedded.js（避开本地 XHR 的 CORS 限制）
+        if (window.Game3D && window.Game3D.loadAvatarGltf) window.Game3D.loadAvatarGltf(avatarId, onGltf, onErr);
+        else new THREE.GLTFLoader().load(encodeURI(def.model), onGltf, undefined, onErr);
       } catch (e) { makeFallback(); }
     } else { makeFallback(); }
     animate();

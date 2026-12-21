@@ -6,6 +6,8 @@
 用法：
   blender --background --factory-startup --python tools/build_hehua_glb.py -- <in.glb> <out.glb> <bake_2048.png> [ratio=0.022] [out.blend]
 说明：本脚本不重建骨架、不重做动作；只做减面/UV/烘焙/尺度归一，所有动画片段、骨骼名称、User 原始动作数据均保留。
+导出/替换 game/assets/models/players/<id>.glb 后，请运行：python tools/sync_player_models.py
+（更新 manifest.js 与 <id>.embedded.js，保证直接双击 index.html 以 file:// 打开时也能加载同一份真实模型）。
 """
 import bpy, bmesh, sys, os, math, json
 from mathutils import Vector, kdtree
