@@ -65,6 +65,13 @@
   }
 
   function drawApartmentDynamic(c, state, time, cam) {
+    c.save(); c.fillStyle = '#956848';
+    for (const s of window.GameNight.spots) if (s.name === '衣柜') c.fillRect(s.x - 33, s.y - 16, 66, 32);
+    for (const key of Object.keys(state.night.doors)) {
+      const [f, x] = key.split(':').map(Number);
+      c.fillRect(x - 30, D.floorTop(f) + 390, 60, 20);
+    }
+    c.restore();
     const lo = Math.max(1, D.floorAtY(cam.y - 650)), hi = Math.min(10, D.floorAtY(cam.y + H + 650));
     for (let f = hi; f >= lo; f--) {
       const t = topOf(f), y = t + 40;

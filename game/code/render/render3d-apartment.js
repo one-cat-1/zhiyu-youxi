@@ -214,6 +214,7 @@
       }
       trim(1.5, .025, .5, 0x5e574b, X(dx), base+.021, Z(400));
       const dg = lg(group, f, hingeX, 390, 0, dx < 400 ? 1.25 : 1.16);
+      dyn.doors.push({ mesh: dg, angle: dg.rotation.y, key: f + ':' + dx });
       box(dg, 1.46, 2.12, .066, matDoor, .73, 1.08, 0);
       for (const side of [-1,1]) {
         for (const x of [.12,.73,1.34]) box(dg, .055, 1.94, .026, lam(0x584736), x, 1.08, side*.04);
@@ -576,9 +577,14 @@
     // 公寓基础环境光：保证不开手电也能辨认房间轮廓；手电与各房间局部灯具负责焦点和气氛
     g.add(new T.HemisphereLight(0x93a0be, 0x2b2027, 0.36));
     g.add(new T.AmbientLight(0x707688, 0.24));
-    const dyn = { candles: [], hallGlows: [], lampGlows: [], eyes: [], gates: [], fish: null, people: {}, npcs: [], family: null };
+    const dyn = { doors: [], candles: [], hallGlows: [], lampGlows: [], eyes: [], gates: [], fish: null, people: {}, npcs: [], family: null };
     const floors = {};
     for (let f = 1; f <= 10; f++) { const fg = new T.Group(); fg.name = 'floor-' + f; g.add(fg); floors[f] = fg; buildShell(fg, f, dyn); decorateFloor(f, fg, dyn); }
+    for (const spot of window.GameNight.spots) {
+      if (spot.name !== '衣柜') continue;
+      const cabinet = lg(floors[spot.f], spot.f, spot.x, spot.y - D.floorTop(spot.f), 0, Math.PI);
+      mkCabinet(cabinet, 1.65, 2.1, .8, lam(0x312820), 2);
+    }
     // 东外墙（贯穿十层）
     const outerEast = box(g, .5, 10 * FH + .1, M(600), lam(0x1d232c), X(1241), 5 * FH, Z(320));
     // 闸门（建在其所在楼层组里）
@@ -640,6 +646,7 @@
       }
     }
     function update(state, time, runtime, engine) {
+      for (const door of dyn.doors) door.mesh.rotation.y = state.night?.doors[door.key] ? 0 : door.angle;
       const f = engine.currentFloor || D.floorAtY(state.player.y); const fl = state.flags; const base = baseOf(f);
       const player = state.player;
       const hall = player.x < 1118 && K.aptZone(player.x, player.y).ly >= 408;

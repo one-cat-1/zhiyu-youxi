@@ -1064,3 +1064,6 @@ body.mp-event-open .toast { max-width: calc(var(--u) * 360); }
 .mp-manual .mp-lobby-actions { margin-top: calc(var(--u) * 8); }
 .mp-manual[open] summary { color: var(--amber-soft); }
 .mp-nearby-box + .mp-error { margin-top: calc(var(--u) * 8); }
+#nightSense { padding: 7px 12px; background: rgba(10,18,23,.86); border-left: 2px solid #86cabc; font: 13px/1.65 sans-serif; color: #d0ece6; white-space: pre-line; }
+#nightSense[data-alert="true"] { border-color: #ea9875; color: #ffd2aa; }
+#stage.in-cover :is(#game, #scene3d) { clip-path: inset(32% 0); }

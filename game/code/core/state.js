@@ -10,7 +10,7 @@
       player: { x: 235, y: 560, dirX: 0, dirY: -1, yaw: 0, pitch: 0, anim: 0, moving: false },
       sanity: 100, battery: 100, batteryMax: 100, flashlight: true, crouch: false,
       currency: 2, inventory: Object.assign({ pupa: 0 }, D.STARTING_INVENTORY),
-      flags: {}, echoes: [],
+      flags: {}, echoes: [], night: { doors: {}, searched: {}, bottles: 0 },
       attrs: { body: 4, brain: 6, charm: -10, luck: 9, evil: 0 },
       progress: { levelSeen: 1, attrPoints: 0, skillPoints: 0 },
       skills: { acting: 1, cooking: 1 },
@@ -30,6 +30,14 @@
     s.player = Object.assign({}, base.player, raw.player || {});
     s.inventory = Object.assign({ pupa: 0 }, D.STARTING_INVENTORY, raw.inventory || {});
     s.flags = Object.assign({}, raw.flags || {});
+    const night = raw.night || {};
+    s.night = {
+      doors: Object.assign({}, night.doors), searched: Object.assign({}, night.searched),
+      bottles: clamp(Math.floor(Number(night.bottles) || 0), 0, 9),
+      floor: Number.isInteger(night.floor) && night.floor >= 1 && night.floor <= 10 ? night.floor : 0,
+      event: [1, 2, 3].includes(night.event) ? night.event : 0,
+      remaining: clamp(Number(night.remaining) || 0, 0, 18)
+    };
     s.attrs = Object.assign({}, base.attrs, raw.attrs || {});
     s.progress = Object.assign({}, base.progress, raw.progress || {});
     s.skills = Object.assign({}, base.skills, raw.skills || {});

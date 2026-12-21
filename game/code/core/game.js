@@ -365,6 +365,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 无面鬼（楼梯间追逐）
   // ============================================================
+  const night = window.GameNight.create({ runtime, ui, toast: showToast, save: saveGame, audio: A, syncWatchers });
   function watcherActive(def) {
     if (def.requiresFlag && !state.flags[def.requiresFlag]) return false;
     if (def.disableFlag && state.flags[def.disableFlag]) return false;
@@ -379,6 +380,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function syncWatchers() {
     if (state.map !== 'apartment') { if (runtime.watchers.length) { runtime.watchers = []; setChaseState(false); } return; }
     const defs = D.WATCHERS.apartment.filter(watcherActive);
+    if (!defs.length && state.night.floor) defs.push(window.GameNight.patrol(state.night.floor));
     const keep = [];
     for (const d of defs) {
       const ex = runtime.watchers.find(w => w.id === d.id);
@@ -427,20 +429,25 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       const dx = p.x - w.x, dy = p.y - w.y, dist = Math.hypot(dx, dy);
       const los = dist < 1 ? true : hasLOS(w.x, w.y, p.x, p.y, 'apartment');
       let eff = w.radius;
-      if (p.crouch) eff *= hideLv > 0 ? (0.40 - 0.06 * (hideLv - 1)) : 0.62; // 捉迷藏：蹲行更难被发现，随技能等级继续下降
+      if (state.crouch) eff *= hideLv > 0 ? (0.40 - 0.06 * (hideLv - 1)) : 0.62; // 捉迷藏：蹲行更难被发现，随技能等级继续下降
       if (!lightOn()) eff *= 0.75;
       eff *= childZoneMul(); // 孩子王：在 1034 / 1084 更受孩子们照顾
       if (actingBuff) eff *= actingBuff.mult || 0.75; // 入戏：收住气息
       if (touchActive) eff = 0; // 触摸灵魂：鬼魂一时看不见你
       if (decoy) eff *= 0.45; // 以蛹为饵：血腥味盖过了你
-      if (runtime.invulnT > 0) eff = 0;
+      if (night.hidden) eff = night.holding ? 0 : 54;
+      if (runtime.invulnT > 0 || touchActive) eff = 0;
       let speed = w.speed * 0.52;
       if (w.state === 'chase') {
         speed = w.speed * 1.38;
-        if (!stunned && (!los || dist > eff * 1.9)) { w.state = 'patrol'; w.alertT = 1.2; }
+        if (!stunned && (!los || dist > eff * 1.9)) window.GameNight.investigate(w, w.lastSeen || w);
       } else if (!stunned && !decoy && !touchActive && dist < eff && los) {
         w.state = 'chase'; try { A.stinger(); } catch (e) { /* ignore */ }
         showToast('身后传来了湿漉漉的脚步声', 'red', '它跟着你。关掉手电、蹲下潜行，离开它的视线。');
+      }
+      if (w.state === 'chase') {
+        w.lastSeen = { x: p.x, y: p.y };
+        if (night.hidden) night.reset();
       }
       w.alertT = Math.max(0, (w.alertT || 0) - dt);
       let vx = 0, vy = 0;
@@ -455,9 +462,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         if (w.state === 'chase' && !stunned) {
           if (dist > 1) { vx = dx / dist * speed; vy = dy / dist * speed; }
         } else if (!stunned) {
-          const tp = w.path[w.target]; const tdx = tp[0] - w.x, tdy = tp[1] - w.y, td = Math.hypot(tdx, tdy);
-          if (td < 10) { w.target = (w.target + 1) % w.path.length; }
-          else { vx = tdx / td * speed; vy = tdy / td * speed; }
+          [vx, vy] = window.GameNight.steer(w, dt, state);
         }
       }
       const nx = w.x + vx * dt, ny = w.y + vy * dt;
@@ -472,7 +477,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       w.anim += dt;
     }
-    if (anyChase) runtime.lastChaseAt = Date.now();
+    if (anyChase && runtime.watchers[0]?.kind !== 'roamer') runtime.lastChaseAt = Date.now();
     setChaseState(anyChase);
   }
   function tryButcherParry() {
@@ -511,6 +516,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else { state.sanity = Math.min(maxSanity(), 55); updateHUD(true); saveGame(false); }
   }
   function respawnToHome() {
+    night.reset();
     state.map = 'apartment'; state.player.x = D.APT_SPAWN.x; state.player.y = D.APT_SPAWN.y; state.player.moving = false; state.player.yaw = 0; state.player.pitch = 0; state.player.dirX = 0; state.player.dirY = -1;
     runtime.invulnT = 3.6; runtime.chase = false; runtime.stairFloor = null; runtime.decoy = null; runtime.regenT = 0; if (chaseAlert) chaseAlert.classList.add('hidden'); try { A.setTension(false); } catch (e) { /* ignore */ } 
     resetWatchers('apartment'); updateCamera(0, true); updateHUD(true); saveGame(false);
@@ -790,6 +796,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.dangerDirty = true; updateDangerPanel();
   }
   function resetDangerRuntime() {
+    night.reset();
     runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.dying = null; runtime.eventGhost = null; runtime.eventGhostUntil = 0; runtime.noLook = null; runtime.lastChaseAt = 0; runtime.dangerDirty = true; runtime.myTvSeated = false; runtime.myEmote = null; runtime.cam3p = null; runtime.myRunning = false;
     ui.collapsed = null; const chip = $('eventChip'); if (chip) chip.classList.add('hidden');
     const dp = $('dangerPanel'); if (dp) { dp.classList.add('hidden'); dp.innerHTML = ''; }
@@ -809,7 +816,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (state.map === 'apartment') { state.worldMinutes += dt * 1.15; if (state.worldMinutes > 4 * 60 + 5) state.worldMinutes = 4 * 60 + 5; }
     else { state.worldMinutes += dt * 0.18; if (state.worldMinutes > 23 * 60 + 55) state.worldMinutes = 20 * 60 + 40; }
     // 第一人称移动：W/S 沿视线前进后退，A/D 相对镜头横移；转向由鼠标（或 look API）完成
-    const kk = ui.keys;
+    const kk = night.hidden ? {} : ui.keys;
     const fwd = (kk.KeyW || kk.ArrowUp ? 1 : 0) - (kk.KeyS || kk.ArrowDown ? 1 : 0);
     const strafe = (kk.KeyD || kk.ArrowRight ? 1 : 0) - (kk.KeyA || kk.ArrowLeft ? 1 : 0);
     const moving = fwd !== 0 || strafe !== 0;
@@ -837,7 +844,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       p.dirX = fx; p.dirY = fy;
       p.anim += dt * (state.crouch ? 0.5 : isSprinting() ? 1.25 : 0.85);
       runtime.stepT -= dt;
-      if (runtime.stepT <= 0) { runtime.stepT = state.crouch ? 0.68 : isSprinting() ? 0.27 : 0.4; A.step(state.crouch); state.stats.steps++; }
+      if (runtime.stepT <= 0) { runtime.stepT = state.crouch ? 0.68 : isSprinting() ? 0.27 : 0.4; A.step(state.crouch); state.stats.steps++;
+        night.noise(state, state.crouch ? 32 : isSprinting() ? 550 : 175); }
     } else runtime.stepT = 0;
     // 楼梯井层界：短黑闪遮住“转角平台”的前后切换
     if (state.map === 'apartment' && p.x >= 1118) {
@@ -847,6 +855,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     } else runtime.stairFloor = null;
     updateCamera(dt, false);
     syncWatchers();
+    night.tick(state, dt);
     updateWatchers(dt, time);
     if (!((ui.screen === 'playing' || ui.screen === 'dialog') && (!ui.modal || isDockedModal(ui.modal)))) return;
     // 手电与烛光
@@ -1652,6 +1661,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function helpHTML() {
     return modalHead('Perfect Life · 一号公寓', '生存须知', '《我的治愈系游戏》前一百章 · 非商业同人互动作品', true) + `<div class="modal-body"><div class="help-grid">
+      <div class="help-block"><h4>活着的公寓</h4><p>靠近房间南侧衣柜或 1044 床按 Z，静止翻找两秒，搜刮会惊动巡夜者。H 躲入或离开，按住 L 屏息最多六秒。门边 G 开关门，C 蹲下可轻推；远离门按 G 向前投瓶。雨夜降低声响，回声放大声响，鬼吹灯后可按 F 重开。剧情危险时以事件面板为准。</p></div>
       <div class="help-block"><h4>继续游戏</h4><p>读档按存档中的闸门状态检查站位，位置被阻挡时返回该地图出生点。</p></div><div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。按 <b>V</b>（或暂停菜单）可切换 <b>第一人称 / 第三人称</b>：第三人称下镜头位于角色后上方并自动避让墙体/家具，能看到自己当前选择的形象（荷花少女会播放真实骨骼动画）与动作，适合看角色与走位。</p></div>
       <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜仍可按 <b>1/2/3</b> 快捷使用；<b>4</b> 释放戒指的「灵视脉冲」，<b>5</b> 握紧护身符。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
       <div class="help-block"><h4>等级与可分配属性点</h4><p>完成六个主线里程碑依次升到 <b>Lv.1–7</b>，每次升级立刻获得 <b>2 点可分配属性点 + 1 点技能点</b>。在 <b>Tab 手记 → 档案</b> 里加点：<b>体力</b>提高精神上限、移速与抗追逐；<b>脑力</b>延长镜神展示时间、省电、减少解谜失误；<b>魅力</b>降低灶台价格、提高餐食恢复；<b>幸运</b>提高额外香火、红烛不消耗与招魂成功率。等级还会真实解锁：Lv.2 装备栏与加点、Lv.3 444 聊天室与回响感知 +15%、Lv.4 第二技能槽与省电、Lv.5 精神上限 +10 与冷却 -10%、Lv.6 公寓缓慢回神与移速、Lv.7 全属性 +2。</p></div>
@@ -3042,6 +3052,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     flashFade(); A.ui('open');
     resetDangerRuntime();
     const first = !state.flags.visited_apt;
+    state.night = { doors: {}, searched: {}, bottles: state.night.bottles };
     state.map = 'apartment';
     if (first || !state.lastApt || collidesAt(state.lastApt.x, state.lastApt.y, 13, 'apartment')) { state.player.x = D.APT_SPAWN.x; state.player.y = D.APT_SPAWN.y; }
     else { state.player.x = state.lastApt.x; state.player.y = state.lastApt.y; }
@@ -3107,6 +3118,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (ui.screen !== 'playing') return;
     ui.keys[code] = true;
     if (e.repeat) return;
+    if (['KeyG', 'KeyH', 'KeyZ'].includes(code)) { night.action(state, code); return; }
+    if (night.hidden && code !== 'Escape') return;
     if (code === 'KeyE') interact();
     else if (code === 'KeyF') toggleFlashlight();
     else if (code === 'KeyC') toggleCrouch();

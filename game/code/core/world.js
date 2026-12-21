@@ -8,10 +8,16 @@
     if (g.needPatches) return patchesCount(state) >= g.needPatches;
     return false;
   }
+  function hitsDoor(x, y, r, mapId, state) {
+    if (mapId !== 'apartment' || !state.night) return false;
+    const f = D.floorAtY(y), dx = x < 620 ? 330 : 900;
+    return Math.abs(y - D.floorTop(f) - 400) < 10 + r && Math.abs(x - dx) < 30 + r && !!state.night.doors?.[f + ':' + dx];
+  }
   function collidesAt(x, y, r, mapId, state) {
     const m = D.MAPS[mapId]; if (!m) return true;
     const b = m.bounds;
     if (x - r < b.x || x + r > b.x + b.w || y - r < b.y || y + r > b.y + b.h) return true;
+    if (hitsDoor(x, y, r, mapId, state)) return true;
     const cs = m.colliders;
     for (let i = 0; i < cs.length; i++) {
       const c = cs[i];
@@ -23,6 +29,7 @@
   }
   function pointBlocked(x, y, mapId, state) {
     const m = D.MAPS[mapId]; if (!m) return true;
+    if (hitsDoor(x, y, 0, mapId, state)) return true;
     for (const c of m.colliders) {
       if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy < c.r * c.r) return true; }
       else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return true;
@@ -33,7 +40,7 @@
   function hasLOS(x1, y1, x2, y2, mapId, state) {
     const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy); if (dist < 1) return true;
     const steps = Math.ceil(dist / 16);
-    for (let i = 2; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId, state)) return false; }
+    for (let i = 1; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId, state)) return false; }
     return true;
   }
   window.GameWorld = Object.freeze({ patchesCount, gateOpen, collidesAt, pointBlocked, hasLOS });
