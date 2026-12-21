@@ -669,6 +669,7 @@
   // ============================================================
   const engine = { renderer: null, scene: null, camera: null, canvases: {}, built: {}, currentMap: null, flashlight: null, flashlightFill: null, localGlow: null, state: null, time: 0, lastStateKey: '', debug: { calls: 0, frames: 0 }, peerLayer: null };
   let worldGroup = null;
+  const selfGroup = new THREE.Group();
 
   function ensureScene() {
     if (engine.scene) return;
@@ -682,6 +683,8 @@
     engine.renderer.shadowMap.enabled = false;
     engine.scene = new THREE.Scene();
     engine.peerLayer = new THREE.Group(); engine.peerLayer.name = 'coopPeers'; engine.scene.add(engine.peerLayer);
+    engine.selfLayer = new THREE.Group(); engine.selfLayer.name = 'thirdPersonSelf'; engine.scene.add(engine.selfLayer);
+    selfGroup.visible = false; engine.selfLayer.add(selfGroup);
     engine.camera = new THREE.PerspectiveCamera(72, W / H, 0.06, 500);
     engine.camera.rotation.order = 'YXZ';
     engine.scene.add(engine.camera);
@@ -722,6 +725,21 @@
 
   function setCameraFromState(state, runtime, time) {
     const p = state.player, mapId = state.map, cam = engine.camera;
+    engine.runtime = runtime;
+    const third = !!(runtime && runtime.viewMode === 'third' && runtime.cam3p);
+    engine.thirdPerson = third;
+    const wantFov = third ? 62 : 72;
+    if (cam.fov !== wantFov) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
+    if (third) {
+      // 第三人称：游戏逻辑在主循环里算好带墙体/家具避障与天花/地面高度限制的相机位姿，这里直接应用并看向角色上身
+      // 仍需维护当前楼层/基座等引擎状态（公寓按 engine.currentFloor 只渲染当前层 ±1，漏掉会让整栋楼被剔除成黑屏）
+      if (mapId === 'apartment') { engine.currentFloor = D.floorAtY(p.y); engine.floorBase = aptZone(p.x, p.y).base; engine.baseEye = aptElevAt(p.x, p.y) + APT_EYE; }
+      else { engine.floorBase = 0; engine.baseEye = RW_EYE; }
+      const c = runtime.cam3p;
+      cam.position.set(c.x, c.y, c.z); cam.up.set(0, 1, 0); cam.lookAt(c.tx, c.ty, c.tz);
+      cam.updateMatrixWorld(true);
+      return;
+    }
     let x, y, z, eye;
     if (mapId === 'apartment') {
       x = (p.x - 640) * APT_S; z = ((p.y - D.floorTop(D.floorAtY(p.y))) - 300) * APT_S;
@@ -844,6 +862,67 @@
     Object.keys(peerGroups).forEach(id => { if (!seen[id]) peerGroups[id].visible = false; });
   }
 
+  // ---------- 第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 ----------
+  function updateSelfLayer(state, runtime, sec, dt) {
+    if (!engine.selfLayer) return;
+    const third = !!(runtime && runtime.viewMode === 'third' && runtime.cam3p && state && state.player);
+    if (!third) { selfGroup.visible = false; return; }
+    const avatars = window.GameData.AVATARS || [];
+    const avatarId = (state.avatar && avatars.some(a => a.id === state.avatar)) ? state.avatar : ((avatars[0] && avatars[0].id) || 'nv1');
+    const tpl = getPeerTemplate(avatarId);
+    const wantStatus = (tpl && peerModelCache[avatarId] && peerModelCache[avatarId].status === 'ready') ? 'ready' : 'initial';
+    if (selfGroup.userData.modelAvatar !== avatarId || selfGroup.userData.modelStatus !== wantStatus) {
+      selfGroup.userData.modelAvatar = avatarId; selfGroup.userData.modelStatus = wantStatus;
+      while (selfGroup.children.length) selfGroup.remove(selfGroup.children[0]);
+      selfGroup.userData.mixer = null; selfGroup.userData.actions = null; selfGroup.userData.activeClip = null;
+      selfGroup.userData.emoteName = ''; selfGroup.userData.emoteUntil = 0; selfGroup.userData.lastEmoteSeq = -1;
+      if (wantStatus === 'ready' && tpl) {
+        try {
+          const clone = (THREE.SkeletonUtils && THREE.SkeletonUtils.clone) ? THREE.SkeletonUtils.clone(tpl) : tpl.clone(true);
+          selfGroup.add(clone);
+          const mixer = new THREE.AnimationMixer(clone); const actions = {};
+          const clips = (peerModelCache[avatarId] && peerModelCache[avatarId].clips) || [];
+          clips.forEach(cl => { const act = mixer.clipAction(cl); const once = (cl.name === 'Greet' || cl.name === 'Twirl'); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; actions[cl.name] = act; });
+          selfGroup.userData.mixer = mixer; selfGroup.userData.actions = actions;
+        } catch (e) { selfGroup.userData.mixer = null; }
+      } else if (tpl) { try { selfGroup.add(tpl.clone(true)); } catch (e) { /* ignore */ } }
+    }
+    const p = state.player;
+    const pos = worldPos(state.map, p.x, p.y, 0);
+    const camDist = runtime.cam3p.dist;
+    // 相机被墙挤到贴脸时隐藏自己的模型，避免看到模型内部
+    selfGroup.visible = camDist >= 0.6;
+    selfGroup.position.set(pos.x, pos.y + 0.015, pos.z);
+    selfGroup.rotation.set(0, (Number(p.yaw) || 0) + Math.PI, 0);
+    const running = !!runtime.myRunning;
+    if (selfGroup.userData.mixer && selfGroup.userData.actions) {
+      const acts = selfGroup.userData.actions;
+      if (runtime.myEmote && runtime.myEmote.name) {
+        const seq = runtime.myEmoteSeq || 0;
+        if (seq !== selfGroup.userData.lastEmoteSeq) {
+          selfGroup.userData.lastEmoteSeq = seq; selfGroup.userData.emoteName = runtime.myEmote.name;
+          const dur = (acts[runtime.myEmote.name] && acts[runtime.myEmote.name].getClip().duration) || 1.5;
+          selfGroup.userData.emoteUntil = sec + dur;
+        }
+      }
+      let want = 'Idle';
+      if (p.moving) want = running ? 'Run' : 'Walk';
+      else if (sec < (selfGroup.userData.emoteUntil || 0) && acts[selfGroup.userData.emoteName]) want = selfGroup.userData.emoteName;
+      if (!acts[want]) want = 'Idle';
+      if (selfGroup.userData.activeClip !== want) {
+        const prev = selfGroup.userData.activeClip && acts[selfGroup.userData.activeClip]; const next = acts[want];
+        if (next) { if (prev && prev !== next) prev.fadeOut(0.14); next.reset(); next.setEffectiveWeight(1); next.fadeIn(0.14); next.play(); selfGroup.userData.activeClip = want; }
+      }
+      selfGroup.userData.mixer.update(dt || 0.016);
+      selfGroup.position.y = pos.y + 0.015;
+    } else {
+      // 内置初始低模的轻量程序化步伐（无骨骼）
+      const mv = !!p.moving; const sp = running ? 13 : 8;
+      selfGroup.position.y = pos.y + 0.015 + (mv ? Math.abs(Math.sin(sec * sp)) * (running ? 0.035 : 0.022) : 0);
+      selfGroup.rotation.z = mv ? Math.sin(sec * sp) * 0.035 : 0;
+    }
+  }
+
   function update(sec, state, runtime, dt) {
     const map = state.map, built = engine.built[map]; if (!built) return;
     engine.state = state; engine.time = sec;
@@ -851,11 +930,12 @@
     if (map === 'apartment' && built.setFloorVisible) built.setFloorVisible(engine.currentFloor, state);
     if (built.update) built.update(state, sec, runtime, engine);
     try { updatePeerLayer(state, runtime, sec, dt); } catch (e) { /* 队友显示失败不影响主渲染 */ }
+    try { updateSelfLayer(state, runtime, sec, dt); } catch (e) { /* 自身模型显示失败不影响主渲染 */ }
     // 手电
     const lightOn = state.map === 'apartment' ? (state.flashlight && state.battery > 0) : false;
     engine.flashlight.intensity = lightOn ? 1.78 * (.94 + .06 * Math.sin(sec * 2.7)) : 0;
     engine.flashlightFill.intensity = lightOn ? .36 : 0;
-    engine.arm.visible = lightOn;
+    engine.arm.visible = lightOn && !engine.thirdPerson;
     engine.arm.position.y = engine.armBasePos.y + (state.player.moving ? Math.sin(state.player.anim * 12) * .012 : 0);
     // 场景局部暖光：逐帧放到当前层/当前区域的关键发光点
     let glow = null;
@@ -890,7 +970,7 @@
   function worldPos(map, x, y, h) { return map === 'apartment' ? apos(x, y, h) : rpos(x, y, h); }
 
   window.Game3D = { init, render, worldPos, aptElevAt, engine,
-    get info() { return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor }; } };
+    get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible) }; } };
 
   // 供公寓生成器使用的工具箱
   window.Game3DKit = {

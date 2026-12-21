@@ -129,7 +129,9 @@
   let state = newState();
 let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, chase: false, invulnT: 0, collapseCd: 0, heartbeatT: 0, stepT: 0, hudT: 0, gateHintT: 0, lastFloor: 0, wasLightOn: false, wantResumeLock: false, buffs: {}, decoy: null, stunUntil: 0, parryReadyAt: 0, guardUntil: 0, revealUntil: 0, regenT: 0, ringPulse: null, chatNotified: false,
     // 危险临场系统状态
-    tvRitual: null, tvGhost: null, hideEvent: null, dying: null, lastChaseAt: 0, eventGhost: null, noLook: null, dangerDirty: true, coopPeer: null, hidePoundT: 0, hideStayT: 0, deathCount: 0 };
+    tvRitual: null, tvGhost: null, hideEvent: null, dying: null, lastChaseAt: 0, eventGhost: null, noLook: null, dangerDirty: true, coopPeer: null, hidePoundT: 0, hideStayT: 0, deathCount: 0,
+    // 视角与第三人称相机（cam3p 由 game.js 每帧计算：带墙体避障与高度限制）
+    viewMode: 'first', cam3p: null, myRunning: false };
   let ui = { screen: 'title', modal: null, collapsed: null, dialog: null, ending: null, keys: {}, mirror: null, trial: null, bannerT: null, overlayT: null, journalTab: 'tasks', bpFilter: 'all', bpSel: 'candle', seenCine: {} };
   let meta = { endings: [], avatar: null, playerName: '' };
 
@@ -366,7 +368,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function updatePointerHud() {
     const playing = use3D && (ui.screen === 'playing' || ui.screen === 'dialog') && !modalBlocksWorld();
-    if (fpCrosshair) fpCrosshair.classList.toggle('hidden', !playing);
+    if (fpCrosshair) fpCrosshair.classList.toggle('hidden', !(playing && runtime.viewMode !== 'third'));
     if (fpPrompt) {
       const show = playing && runtime.nearest && runtime.nearest.promptLabel;
       fpPrompt.classList.toggle('hidden', !show);
@@ -379,7 +381,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if ((ui.screen !== 'playing' && ui.screen !== 'dialog') || modalBlocksWorld() || !use3D) return;
     const p = state.player;
     p.yaw = (Number(p.yaw) || 0) - (Number(dx) || 0) * (kx || .0022);
-    p.pitch = clamp((Number(p.pitch) || 0) - (Number(dy) || 0) * (ky || .0020), -1.15, 1.15);
+    const pitchLim = runtime.viewMode === 'third' ? [-0.98, 0.62] : [-1.15, 1.15];
+    p.pitch = clamp((Number(p.pitch) || 0) - (Number(dy) || 0) * (ky || .0020), pitchLim[0], pitchLim[1]);
     p.dirX = -Math.sin(p.yaw); p.dirY = -Math.cos(p.yaw);
   }
   document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === scene3d; if (pointerLocked) { dragLook = null; runtime.wantResumeLock = false; runtime.lockHintDone = true; } updatePointerHud(); });
@@ -451,6 +454,45 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     for (let i = 2; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId)) return false; }
     return true;
   }
+  // 第三人称相机：围绕角色后上方，水平方向沿后退射线做 2D 碰撞避障，垂直方向限制在楼板与天花板之间
+  function computeThirdPersonCamera(dt, immediate) {
+    const p = state.player, map = state.map, G3 = window.Game3D;
+    if (!G3 || !p) { runtime.cam3p = null; return null; }
+    const feet = G3.worldPos(map, p.x, p.y, 0);
+    const yaw = Number(p.yaw) || 0;
+    const pitch = clamp(Number(p.pitch) || 0, -0.98, 0.62);
+    const armLen = map === 'apartment' ? 2.75 : 3.15;          // 期望镜头臂长（米）
+    const targetH = 1.13;                                      // 看向角色上身/头部高度
+    const tx = feet.x, ty = feet.y + targetH, tz = feet.z;
+    const scale = map === 'apartment' ? 0.025 : 0.04;          // 世界像素 → 米
+    const cp = Math.cos(pitch);
+    const desiredH = Math.max(0.55, armLen * cp);              // 水平后退距离（米）
+    const backX = Math.sin(yaw), backZ = Math.cos(yaw);        // 角色朝向 (yaw) 的反方向
+    const maxPx = desiredH / scale, stepPx = 2, radPx = 6;
+    let allowPx = 0;
+    for (let d = 4; d <= maxPx; d += stepPx) {
+      const cx = p.x + backX * d, cy = p.y + backZ * d;
+      if (collidesAt(cx, cy, radPx, map)) break;
+      allowPx = d;
+    }
+    // 关键：镜头臂不得被“最小距离”强行撑进墙里——允许距离小于 0.34m 时就让相机贴近角色（自模型会自动隐藏）
+    let horiz = allowPx > 0 ? Math.min(desiredH, Math.max(0.05, allowPx * scale)) : 0.03;
+    const prev = runtime.cam3p;
+    if (prev && prev.avatarMap === map && !immediate) {
+      if (horiz > prev.dist) horiz = prev.dist + (horiz - prev.dist) * (1 - Math.exp(-9 * (dt || 0.016)));
+      // 被墙挡近时立刻缩短，避免镜头穿墙
+    }
+    let camY = ty + 0.34 - Math.sin(pitch) * armLen;
+    const minY = feet.y + (map === 'apartment' ? 0.28 : 0.35);
+    const maxY = feet.y + (map === 'apartment' ? 2.68 : 3.8);
+    camY = clamp(camY, minY, maxY);
+    runtime.cam3p = {
+      x: feet.x + backX * horiz, y: camY, z: feet.z + backZ * horiz,
+      tx: tx, ty: ty, tz: tz, dist: horiz, desired: desiredH, armLen: armLen, pitch: pitch,
+      px: p.x + backX * (horiz / scale), py: p.y + backZ * (horiz / scale), avatarMap: map
+    };
+    return runtime.cam3p;
+  }
   function updateCamera(dt, immediate) {
     const m = D.MAPS[state.map], p = state.player;
     let tx, ty;
@@ -458,6 +500,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else { tx = clamp(p.x - W / 2, 0, Math.max(0, m.w - W)); ty = clamp(p.y - H / 2, 0, Math.max(0, m.h - H)); }
     if (immediate) { runtime.cam.x = tx; runtime.cam.y = ty; }
     else { const k = 1 - Math.exp(-7 * dt); runtime.cam.x += (tx - runtime.cam.x) * k; runtime.cam.y += (ty - runtime.cam.y) * k; }
+    if (runtime.viewMode === 'third') computeThirdPersonCamera(dt, immediate); else runtime.cam3p = null;
   }
   function inputAxis() {
     const k = ui.keys;
@@ -896,7 +939,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.dangerDirty = true; updateDangerPanel();
   }
   function resetDangerRuntime() {
-    runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.dying = null; runtime.eventGhost = null; runtime.eventGhostUntil = 0; runtime.noLook = null; runtime.lastChaseAt = 0; runtime.dangerDirty = true; runtime.myTvSeated = false; runtime.myEmote = null;
+    runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.dying = null; runtime.eventGhost = null; runtime.eventGhostUntil = 0; runtime.noLook = null; runtime.lastChaseAt = 0; runtime.dangerDirty = true; runtime.myTvSeated = false; runtime.myEmote = null; runtime.cam3p = null; runtime.myRunning = false;
     ui.collapsed = null; const chip = $('eventChip'); if (chip) chip.classList.add('hidden');
     const dp = $('dangerPanel'); if (dp) { dp.classList.add('hidden'); dp.innerHTML = ''; }
     runtime.wantResumeLock = false;
@@ -907,7 +950,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   function updatePlaying(dt, time) {
     const p = state.player;
-    if (runtime.dying) { p.moving = false; return; } // 死亡演出期间冻结操控，由 updateDangerEvents 收尾
+    if (runtime.dying) { p.moving = false; runtime.myRunning = false; return; } // 死亡演出期间冻结操控，由 updateDangerEvents 收尾
     if (runtime.invulnT > 0) runtime.invulnT -= dt;
     if (runtime.collapseCd > 0) runtime.collapseCd -= dt;
     if (runtime.gateHintT > 0) runtime.gateHintT -= dt;
@@ -920,6 +963,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const strafe = (kk.KeyD || kk.ArrowRight ? 1 : 0) - (kk.KeyA || kk.ArrowLeft ? 1 : 0);
     const moving = fwd !== 0 || strafe !== 0;
     p.moving = moving;
+    runtime.myRunning = !!(moving && isSprinting());
     if (moving) {
       let speed = state.map === 'realworld' ? 132 : 165;
       // 属性与技能加成：体力提高移速；捉迷藏减轻蹲行惩罚；午夜屠夫提高奔跑速度；Lv.6 在公寓内更熟悉楼道
@@ -1370,6 +1414,25 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.flashlight = !state.flashlight; A.ui(state.flashlight ? 'power' : 'off'); saveGame(false); updateHUD(true);
   }
   function toggleCrouch() { state.crouch = !state.crouch; A.ui('click'); updateHUD(true); }
+  // ---------- 视角切换：第一人称（默认）↔ 第三人称 ----------
+  function setViewMode(mode, opts) {
+    if (!use3D) { if (!opts || !opts.silent) showToast('当前为 2D 回退渲染，无法切换 3D 视角', 'amber', ''); return; }
+    const next = mode === 'third' ? 'third' : 'first';
+    const changed = runtime.viewMode !== next;
+    runtime.viewMode = next; runtime.cam3p = null; dragLook = null;
+    if (state && state.player) state.player.pitch = next === 'third' ? clamp(Number(state.player.pitch) || 0, -0.98, 0.62) : clamp(Number(state.player.pitch) || 0, -1.15, 1.15);
+    try { localStorage.setItem('wmrs_view_mode_v1', next); } catch (e) { /* ignore */ }
+    if (changed && (!opts || !opts.silent)) {
+      const th = next === 'third';
+      showToast(th ? '第三人称视角' : '第一人称视角', 'teal', th ? '现在能看到自己的形象与动作；鼠标环视 / WASD 移动照常，按 V 可切回第一人称。' : '回到第一人称探索。');
+      try { A.ui('click'); } catch (e) { /* ignore */ }
+    }
+    updateHUD(true); updatePointerHud();
+  }
+  function toggleViewMode() {
+    if (!use3D) { setViewMode('first'); return; }
+    setViewMode(runtime.viewMode === 'third' ? 'first' : 'third');
+  }
   function ringState() {
     if (!state.flags.ring || state.equipped.ring !== 'ring') return null;
     const p = state.player;
@@ -1573,6 +1636,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const ls = $('lightState'); ls.textContent = lightOn() ? '手电 开' : '手电 关'; ls.classList.toggle('on', lightOn());
     const hideLvNow = skillLevel('hide');
     $('stealthState').textContent = state.crouch ? (hideLvNow > 0 ? `捉迷藏 Lv.${hideLvNow} · 潜行` : '潜行') : '站立';
+    { const vs = $('viewState'); if (vs) { vs.textContent = runtime.viewMode === 'third' ? '第三人称' : '第一人称'; vs.classList.toggle('on', runtime.viewMode === 'third'); vs.title = '按 V 切换第一 / 第三人称视角'; } }
     const cs = $('charmState'); const rr = ringState();
     if (rr) { cs.textContent = `戒指 · ${rr}`; cs.classList.remove('hidden'); cs.classList.toggle('cold', rr === '冻痛' || rr === '刺骨'); }
     else if (state.flags.talisman_given && !state.flags.talisman_broken && state.equipped.amulet === 'talisman') { cs.textContent = '护身符 · 在身'; cs.classList.remove('hidden', 'cold'); }
@@ -1737,14 +1801,14 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function helpHTML() {
     return modalHead('Perfect Life · 一号公寓', '生存须知', '《我的治愈系游戏》前一百章 · 非商业同人互动作品', true) + `<div class="modal-body"><div class="help-grid">
-      <div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。</p></div>
+      <div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。按 <b>V</b>（或暂停菜单）可切换 <b>第一人称 / 第三人称</b>：第三人称下镜头位于角色后上方并自动避让墙体/家具，能看到自己当前选择的形象（荷花少女会播放真实骨骼动画）与动作，适合看角色与走位。</p></div>
       <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜仍可按 <b>1/2/3</b> 快捷使用；<b>4</b> 释放戒指的「灵视脉冲」，<b>5</b> 握紧护身符。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
       <div class="help-block"><h4>等级与可分配属性点</h4><p>完成六个主线里程碑依次升到 <b>Lv.1–7</b>，每次升级立刻获得 <b>2 点可分配属性点 + 1 点技能点</b>。在 <b>Tab 手记 → 档案</b> 里加点：<b>体力</b>提高精神上限、移速与抗追逐；<b>脑力</b>延长镜神展示时间、省电、减少解谜失误；<b>魅力</b>降低灶台价格、提高餐食恢复；<b>幸运</b>提高额外香火、红烛不消耗与招魂成功率。等级还会真实解锁：Lv.2 装备栏与加点、Lv.3 444 聊天室与回响感知 +15%、Lv.4 第二技能槽与省电、Lv.5 精神上限 +10 与冷却 -10%、Lv.6 公寓缓慢回神与移速、Lv.7 全属性 +2。</p></div>
       <div class="help-block"><h4>四项主动 / 被动技能</h4><p>按 <b>Q</b> 释放技能槽一，达到 Lv.4 后按 <b>R</b> 释放技能槽二；可在档案的「技能」面板用技能点把演技、厨艺、捉迷藏、镜神的祝福、孩子王、招魂、触摸灵魂、午夜屠夫从 Lv.1 强化到 Lv.3，并把主动技能装进 Q/R 槽。演技=入戏降察觉；厨艺=耗 1 香火回精神；招魂=概率得香火、显形回响、震慑无面鬼；触摸灵魂=回精神并震慑；午夜屠夫=加速与被抓时反震。</p></div>
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>标题界面「联机模式 · 双人」创建/加入 4 位房间号（先运行「开始联机.bat」）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入混元3D GLB</b>，在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/屈膝礼/吹笛/转圈 6 组骨骼动作；游戏内按 <b>G</b> 屈膝礼、<b>H</b> 吹笛、<b>Z</b> 转圈（联机时队友实时可见，仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：优先调用浏览器内置中文语音合成，按角色切换声线；没有中文 TTS 时自动降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>G</kbd>屈膝礼</span><span><kbd>H</kbd>吹笛</span><span><kbd>Z</kbd>转圈</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>G</kbd>屈膝礼</span><span><kbd>H</kbd>吹笛</span><span><kbd>Z</kbd>转圈</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
@@ -1754,7 +1818,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const au = A.getState();
     const vo = V ? V.getState() : { enabled: false, rate: 1, zhVoices: [], ttsAvailable: false };
     const voiceMode = vo.ttsAvailable ? `浏览器中文语音 · ${vo.zhVoices.length} 个` : '程序化角色音色（未找到中文 TTS）';
-    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音与语音</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用浏览器内置中文语音合成（离线可用），当前：${esc(voiceMode)}。没有中文语音时会自动切换为每个角色不同的程序化音色，所有对话同样有声音。建议佩戴耳机。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
+    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音与语音</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用浏览器内置中文语音合成（离线可用），当前：${esc(voiceMode)}。没有中文语音时会自动切换为每个角色不同的程序化音色，所有对话同样有声音。建议佩戴耳机。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
   }
 
   // ---------- 手记 ----------
@@ -3178,6 +3242,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (MOVE_CODES.includes(code)) ui.keys[code] = true; // 对话不再冻结世界：可以边听边走动，危险也会真的追上你
       if (code === 'KeyE' || code === 'Enter' || code === 'Space') { if (!e.repeat) advanceDialog(); }
       else if (code === 'KeyX') { if (!e.repeat) dismissDialog(); }
+      else if (code === 'KeyV') { if (!e.repeat) toggleViewMode(); }
       else if (code === 'KeyG') { if (!e.repeat) triggerPlayerEmote('Greet'); }
       else if (code === 'KeyH') { if (!e.repeat) triggerPlayerEmote('PlayFlute'); }
       else if (code === 'KeyZ') { if (!e.repeat) triggerPlayerEmote('Twirl'); }
@@ -3195,6 +3260,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'KeyG') triggerPlayerEmote('Greet');
     else if (code === 'KeyH') triggerPlayerEmote('PlayFlute');
     else if (code === 'KeyZ') triggerPlayerEmote('Twirl');
+    else if (code === 'KeyV') toggleViewMode();
     else if (code === 'KeyB' || code === 'KeyI') { e.preventDefault(); toggleBackpack(); }
     else if (code === 'KeyQ') useSkillSlot(0);
     else if (code === 'KeyR') useSkillSlot(1);
@@ -3308,6 +3374,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     switch (action) {
       case 'confirm-accept': { const fn = m.onConfirm, act = m.confirmAction; closeModal(true); if (typeof fn === 'function') fn(); else if (act === 'begin-new' || act === 'restart') openAvatarPicker('start'); break; }
       case 'resume': closeModal(); break;
+      case 'toggle-view': toggleViewMode(); if (ui.modal && ui.modal.type === 'pause') renderModal(); break;
       case 'journal-tab': ui.journalTab = btn.dataset.tab || 'tasks'; if (m) m.tab = ui.journalTab; renderModal(); break;
       case 'use-item': useItem(btn.dataset.item, true); renderModal(); break;
       case 'buy-item': buyItem(btn.dataset.item); renderModal(); break;
@@ -3361,7 +3428,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     updateCamera(0, true); updateHUD(true);
   }
   function setLook(yaw, pitch) {
-    const p = state.player; p.yaw = Number.isFinite(Number(yaw)) ? Number(yaw) : 0; p.pitch = Number.isFinite(Number(pitch)) ? clamp(Number(pitch), -1.15, 1.15) : 0;
+    const p = state.player; const lim = runtime.viewMode === 'third' ? [-0.98, 0.62] : [-1.15, 1.15];
+    p.yaw = Number.isFinite(Number(yaw)) ? Number(yaw) : 0; p.pitch = Number.isFinite(Number(pitch)) ? clamp(Number(pitch), lim[0], lim[1]) : 0;
     p.dirX = -Math.sin(p.yaw); p.dirY = -Math.cos(p.yaw); updatePointerHud();
   }
   function lookBy(dYaw, dPitch) { setLook((Number(state.player.yaw) || 0) + (Number(dYaw) || 0), (Number(state.player.pitch) || 0) + (Number(dPitch) || 0)); }
@@ -3377,12 +3445,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     showChoice, collapseChoice, restoreChoice, dismissDialog, handleEndingAction, continueAfterEnding,
     startTvRitualLocal, tvStage1Chosen, triggerTvRiot, cancelTvRitual, completeTvRitual, triggerBrutalDeath, finishDeath, openDoorDeath, startHideEvent,
     updateDangerEvents, updateDangerPanel, handleDangerAction, resetDangerRuntime, startNoLookEvent, openTVScene2,
-    showToast, openAvatarPicker, chooseAvatar, getAvatar, avatarModelReady, avatarDef, avatarPreviewHTML, triggerPlayerEmote, mpBeginGame, mpCurrentEvent, mpAdvice, mpMergePeerFlags, mpTradable, mpExecuteTrade, openMpLobby, refreshAvatarDom,
+    showToast, openAvatarPicker, chooseAvatar, getAvatar, avatarModelReady, avatarDef, avatarPreviewHTML, triggerPlayerEmote, toggleViewMode, setViewMode, computeThirdPersonCamera, mpBeginGame, mpCurrentEvent, mpAdvice, mpMergePeerFlags, mpTradable, mpExecuteTrade, openMpLobby, refreshAvatarDom,
     completeRelic, saveGame, loadGame, nearestInteractable, interactNpc, toggleFlashlight, handleModalAction, chooseEnding, showEnding,
     collidesAt, hasSave, patchesCount, updateHUD, getObjective, calcLevel, mirrorPick, trialPick, buyItem, useItem, getSaveInfo,
     flags() { return state.flags; }, debugSetFlag(k, v) { state.flags[k] = v === undefined ? true : v; syncWatchers(); updateHUD(true); }, syncWatchers,
     isInteractableActive: isInteractableActiveById, setLook, lookBy, requestPointerLock, releasePointerLock,
-    get3DInfo() { return { use3D, pointerLocked, three: window.Game3D ? window.Game3D.info : null }; }
+    get3DInfo() { return { use3D, pointerLocked, viewMode: runtime.viewMode, three: window.Game3D ? window.Game3D.info : null }; }
   };
 
   // ============================================================
@@ -3390,6 +3458,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   function boot() {
     resizeCanvas(); loadMeta(); updateTitleMeta();
+    try { runtime.viewMode = (localStorage.getItem('wmrs_view_mode_v1') === 'third') ? 'third' : 'first'; } catch (e) { runtime.viewMode = 'first'; }
+    runtime.cam3p = null; runtime.myRunning = false;
     // 混元3D 玩家模型清单：file:// 下 fetch 会被浏览器 CORS 拦截并报错，因此只在 http(s) 服务下探测；file:// 单机按“模型未接入”处理
     try { window.AVATAR_MODELS = window.AVATAR_MODELS || {}; if (location.protocol === 'http:' || location.protocol === 'https:') fetch('assets/models/players/manifest.json', { cache: 'no-store' }).then(r => r && r.ok ? r.json() : null).then(j => { if (j && j.models) window.AVATAR_MODELS = j.models; }).catch(() => { /* 按未接入处理 */ }); } catch (e) { /* ignore */ }
     try { if (window.GameCinematics) window.GameCinematics.init(document.getElementById('cineCanvas')); } catch (e) { console.warn('过场动画初始化失败', e); }

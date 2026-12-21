@@ -569,7 +569,8 @@
       addChat({ sys: true, text: '🎭 你做出动作：' + (label || name) + '（队友可见）', t: Date.now() }); if (M.chatOpen) renderChat();
       toast('动作：' + (label || name), 'teal', '队友会在 3D 场景里看到你的表演；按 G 屈膝礼 / H 吹笛 / Z 转圈。');
     } else {
-      toast('动作：' + (label || name), 'teal', '单机第一人称看不到自己；可在「玩家形象设置 → 动作预览」里查看荷花少女的完整动作演示。');
+      const a = api();
+      toast('动作：' + (label || name), 'teal', (a && a.runtime.viewMode === 'third') ? '第三人称下能从背后看到自己的动作；按 V 可切换视角。' : '按 V 切换到第三人称即可看到自己做出动作，或在「玩家形象设置 → 动作预览」里查看。');
     }
   }
 
