@@ -393,3 +393,47 @@
 .enemy-label .el-shield { width: calc(var(--u) * 86); height: calc(var(--u) * 3); background: rgba(255, 255, 255, .12); border-radius: 2px; overflow: hidden; margin-top: 1px; }
 .enemy-label .el-shield i { display: block; height: 100%; background: #f0b263; }
 .enemy-label .el-state { font-size: calc(var(--u) * 8); color: #ffb58f; line-height: 1.1; }
+
+/* ---------- 伤害跳字 / 怪物精确血量 ---------- */
+.enemy-label .el-hpnum { font-family: Consolas, "Microsoft YaHei", monospace; font-size: calc(var(--u) * 8.5); line-height: 1.15; color: #ffe0b5; text-shadow: 0 1px 2px #000; letter-spacing: .02em; }
+.damage-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 12; }
+.dmg-num { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font: 800 calc(var(--u) * 20)/1 "Microsoft YaHei", "Arial Black", sans-serif; color: #fff0d3; text-shadow: 0 2px 0 rgba(38, 20, 14, .92), 0 0 calc(var(--u) * 9) rgba(255, 180, 96, .6); white-space: nowrap; will-change: transform, opacity; letter-spacing: .01em; }
+.dmg-num.heavy { font-size: calc(var(--u) * 27); color: #ffc27a; text-shadow: 0 2px 0 rgba(60, 24, 12, .95), 0 0 calc(var(--u) * 12) rgba(255, 132, 60, .8); }
+.dmg-num.crit { font-size: calc(var(--u) * 31); color: #ffe36f; text-shadow: 0 2px 0 rgba(64, 30, 8, .95), 0 0 calc(var(--u) * 14) rgba(255, 214, 80, .9); }
+.dmg-num.sneak { color: #ffad8e; text-shadow: 0 2px 0 rgba(58, 18, 18, .95), 0 0 calc(var(--u) * 12) rgba(255, 105, 82, .8); }
+.dmg-num.shield { color: #9fe6f2; text-shadow: 0 2px 0 rgba(10, 36, 46, .95), 0 0 calc(var(--u) * 10) rgba(100, 210, 235, .8); font-size: calc(var(--u) * 17); }
+.dmg-num small { font-size: .58em; font-weight: 700; margin-left: 2px; opacity: .9; }
+
+/* ---------- 属性加点入口与面板 ---------- */
+.attr-hud-btn { display: inline-flex; align-items: center; gap: 4px; }
+.attr-badge { display: inline-grid; place-items: center; min-width: calc(var(--u) * 17); height: calc(var(--u) * 17); padding: 0 calc(var(--u) * 4); border-radius: 9px; background: #e2ab58; color: #2a1b12; font: 700 calc(var(--u) * 10)/1 Consolas, monospace; box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 188, 90, .55); }
+.attr-badge.hidden { display: none; }
+.attrs-panel { padding: calc(var(--u) * 4) 0 calc(var(--u) * 10); }
+.attrs-hero { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 12) calc(var(--u) * 16); margin-bottom: calc(var(--u) * 12); border: 1px solid rgba(226, 176, 108, .35); border-left: 4px solid #d4a45e; border-radius: 4px; background: linear-gradient(135deg, rgba(102, 54, 35, .42), rgba(20, 19, 22, .5)); color: #f0dfc6; }
+.attrs-hero b { color: #ffe2aa; font-size: calc(var(--u) * 14); }
+.attrs-hero em { font-style: normal; color: #ffd786; font-family: Consolas, monospace; font-size: calc(var(--u) * 18); font-weight: 700; }
+.attrs-hero small { color: rgba(232, 214, 190, .66); font-size: calc(var(--u) * 11); line-height: 1.6; }
+.attrs-list { display: grid; gap: calc(var(--u) * 8); }
+.attrs-row { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 10) calc(var(--u) * 14); border: 1px solid rgba(208, 180, 140, .22); border-radius: 4px; background: rgba(255, 248, 234, .045); color: #eadcc7; }
+.attrs-row .alloc-glyph { flex: 0 0 calc(var(--u) * 38); height: calc(var(--u) * 38); display: grid; place-items: center; border: 1px solid rgba(224, 180, 110, .4); border-radius: 50%; color: #f0cb92; font-size: calc(var(--u) * 18); }
+.attrs-row .attrs-info { flex: 1; min-width: 0; }
+.attrs-row .attrs-info strong { display: flex; align-items: baseline; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 14); color: #f7e6cd; }
+.attrs-row .attrs-info strong b { color: #ffd88f; font: 700 calc(var(--u) * 20)/1 Consolas, monospace; }
+.attrs-row .attrs-info strong small { color: #c1a583; font-size: calc(var(--u) * 10); font-weight: 400; }
+.attrs-row .attrs-info p { margin: calc(var(--u) * 4) 0 0; color: rgba(224, 208, 188, .65); font-size: calc(var(--u) * 11); line-height: 1.5; }
+.attrs-row .attr-plus { flex: 0 0 auto; min-width: calc(var(--u) * 72); height: calc(var(--u) * 34); border: 1px solid rgba(240, 196, 125, .62); border-radius: 3px; background: linear-gradient(160deg, #9b5837, #67351f); color: #fff0d6; font: 700 calc(var(--u) * 13)/1 "KaiTi", serif; cursor: pointer; }
+.attrs-row .attr-plus:hover:not(:disabled) { filter: brightness(1.18); border-color: #ffe0a4; }
+.attrs-row .attr-plus:disabled { opacity: .35; cursor: not-allowed; filter: grayscale(.4); }
+.attrs-foot { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 12); color: rgba(220, 204, 184, .62); font-size: calc(var(--u) * 11); line-height: 1.6; }
+.attrs-foot button { margin-left: auto; }
+.bp-wallet { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); margin: calc(var(--u) * 8) 0 calc(var(--u) * 10); }
+.bp-wallet span { display: inline-flex; align-items: baseline; gap: calc(var(--u) * 5); padding: calc(var(--u) * 5) calc(var(--u) * 10); border: 1px solid rgba(226, 176, 108, .32); border-radius: 3px; background: rgba(95, 53, 34, .32); color: #ecdac0; font-size: calc(var(--u) * 11); }
+.bp-wallet b { font: 700 calc(var(--u) * 15)/1 Consolas, "Microsoft YaHei", monospace; color: #ffe0a6; }
+.fu-tab.guide { color: #d9bd90; border-color: rgba(208, 174, 121, .28); }
+.fu-tab.guide::before { content: '↗ '; color: #b8d9d1; }
+.fu-tab.active:disabled { cursor: default; }
+.fu-guide-note { margin: calc(var(--u) * 8) 0 0; padding: calc(var(--u) * 8) calc(var(--u) * 10); border-left: 3px solid #77bfb3; background: rgba(55, 98, 95, .18); color: #b5d7cf; font-size: calc(var(--u) * 11); line-height: 1.65; }
+.fu-card-btn em { display: block; margin-top: 3px; color: #d8b783; font-style: normal; font-size: calc(var(--u) * 10); }
+.look-presets { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 6); margin: calc(var(--u) * 6) 0 calc(var(--u) * 4); }
+.look-presets > span { color: rgba(212, 198, 176, .62); font-size: calc(var(--u) * 10); margin-right: calc(var(--u) * 2); }
+.look-presets .ghost-btn.small { padding: calc(var(--u) * 4) calc(var(--u) * 7); font-size: calc(var(--u) * 10); }

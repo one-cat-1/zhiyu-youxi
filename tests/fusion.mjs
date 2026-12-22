@@ -9,7 +9,8 @@ function check(c, m, x) { if (c) { pass++; log('  ✓ ' + m); } else { fail++; l
 const ev = e => page.eval(e);
 async function waitFor(expr, timeout = 5000, interval = 70) { const s = Date.now(); while (Date.now() - s < timeout) { if (await ev(expr)) return true; await sleep(interval); } return false; }
 async function clickJS(sel) { return ev(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.click(); return true;})()`); }
-async function openModal(type) { await ev(`window.__WMRS__.closeModal(true); window.__WMRS__.openFusionModal(${JSON.stringify(type)})`); await sleep(180); }
+  const PANEL_ROOMS = { career: 'acting_studio', estate: 'home', vehicle: 'garage', 'shop-store': 'market', research: 'research_tower', archive: 'bookstore', bestiary: 'school_old' };
+  async function openModal(type) { await ev(`(()=>{const w=__WMRS__; w.closeModal(true); if(w.ui.dialog){w.dismissDialog();} const room=${JSON.stringify(PANEL_ROOMS)}[${JSON.stringify(type)}]; if(room && w.state.map!=='apartment') w.enterIndoor(room); w.openFusionModal(${JSON.stringify(type)});})()`); await sleep(240); }
 async function tp(x, y, map) { await ev(`window.__WMRS__.teleport(${x},${y}${map ? ',' + JSON.stringify(map) : ''})`); await sleep(120); }
 
 try {
@@ -28,7 +29,6 @@ try {
 
   log('\n=== 2. 现实经营 UI：演员事业 / 置业 / 车库 / 公司 / 研发 / 档案 ===');
   await openModal('career');
-  await clickJS('.fu-tab[data-modal="career"]'); await sleep(160);
   let beforeCash = await ev('__WMRS__.state.career.cash');
   await clickJS('.fu-exp[data-op="audition"][data-role="extra"][data-expr="restrain"]'); await sleep(220);
   let career = await ev('({cash:__WMRS__.state.career.cash, acted:__WMRS__.state.career.actedDay, day:__WMRS__.state.fusion.day, rep:__WMRS__.state.career.rep, last:__WMRS__.state.career.lastResult, txt:document.querySelector(".fu-result")?.textContent||""})');

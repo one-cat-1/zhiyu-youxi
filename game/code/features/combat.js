@@ -244,6 +244,11 @@
         if (e.shield <= 0 && !e.shieldBroken) { e.shieldBroken = true; host.toast('执念护盾碎裂', 'gold', '足够高的单次输出把它打穿了——机制阶段被跳过。'); host.hitFx && host.hitFx('break', e.name, true); }
       }
       if (remain > 0) e.hp = Math.max(0, e.hp - remain);
+      // 伤害跳字：显示实际扣血；被护盾吸收的部分单独用蓝色跳字，便于看清是否打穿护盾
+      const shieldTaken = shieldBefore - e.shield, hpTaken = Math.max(0, dealt - shieldTaken);
+      if (window.Game3D && window.Game3D.spawnDamageNumber) {
+        try { window.Game3D.spawnDamageNumber(e.x, e.y, hpTaken, { crit: !!opts.crit, heavy: !!opts.heavy, sneak: !!opts.sneak, shield: shieldTaken, boss: !!e.boss, height: (e.defId === 'ku' || e.defId === 'yingyue') ? 1.48 : e.boss ? 2.46 : 2.08 }); } catch (err) { /* 跳字失败不影响伤害结算 */ }
+      }
       const stag = opts.heavy ? 0.55 : opts.sneak ? 0.7 : 0.28;
       if (e.hp > 0) { e.state = 'stagger'; e.attackT = 0; e.staggerT = Math.max(e.staggerT || 0, stag); }
       e.phaseWeapon = opts.weapon;
@@ -340,8 +345,10 @@
         if (d <= reach + 48 && (d < 1 || dot(dx / d, dy / d, fx, fy) >= 0)) {
           const roll = R.playerAttackDamage(s, { weaponMul: a.mul, forceCrit: undefined, rng: Math.random });
           const defense = tw.def.defCoeff * 15, dealt = Math.max(1, Math.round(roll.raw - defense));
-          let remain = dealt; if (tw.shield > 0) { const ab = Math.min(tw.shield, remain); tw.shield -= ab; remain -= ab; if (!tw.shield) tw.shieldBroken = true; }
+          const twShieldBefore = tw.shield; let remain = dealt; if (tw.shield > 0) { const ab = Math.min(tw.shield, remain); tw.shield -= ab; remain -= ab; if (!tw.shield) tw.shieldBroken = true; }
           if (remain > 0) tw.hp = Math.max(0, tw.hp - remain);
+          const twAbsorb = twShieldBefore - tw.shield;
+          if (window.Game3D && window.Game3D.spawnDamageNumber) { try { window.Game3D.spawnDamageNumber(tw.x, tw.y, Math.max(0, dealt - twAbsorb), { crit: !!roll.crit, heavy: true, shield: twAbsorb, height: 2.1 }); } catch (err) { /* ignore */ } }
           host.hitFx && host.hitFx(roll.crit ? 'crit' : 'heavy', 'TV怨灵 -' + dealt, roll.crit);
           if (tw.hp <= 0) {
             tw.dead = true;

@@ -566,6 +566,15 @@
       c.fillStyle = 'rgba(12,15,25,.94)'; c.beginPath(); c.arc(w * .73 + 11, h * .22 - 5, 25, 0, Math.PI * 2); c.fill();
     });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })); sky.position.set(0, 0, 0); g.add(sky);
+    // 24 小时昼夜：第二层白昼天空（蓝天/积云/太阳光晕）与夜色天空交叉淡入；额外绘制可移动的太阳和月亮
+    const daySkyTex = canvasTex(1024, 512, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4a91ce'); gr.addColorStop(.38, '#86bde2'); gr.addColorStop(.7, '#cce3ee'); gr.addColorStop(.9, '#f0dcc3'); gr.addColorStop(1, '#c9c3b3'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      const r = mulberry(991); for (let i = 0; i < 20; i++) { const cx = r() * w, cy = h * (.12 + r() * .42), cw = 55 + r() * 150, ch = 10 + r() * 20; c.fillStyle = `rgba(244,248,250,${.18 + r() * .24})`; c.beginPath(); c.ellipse(cx, cy, cw, ch, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(cx + cw * .28, cy - ch * .42, cw * .48, ch * .85, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(cx - cw * .32, cy + ch * .18, cw * .42, ch * .7, 0, 0, Math.PI * 2); c.fill(); }
+      c.save(); c.shadowColor = 'rgba(255,246,206,.95)'; c.shadowBlur = 46; c.fillStyle = 'rgba(255,250,225,.9)'; c.beginPath(); c.arc(w * .24, h * .2, 34, 0, Math.PI * 2); c.fill(); c.restore();
+    });
+    const daySky = new THREE.Mesh(new THREE.SphereGeometry(418, 32, 20), new THREE.MeshBasicMaterial({ map: daySkyTex, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, opacity: 0 })); daySky.renderOrder = -9; sky.renderOrder = -10; g.add(daySky); dyn.daySky = daySky;
+    const sunGroup = new THREE.Group(); const sunOuter = glowSprite(0xffecb8, 120, .7), sunCore = glowSprite(0xfffbe8, 36, 1); sunCore.userData.baseOpacity = 1; sunOuter.userData.baseOpacity = .7; sunGroup.add(sunOuter); sunGroup.add(sunCore); sunGroup.visible = false; g.add(sunGroup); dyn.sunGroup = sunGroup;
+    const moonGroup = new THREE.Group(); const moonOuter = glowSprite(0xb9d4ff, 58, .35), moonCore = glowSprite(0xe8f0ff, 20, .95); moonOuter.userData.baseOpacity = .35; moonCore.userData.baseOpacity = .95; moonGroup.add(moonOuter); moonGroup.add(moonCore); moonGroup.visible = false; g.add(moonGroup); dyn.moonGroup = moonGroup;
 
     // 地面：道路、人行道、路缘、车道线、斑马线、水洼
     floorPlane(g, 116, 13.2, floorMat('asphalt', 116, 13.2, 3.2), 0, -0.012, 8.1);
@@ -1095,23 +1104,37 @@
 
     dyn.sky = sky; dyn.lights = { hemi, amb, moon: moonLight };
     function update(state, time, runtime, engine) {
-      // —— 游戏内昼夜驱动表世界光色：白昼提亮，黄昏偏暖，夜晚回到夜访氛围 ——
+      // —— 表世界完整 24 小时昼夜：00:00–05:00 深夜，05:00–07:00 晨曦，06:00–18:00 太阳运行，17:30–19:30 黄昏，19:30 后夜色 ——
       const mins = (((Number(state.worldMinutes) || 0) % 1440) + 1440) % 1440, hour = mins / 60;
-      const day = hour >= 6 && hour < 18 ? Math.sin((hour - 6) / 12 * Math.PI) : 0;
-      const dusk = hour >= 17.5 && hour < 21 ? Math.max(0, 1 - Math.abs(hour - 19) / 2) : 0;
-      const night = 1 - Math.max(day, dusk);
-      const skyMul = .58 + day * .76 + dusk * .16;
-      if (sky.material) sky.material.color.setRGB(skyMul * (1 + dusk * .12), skyMul * (1 + day * .04), skyMul * (1 - dusk * .08));
-      hemi.intensity = .34 + day * .84 + dusk * .18; hemi.color.setHex(day > .25 ? 0xc6dcf2 : 0x8eaed0);
-      amb.intensity = .12 + day * .16;
-      moonLight.intensity = .24 + day * .5; moonLight.color.setHex(day > .2 ? 0xfff0d2 : 0xffc89b);
-      if (engine && engine.scene) {
-        const bgHex = day > .15 ? 0x6f93b4 : dusk > .25 ? 0x594c55 : 0x16212c;
-        const fogHex = day > .15 ? 0x8ba7bd : dusk > .25 ? 0x6b5b61 : 0x182430;
-        if (engine.scene.background && engine.scene.background.setHex) engine.scene.background.setHex(bgHex);
-        if (engine.scene.fog) { engine.scene.fog.color.setHex(fogHex); engine.scene.fog.density = .0049 + (1 - Math.max(day, dusk)) * .0033; }
+      const angle = (hour - 6) / 12 * Math.PI, sunAlt = Math.sin(angle);
+      const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const day = smooth(-0.06, 0.26, sunAlt), night = 1 - day;
+      const twilight = Math.max(0, 1 - Math.abs(sunAlt) / 0.34) * (1 - day * 0.25);
+      const lerp = (a, b, t) => a + (b - a) * t, mix3 = (a, b, c, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+      const R = 310, cam0 = engine && engine.camera;
+      const sx = (cam0 ? cam0.position.x : 0) + Math.cos(angle) * R * .78, sy = Math.max(-100, sunAlt * R * .62 + 18), sz = (cam0 ? cam0.position.z : 0) - R * .4;
+      const mx = (cam0 ? cam0.position.x : 0) - Math.cos(angle) * R * .72, my = Math.max(12, -sunAlt * R * .58 + 20), mz = (cam0 ? cam0.position.z : 0) - R * .36;
+      const sunVis = Math.max(0, Math.min(1, (sunAlt + .07) * 7)), moonVis = Math.max(0, Math.min(1, (-sunAlt - .04) * 6));
+      if (dyn.sunGroup) { dyn.sunGroup.visible = sunVis > .015; dyn.sunGroup.position.set(sx, sy, sz); dyn.sunGroup.children.forEach(sp => { sp.material.opacity = (sp.userData.baseOpacity == null ? 1 : sp.userData.baseOpacity) * sunVis; }); dyn.sunGroup.children.forEach((sp, i) => { if (i === 0) sp.material.color.setHex(day > .45 ? 0xffefb8 : 0xffb36d); }); }
+      if (dyn.moonGroup) { dyn.moonGroup.visible = moonVis > .015; dyn.moonGroup.position.set(mx, my, mz); dyn.moonGroup.children.forEach(sp => { sp.material.opacity = (sp.userData.baseOpacity == null ? 1 : sp.userData.baseOpacity) * moonVis; }); }
+      const skyMul = .68 + day * .3 + twilight * .08;
+      if (sky.material) sky.material.color.setRGB(skyMul * (1 + twilight * .14), skyMul * (1 + twilight * .04), skyMul * (1 - twilight * .06));
+      if (dyn.daySky) { const op = smooth(-.02, .3, sunAlt); dyn.daySky.material.opacity = op * .96; dyn.daySky.visible = op > .008; }
+      const hemiCol = mix3([112, 136, 178], [216, 236, 255], day).map((v, i) => lerp(v, [255, 214, 185][i], twilight * .35));
+      hemi.intensity = .24 + day * .96 + twilight * .16; hemi.color.setRGB(hemiCol[0] / 255, hemiCol[1] / 255, hemiCol[2] / 255);
+      amb.intensity = .085 + day * .26 + twilight * .04;
+      if (day > .04) {
+        moonLight.position.set(sx, Math.max(4, sy), sz); moonLight.intensity = .45 + day * 1.02; moonLight.color.setRGB(1, lerp(.72, .96, day), lerp(.52, .88, day));
+      } else {
+        moonLight.position.set(mx, Math.max(8, my), mz); moonLight.intensity = .16 + moonVis * .24; moonLight.color.setHex(0x9dbbe6);
       }
-      const lampLevel = .28 + night * .72;
+      if (engine && engine.scene) {
+        const bg = mix3([22, 33, 44], [118, 164, 205], day).map((v, i) => lerp(v, [108, 77, 90][i], twilight * .52));
+        const fc = mix3([24, 36, 48], [164, 194, 216], day).map((v, i) => lerp(v, [122, 91, 102][i], twilight * .52));
+        if (engine.scene.background && engine.scene.background.setRGB) engine.scene.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255);
+        if (engine.scene.fog) { engine.scene.fog.color.setRGB(fc[0] / 255, fc[1] / 255, fc[2] / 255); engine.scene.fog.density = lerp(.0088, .0030, day) + twilight * .0005; }
+      }
+      const lampLevel = .12 + night * .88;
       // LED 屏呼吸 / 片场灯闪烁 / 路灯呼吸
       if (dyn.ledMat) dyn.ledMat.color.setScalar(.9 + .1 * Math.sin(time * 2.3));
       if (dyn.ledGlow) dyn.ledGlow.material.opacity = .22 + .07 * Math.sin(time * 2.1);
@@ -1627,6 +1650,7 @@
     // NPC/怪物/家族等动态实体的统一层可见性
     if (map === 'apartment' && built.filterEntities) built.filterEntities(state, engine.currentFloor, sec, runtime);
     updateEnemyLabels(state, runtime);
+    updateDamageNumbers(state);
   }
   function updateHeldVisuals(state, runtime, time) {
     const driving = !!(runtime && runtime.drive && runtime.drive.active);
@@ -1654,6 +1678,36 @@
     }
   }
   const enemyLabelPool = new Map();
+  const damageNumberPool = [];
+  function spawnDamageNumber(px, py, amount, opts) {
+    opts = opts || {}; const root = document.getElementById('damageLayer'); if (!root) return false;
+    const now = performance.now(), amt = Math.round(Number(amount) || 0), shield = Math.round(Number(opts.shield) || 0);
+    const mk = (text, cls, ddx, ddy, rise) => {
+      const el = document.createElement('div'); el.className = 'dmg-num ' + cls; el.textContent = text; root.appendChild(el);
+      const v = apos(px + (Math.random() - .5) * 16, py + (Math.random() - .5) * 10, (opts.height || (opts.boss ? 2.4 : 2.05)) + ddy);
+      damageNumberPool.push({ el, born: now, life: opts.life || (opts.crit ? 1250 : opts.heavy ? 1100 : 950), world: v, rise: rise || (opts.crit ? 80 : opts.heavy ? 66 : 52), drift: (Math.random() < .5 ? -1 : 1) * (14 + Math.random() * 22) + ddx, scale: opts.crit ? 1.15 : 1 });
+    };
+    if (amt > 0) mk((opts.crit ? '暴击 ' : opts.sneak ? '偷袭 ' : '') + '-' + amt, (opts.crit ? 'crit ' : opts.heavy ? 'heavy ' : '') + (opts.sneak ? 'sneak' : ''), 0, 0);
+    if (shield > 0) mk('护盾 -' + shield, 'shield', 24, .18, 34);
+    return true;
+  }
+  function updateDamageNumbers(state) {
+    const root = document.getElementById('damageLayer'); if (!root) return;
+    if (state.map !== 'apartment') { for (const d of damageNumberPool) { try { d.el.remove(); } catch (e) { /* ignore */ } } damageNumberPool.length = 0; return; }
+    const cam = engine.camera, now = performance.now();
+    for (let i = damageNumberPool.length - 1; i >= 0; i--) {
+      const d = damageNumberPool[i], age = now - d.born, t = age / d.life;
+      if (t >= 1) { try { d.el.remove(); } catch (e) { /* ignore */ } damageNumberPool.splice(i, 1); continue; }
+      const v = d.world.clone().project(cam);
+      if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { d.el.style.opacity = '0'; continue; }
+      const left = (v.x * .5 + .5) * 100 + d.drift * t / W * 100;
+      const top = (-v.y * .5 + .5) * 100 - d.rise * (1 - Math.pow(1 - t, 2)) / H * 100;
+      d.el.style.left = left.toFixed(3) + '%'; d.el.style.top = top.toFixed(3) + '%';
+      d.el.style.opacity = (t < .1 ? t / .1 : 1 - Math.pow(Math.max(0, (t - .58) / .42), 2)).toFixed(3);
+      const sc = d.scale * (1 + .32 * Math.max(0, 1 - age / 110));
+      d.el.style.transform = `translate(-50%, -50%) scale(${sc.toFixed(3)}) rotate(${(d.drift * .25 * t).toFixed(2)}deg)`;
+    }
+  }
   function updateEnemyLabels(state, runtime) {
     const root = document.getElementById('enemyLabels'); if (!root) return;
     const wr = window.__WMRS__;
@@ -1671,7 +1725,7 @@
       let el = enemyLabelPool.get(e.uid);
       if (!el) {
         el = document.createElement('div'); el.className = 'enemy-label';
-        el.innerHTML = '<span class="el-name"></span><div class="el-hp"><i></i></div><div class="el-shield"><i></i></div><div class="el-state"></div>';
+        el.innerHTML = '<span class="el-name"></span><div class="el-hp"><i></i></div><span class="el-hpnum"></span><div class="el-shield"><i></i></div><div class="el-state"></div>';
         root.appendChild(el); enemyLabelPool.set(e.uid, el);
       }
       el.style.display = 'flex'; el.style.left = ((v.x * .5 + .5) * 100).toFixed(2) + '%'; el.style.top = ((-v.y * .5 + .5) * 100).toFixed(2) + '%';
@@ -1680,6 +1734,7 @@
       const nm = (e.name || (e.def && e.def.name) || '异常') + (e.boss ? ' · BOSS' : e.elite ? ' · 精英' : '');
       const nameEl = el.querySelector('.el-name'); if (nameEl.textContent !== nm) nameEl.textContent = nm;
       const hpFill = el.querySelector('.el-hp i'); hpFill.style.width = Math.max(0, Math.min(100, (e.hp / Math.max(1, e.maxHp)) * 100)).toFixed(1) + '%';
+      const hpNum = el.querySelector('.el-hpnum'); if (hpNum) hpNum.textContent = Math.max(0, Math.ceil(e.hp)) + ' / ' + Math.max(1, Math.ceil(e.maxHp));
       const shRow = el.querySelector('.el-shield'), sh = e.shield || 0, msh = e.maxShield || 0;
       shRow.style.display = msh > 0 ? 'block' : 'none'; if (msh > 0) shRow.querySelector('i').style.width = Math.max(0, Math.min(100, sh / msh * 100)).toFixed(1) + '%';
       let st = '游荡'; if (e.alerted) st = e.state === 'telegraph' ? '蓄力攻击' : e.state === 'recover' ? '收招' : e.state === 'stagger' ? '硬直' : '追击';
@@ -1688,6 +1743,7 @@
     }
     for (const [uid, el] of enemyLabelPool) { if (!seen.has(uid)) { el.remove(); enemyLabelPool.delete(uid); } }
   }
+  // 清理旧标签池，避免切换地图后残留
 
   function render(state, runtime, sec, dt) {
     if (!engine.renderer) return;
@@ -1710,7 +1766,7 @@
   function enterIndoor(id) { if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null }; window.Game3DIndoor.currentId = id || 'home'; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } if (engine.currentMap === 'indoor') engine.currentMap = null; }
 
   function getRealDynamics() { try { const b = engine.built && engine.built.realworld; return b && b.getDynamics ? b.getDynamics() : { traffic: [], peds: [] }; } catch (e) { return { traffic: [], peds: [] }; } }
-  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics, enterIndoor,
+  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics, enterIndoor, spawnDamageNumber,
     get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible) }; } };
 
   // 供公寓生成器使用的工具箱

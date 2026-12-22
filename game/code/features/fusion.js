@@ -13,6 +13,21 @@
     career: ['现实经营', '演员事业'], estate: ['现实经营', '置业与装修'], vehicle: ['现实经营', '车库与出行'], 'shop-store': ['现实经营', '店铺与公司'],
     research: ['现实经营', '研发树'], archive: ['调查卷宗', '档案墙'], bestiary: ['调查卷宗', '怪物图鉴']
   };
+  // 经营/调查必须到对应房屋的 3D 室内办理；总览待办只显示状态与“前往”引导
+  const GUIDE_BUILDINGS = {
+    dayplan: ['home', '出租屋 · 韩非的家'], career: ['little_theater', '小剧场'], estate: ['home', '出租屋 · 韩非的家'], vehicle: ['garage', '幸福车行·汽修'],
+    'shop-store': ['market', '古玩旧货市场'], research: ['research_tower', '深空联合研发楼'], archive: ['bookstore', '旧书店'], bestiary: ['school_old', '益民私立学院旧址']
+  };
+  const OP_PANEL = {
+    audition: 'career', 'buy-furniture': 'estate', 'buy-home': 'estate', 'rental-upgrade': 'estate', 'secret-room': 'estate',
+    'buy-vehicle': 'vehicle', 'vehicle-mod': 'vehicle', 'vehicle-service': 'vehicle', commute: 'vehicle', 'drive-start': 'vehicle',
+    'open-store': 'shop-store', 'upgrade-store': 'shop-store', 'register-company': 'shop-store', 'add-dept': 'shop-store', hire: 'shop-store', dismiss: 'shop-store', 'start-project': 'shop-store', 'upgrade-company': 'shop-store',
+    'start-research': 'research', 'start-research-resent': 'research', 'file-evidence': 'archive'
+  };
+  function panelAllowedHere(panelId, s) {
+    if (!s || s.map !== 'indoor' || !s.indoorId) return false;
+    const I = (D.INTERIORS || {})[s.indoorId]; return !!(I && (I.hotspots || []).some(h => h.panel === panelId));
+  }
   function fmt(n) { return Number(n || 0).toLocaleString('zh-CN'); }
   function bar(label, value, max, cls) {
     const pct = Math.max(0, Math.min(100, max > 0 ? value / max * 100 : 0));
@@ -24,8 +39,9 @@
   function nav(active, state) {
     const tabs = [['dayplan', '待办'], ['career', '事业'], ['estate', '居所'], ['vehicle', '车库'], ['shop-store', '店铺'], ['research', '研发'], ['archive', '档案'], ['bestiary', '图鉴']];
     return `<div class="fu-nav">${tabs.map(([id, label]) => {
-      const busy = state.map === 'apartment' && !['dayplan', 'archive', 'bestiary'].includes(id);
-      return `<button class="fu-tab ${active === id ? 'active' : ''}" data-action="fusion" data-op="open" data-modal="${id}" ${busy ? 'title="回到表世界休整期可打开"' : ''}>${label}${busy ? ' · 封闭' : ''}</button>`;
+      if (id === active) return `<span class="fu-tab active" aria-current="page">${label}</span>`;
+      const gd = GUIDE_BUILDINGS[id], inApt = state.map === 'apartment';
+      return `<button class="fu-tab guide" data-action="fusion" data-op="guide" data-modal="${id}" ${inApt ? 'disabled title="先回到表世界，再去对应房屋"' : 'title="前往对应房屋室内办理"'}>${label}${gd ? ' · ' + esc(gd[1].split(' · ')[0]) : ''}</button>`;
     }).join('')}<button class="fu-tab" data-action="fusion" data-op="close">返回探索</button></div>`;
   }
   function lockNote(reason) { return `<p class="fu-note warn">${esc(reason)}</p>`; }
@@ -101,7 +117,7 @@
     function updateHUD(s, runtime) {
       const info = R.clockInfo(s);
       const fc = document.getElementById('fusionClock');
-      if (fc) { fc.textContent = info.phase + ' · ' + info.countdownText; fc.classList.toggle('warn', info.warn); fc.classList.toggle('urgent', info.urgent); }
+      if (fc) { fc.textContent = info.hourPhase + ' ' + info.text + ' · ' + info.countdownText; fc.title = '表世界 24 小时制：06:00 日出、18:00 日落，天色与街灯随游戏内时间来去'; fc.classList.toggle('warn', info.warn); fc.classList.toggle('urgent', info.urgent); }
       const bc = document.getElementById('blackboxCountdown');
       if (bc) {
         if (s.map === 'apartment' && s.fusion.timeUnlocked) {
@@ -163,18 +179,19 @@
       const obj = host.getObjective ? host.getObjective() : '';
       const settlement = s.fusion.recentSettlement;
       const inApt = s.map === 'apartment';
-      const mgr = (id, title, desc) => `<button class="fu-card-btn" data-action="fusion" data-op="open" data-modal="${id}" ${inApt ? 'disabled' : ''}><strong>${title}</strong><span>${esc(desc)}</span>${inApt ? '<em>仅表世界休整期可用</em>' : ''}</button>`;
+      const mgr = (id, title, desc) => `<button class="fu-card-btn" data-action="fusion" data-op="guide" data-modal="${id}" ${inApt ? 'disabled' : ''}><strong>${title}</strong><span>${esc(desc)}</span><em>${inApt ? '先回到表世界，再去对应房屋' : '前往「' + esc((GUIDE_BUILDINGS[id] || ['', '对应房屋'])[1]) + '」室内办理 →'}</em></button>`;
       const weapon = R.getWeapon(s);
       const lostList = s.fusion.lastLoss ? `最近损失：${esc(s.fusion.lastLoss.message)}` : '今晚暂无死亡损失记录。';
       return host.modalHead('第 ' + s.fusion.day + ' 日 · ' + info.phase + ' ' + info.text, '现实休整 · 今日待办', '昼夜窗口：06:00–23:59 白昼 / 00:00–04:00 午夜黑盒 · 按 Y 随时回看', true) +
         `<div class="modal-body fu-body">${nav('dayplan', s)}${resBox(s)}
+        <p class="fu-guide-note"><b>这里只查看状态与今日待办，不能直接办理经营。</b> 事业、置业、车库、店铺、研发与档案都必须先走到对应房屋门口按 E 进入 3D 室内，再到柜台、展车、摄影机、终端或档案架旁按 E 办理；点下面的按钮只会把你送到那栋房子。</p>
         <div class="fu-three">
           <section class="fu-panel"><h4>主线目标</h4><p class="fu-main-obj">${esc(obj)}</p><p class="fu-small">第 ${ch} 章 · 已找回拼图 ${host.patchesCount()} / 7 · 里世界死亡 ${s.nightDeathCount || 0} 次</p>
-            <div class="fu-actions"><button class="ghost-btn small" data-action="fusion" data-op="open" data-modal="archive">整理档案（完整度 ${R.archiveComplete(s)}%）</button><button class="ghost-btn small" data-action="fusion" data-op="open" data-modal="bestiary">怪物图鉴</button></div>
+            <div class="fu-actions"><button class="ghost-btn small" data-action="fusion" data-op="guide" data-modal="archive" ${inApt ? 'disabled' : ''}>前往旧书店 · 整理档案（${R.archiveComplete(s)}%）</button><button class="ghost-btn small" data-action="fusion" data-op="guide" data-modal="bestiary" ${inApt ? 'disabled' : ''}>前往旧校舍 · 怪物图鉴</button></div>
             ${settlement ? `<button class="solid-btn small" data-action="fusion" data-op="open-settlement">查看最近结算 · 第 ${settlement.day} 夜</button>` : ''}
             ${s.fusion.lastLoss ? `<button class="ghost-btn small" data-action="fusion" data-op="open-loss">查看最近损失清单</button>` : ''}
           </section>
-          <section class="fu-panel"><h4>经营可选</h4><div class="fu-stack">
+          <section class="fu-panel"><h4>经营地点（需亲自前往对应房屋）</h4><div class="fu-stack">
             ${mgr('career', '演员事业', '演技造诣 ' + R.actingGrade(s) + ' · 温情 ' + s.career.warm + ' / 残响 ' + s.career.resent)}
             ${mgr('estate', '置业与装修', hs.homeName + ' · 舒适 ' + hs.comfort + ' / 安防 ' + hs.security + ' / 灵性 ' + hs.spiritual)}
             ${mgr('vehicle', '车库与出行', s.vehicle.owned ? '车辆：' + ((D.VEHICLES.find(x => x.id === s.vehicle.owned) || {}).name || '') : '尚未购车')}
@@ -395,11 +412,24 @@
         if (ui.modal) host.renderModal();
       };
       if (op === 'close') { host.closeModal(); return; }
+      // 所有经营/归档“办理”动作：必须身处提供该功能的房屋室内（大厅待办点文字不再直接完成任何经营）
+      const needPanel = OP_PANEL[op];
+      if (needPanel && !panelAllowedHere(needPanel, s)) {
+        const gd = GUIDE_BUILDINGS[needPanel] || ['', '对应房屋'];
+        host.audio && host.audio.ui && host.audio.ui('deny');
+        host.toast('这里不能办理 · 请前往对应房屋室内', 'amber', '请到「' + gd[1] + '」室内，走到柜台/展车/摄影机/终端/档案架旁按 E 办理。');
+        return;
+      }
+      if (op === 'guide') {
+        const target = btn.dataset.modal, gd = GUIDE_BUILDINGS[target];
+        if (!gd || !host.goToBuilding) { host.toast('无法前往该地点', 'red'); return; }
+        if (s.map === 'apartment') { host.toast('这里去不了', 'amber', '先从里世界回到表世界，再去对应房屋。'); return; }
+        host.goToBuilding(gd[0], gd[1], target); return;
+      }
       if (op === 'open') {
         const target = btn.dataset.modal;
-        if (s.map === 'apartment' && !['dayplan', 'archive', 'bestiary', 'prep', 'settlement', 'deathLoss'].includes(target)) {
-          host.audio && host.audio.ui && host.audio.ui('deny'); host.toast('里世界无法打开经营面板', 'amber', '回表世界休整期再处理事业、居所、车库、公司与研发。'); return;
-        }
+        const overview = ['dayplan', 'prep', 'settlement', 'deathLoss'].includes(target);
+        if (!overview && !panelAllowedHere(target, s)) { host.audio && host.audio.ui && host.audio.ui('deny'); host.toast('需要前往对应房屋室内', 'amber', '从待办/面板上方点「前往 · 地点」，或走到对应房屋门口按 E 进入室内后再办理。'); return; }
         host.openModal({ type: target }); return;
       }
       if (op === 'open-settlement') { host.openModal({ type: 'settlement', settlement: s.fusion.recentSettlement }); return; }
@@ -428,7 +458,7 @@
         const res = R.commute(s, btn.dataset.dest);
         if (!res.ok) { host.toast(res.reason, 'red'); return; }
         host.closeModal(true);
-        host.teleport(res.x, res.y);
+        host.teleport(res.x, res.y, 'realworld');
         host.toast('驾车抵达 · ' + res.name, 'teal', '燃油 -10 · 游戏时间 +10 分钟 · 车辆只服务现实出行');
         host.save(false); host.updateHUD(true); return;
       }

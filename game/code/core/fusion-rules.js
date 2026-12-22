@@ -52,9 +52,10 @@
   function fmtMinutes(m) { m = Math.max(0, Math.round(m)); return pad2(Math.floor(m / 60)) + ':' + pad2(Math.floor(m % 60)); }
   function clockInfo(s) {
     const m = normMinutes(s.worldMinutes), window = isNightWindow(m), phase = timePhase(m);
+    const h = m / 60, hourPhase = h < 5 ? '深夜' : h < 8 ? '清晨' : h < 12 ? '上午' : h < 17 ? '白昼' : h < 19.5 ? '黄昏' : h < 22 ? '夜晚' : '深夜';
     const missedPending = !!(s.fusion && s.fusion.timeUnlocked && s.map !== 'apartment' && window && s.fusion.windowCountdownActive && !s.fusion.windowVisited);
     return {
-      text: fmtMinutes(m), phase, window,
+      text: fmtMinutes(m), phase, hourPhase, hour: h, window,
       untilMidnight: untilMidnight(m), untilDawn: untilDawn(m),
       missedPending,
       countdownText: s.map === 'apartment' ? (window ? '距 04:00 强制撤离 ' + fmtMinutes(Math.max(0, 240 - m)) : '窗口已关闭') : (window ? (missedPending ? '未赴约 · 黑盒侵蚀倒计时 ' : '午夜窗口开启 · 可戴头盔进入 ') + fmtMinutes(Math.max(0, 240 - m)) : '距午夜黑盒开启 ' + fmtMinutes(untilMidnight(m))),
@@ -561,7 +562,7 @@
   function commute(s, destId) {
     if (!s.vehicle.owned) return { ok: false, reason: '还没有购买车辆' };
     const dest = COMMUTE_SPOTS[destId]; if (!dest) return { ok: false, reason: '未知目的地' };
-    if (s.map !== 'realworld') return { ok: false, reason: '只能在表世界驾车通勤' };
+    if (s.map !== 'realworld' && s.map !== 'indoor') return { ok: false, reason: '只能在表世界/车库驾车通勤' };
     if (s.vehicle.fuel < 10) return { ok: false, reason: '燃油不足，先去车库加油' };
     s.vehicle.fuel = Math.max(0, s.vehicle.fuel - 10);
     s.vehicle.trips = (s.vehicle.trips || 0) + 1; s.vehicle.lastDestination = destId;
