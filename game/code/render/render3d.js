@@ -12,6 +12,7 @@
   // ---------- 比例与坐标 ----------
   const APT_S = 0.025, APT_H = 3.3, APT_WALL_H = APT_H - .16, APT_EYE = 1.62;
   const RW_S = 0.04, RW_EYE = 1.68;
+  const IND_S = 0.025, IND_EYE = 1.62;
   const W = 1280, H = 720;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -33,6 +34,7 @@
   function apos(x, y, h) { const z = aptZone(x, y); return new THREE.Vector3((x - 640) * APT_S, aptElevAt(x, y) + (h || 0), (z.ly - 300) * APT_S); }
   function rpos(px, py, h) { return new THREE.Vector3((px - 1300) * RW_S, h || 0, (py - 400) * RW_S); }
   const rwX = px => (px - 1300) * RW_S, rwZ = py => (py - 400) * RW_S;
+  function ipos(px, py, h) { return new THREE.Vector3((px - 600) * IND_S, h || 0, (py - 400) * IND_S); }
 
   // ---------- 材质缓存 ----------
   const colors = {
@@ -438,6 +440,84 @@
 
   // 让 makePerson 的 clone 保持内部引用（眼睛、鱼缸等按名字/子对象找回）
   function findByName(group, name) { return group.getObjectByName(name); }
+
+  // ============================================================
+  // 玩家手持物与攻击手臂：所有形象共用；武器/道具真实握在手上
+  // ============================================================
+  function makeHeldItemMesh(id) {
+    const g = new THREE.Group(); const wood = lam(0x6d4c30), steel = lam(0x9aa7a9), dark = lam(0x20262b), red = lam(0x8f2d34), brass = lam(0xc49a5e);
+    if (!id || id === 'bare') return null;
+    if (id === 'cudgel') { cyl(g, .045, .06, .86, wood, 0, .46, 0, 8); cyl(g, .062, .062, .12, dark, 0, .86, 0, 8); sph(g, .06, wood, 0, .93, 0); }
+    else if (id === 'steel_pipe') { cyl(g, .04, .046, 1.04, steel, 0, .53, 0, 8); cyl(g, .058, .058, .09, lam(0x526065), 0, 1.03, 0, 8); }
+    else if (id === 'kitchen_knife') { box(g, .07, .24, .055, wood, 0, .1, 0); box(g, .14, .62, .025, steel, 0, .54, 0); box(g, .16, .05, .06, dark, 0, .24, 0); }
+    else if (id === 'crowbar') { cyl(g, .028, .035, 1.02, lam(0x5c6a6c), 0, .52, 0, 7); box(g, .2, .07, .07, lam(0x5c6a6c), .07, 1.04, 0); box(g, .08, .15, .07, lam(0x5c6a6c), .16, .96, 0); }
+    else if (id === 'resentment_knife') { box(g, .075, .26, .055, lam(0x3c2420), 0, .11, 0); box(g, .16, .52, .022, lam(0xaab9bc), 0, .47, 0); box(g, .12, .42, .028, bas(0x6e2a33), .01, .42, .02); }
+    else if (id === 'bug_blade') { box(g, .08, .24, .06, lam(0x3e3a26), 0, .11, 0); box(g, .17, .5, .035, lam(0x7e8f55), 0, .46, 0); for (let i = 0; i < 5; i++) sph(g, .028, bas(0xa8c75c), .04, .3 + i * .1, .03); }
+    else if (id === 'rust_needle') { box(g, .06, .2, .06, lam(0x3a3029), 0, .09, 0); cyl(g, .012, .03, .72, lam(0x9c7a5d), 0, .54, 0, 6); box(g, .2, .035, .05, lam(0x4b3a2b), 0, .22, 0); }
+    else if (id === 'child_blade') { box(g, .065, .2, .055, lam(0x3a2d3d), 0, .1, 0); box(g, .13, .44, .024, lam(0xb4b1c4), 0, .42, 0); for (let i = 0; i < 3; i++) box(g, .15, .035, .03, bas(0xd1c4a7), 0, .26 + i * .16, .01); }
+    else if (id === 'frost_apron') { box(g, .52, .18, .1, lam(0x7d7064), 0, .02, 0); const cloth = box(g, .44, .72, .09, lam(0xaccfd7), 0, .36, 0, 0, 0, .06); for (let i = 0; i < 6; i++) cyl(g, .01, .03, .22, bas(0xc9eff5), -.14 + i * .055, .22 + (i % 2) * .1, .04, 5).rotation.z = .5; }
+    else if (id === 'gluttony_knives') { const a = g; for (let i = -1; i <= 1; i++) { const k = new THREE.Group(); k.position.set(i * .11, 0, 0); k.rotation.z = i * .18; box(k, .06, .2, .045, lam(0x39231e), 0, .1, 0); box(k, .11, .42, .02, lam(0xaab8b8), 0, .41, 0); box(k, .09, .3, .025, bas(0x8f2932), 0, .38, .015); g.add(k); } }
+    else if (id === 'eye_doll') { sph(g, .17, lam(0x7a5b62), 0, .28, 0, 1, 1.15, .9); sph(g, .13, lam(0x9a767e), 0, .5, 0, .95, .95, .9); for (const sx of [-.06, .06]) { sph(g, .032, bas(0xf3ebe2), sx, .52, .115); sph(g, .014, bas(0x1b1718), sx, .52, .138); } box(g, .24, .05, .08, lam(0x4b3941), 0, .12, .02); }
+    else if (id === 'faceless_shard') { box(g, .08, .24, .06, lam(0x152636), 0, .1, 0); box(g, .15, .56, .022, lam(0xc7d3d8), 0, .49, 0); box(g, .11, .42, .028, bas(0x7c9aa8), .01, .48, .02); }
+    else if (id === 'warden_coat') { box(g, .56, 1.0, .16, lam(0x3a3531), 0, .56, 0, 0, 0, .03); box(g, .68, .22, .26, lam(0x413b35), 0, 1.02, 0); for (let i = 0; i < 7; i++) box(g, .03, .09 + (i % 3) * .04, .02, bas(0x7c5f4a), -.2 + i * .065, .55 + (i % 2) * .15, .085); }
+    else if (id === 'soul_cleaver') { cyl(g, .055, .065, .38, lam(0x342423), 0, .19, 0, 8); const blade = box(g, .34, 1.05, .055, lam(0x9caeb2), .08, .86, 0); box(g, .38, .14, .08, lam(0x4a3a35), .03, .38, 0); for (let i = 0; i < 4; i++) { const w = cyl(g, .01, .02, .22, bas(0xd5825c, { transparent: true, opacity: .7 }), -.1 + i * .07, .46 + i * .1, .01, 5); w.rotation.z = .8 + i * .4; } const gl = glowSprite(0xff875e, 1.1, .32); gl.position.set(.08, .8, 0); g.add(gl); }
+    else if (id === 'candle') { cyl(g, .06, .065, .16, brass, 0, .08, 0, 10); cyl(g, .035, .04, .34, red, 0, .3, 0, 9); sph(g, .05, bas(0xffd57e), 0, .52, 0, .7, 1.2, .7); const gl = glowSprite(0xffaa5a, .9, .55); gl.position.set(0, .52, 0); g.add(gl); }
+    else if (id === 'soup' || id === 'special') { sph(g, .17, lam(0xd6cbb8), 0, .1, 0, 1.1, .48, 1); cyl(g, .14, .12, .035, bas(id === 'special' ? 0xd7a14e : 0xb78655), 0, .19, 0, 14); if (id === 'special') { sph(g, .06, lam(0x7d3c2e), 0, .22, 0, 1.2, .55, 1); cyl(g, .045, .045, .02, bas(0xe8dcb9), .02, .23, .08, 9); } }
+    else if (id === 'ring') { const tor = new THREE.Mesh(new THREE.TorusGeometry(.075, .022, 7, 16), brass); tor.position.set(0, .16, 0); tor.rotation.x = .9; g.add(tor); sph(g, .036, bas(0x8f3340), 0, .25, .02); }
+    else if (id === 'talisman') { const p = box(g, .13, .34, .018, bas(0xe0c16e), 0, .22, 0); p.rotation.z = .1; for (let i = 0; i < 4; i++) box(g, .075, .018, .02, lam(0x7f2e27), 0, .13 + i * .06, .015); const gl = glowSprite(0xffd88b, .7, .28); gl.position.set(0, .25, .04); g.add(gl); }
+    else if (id === 'bottle') { cyl(g, .055, .065, .26, lam(0x7ca7ae, { transparent: true, opacity: .6 }), 0, .14, 0, 8); cyl(g, .025, .03, .1, lam(0x5e8087, { transparent: true, opacity: .65 }), 0, .31, 0, 8); }
+    else if (id === 'cursed_photo' || id === 'film_script' || id === 'cursed_homework') { box(g, .28, .38, .025, lam(id === 'cursed_photo' ? 0x6b5d51 : id === 'film_script' ? 0xd6c8a9 : 0xbab9a8), 0, .22, 0, 0, 0, .06); for (let i = 0; i < 4; i++) box(g, .2, .014, .03, lam(0x3c342d), 0, .14 + i * .055, .017); }
+    else if (id === 'goldfish') { sph(g, .16, new THREE.MeshPhongMaterial({ color: 0x9fdbe6, transparent: true, opacity: .35, shininess: 120 }), 0, .18, 0, 1, .9, 1); cyl(g, .17, .14, .05, dark, 0, .02, 0, 12); sph(g, .035, bas(0xf0a55b), -.04, .16, 0, 1.3, .7, .75); }
+    else if (id === 'cursed_homework') { box(g, .26, .36, .03, lam(0xb6b6a6), 0, .22, 0, 0, 0, -.06); }
+    else if (id === 'cinema_pass' || id === 'teacher_pass') { box(g, .24, .16, .025, lam(id === 'cinema_pass' ? 0x34586b : 0x806c4d), 0, .14, 0, 0, 0, .08); }
+    else { // 通用小道具：书本 / 短棍
+      box(g, .14, .32, .05, lam(0x7a5a43), 0, .22, 0, 0, 0, .06);
+    }
+    g.userData.heldId = id; return g;
+  }
+  function makeHeldRig(sleeveColor, firstPerson) {
+    const group = new THREE.Group();
+    const sleeveMat = lam(sleeveColor || 0x2a3342);
+    const sleeve = box(group, .155, .15, .46, sleeveMat, 0, -.08, firstPerson ? .25 : -.25);
+    const cuff = box(group, .17, .165, .08, lam(0x1a222d), 0, -.075, firstPerson ? .05 : -.05);
+    const hand = sph(group, .085, lam(0xd4b597), 0, 0, 0, 1.1, .95, 1.05);
+    const fingers = box(group, .13, .06, .12, lam(0xc5a383), 0, -.015, firstPerson ? -.025 : .025);
+    const anchor = new THREE.Group(); group.add(anchor);
+    const rig = { group, anchor, sleeve, cuff, hand, fingers, currentId: '', firstPerson };
+    group.userData.rig = rig; return rig;
+  }
+  function setRigItem(rig, id) {
+    id = id || '';
+    if (rig.currentId === id) return;
+    rig.currentId = id;
+    while (rig.anchor.children.length) rig.anchor.remove(rig.anchor.children[0]);
+    const mesh = makeHeldItemMesh(id);
+    if (mesh) { mesh.scale.setScalar(rig.firstPerson ? 1 : .95); if (['candle','soup','special','ring','talisman','goldfish','bottle','cursed_photo','film_script','cinema_pass','teacher_pass'].includes(id)) mesh.rotation.z = rig.firstPerson ? -.35 : -.5; rig.anchor.add(mesh); }
+  }
+  function heldDisplayId(state, runtime) {
+    if (runtime && runtime.heldVisual && runtime.heldVisualUntil > Date.now()) return runtime.heldVisual;
+    if (!state) return '';
+    const inst = (state.weapons || []).find(w => w.uid === (state.equipped && state.equipped.weapon));
+    if (inst && inst.dur > 0 && inst.id !== 'bare') return inst.id;
+    return '';
+  }
+  function poseRig(rig, state, runtime, time, first) {
+    const c = (runtime && runtime.combat) || {};
+    let pitch = -0.45, roll = first ? 0.12 : 0.16, px = 0, py = 0, pz = 0;
+    if (c.blocking && !c.action) { pitch = .25; roll = first ? .85 : .65; px = first ? -.12 : .08; py = first ? .04 : -.02; }
+    if (c.action) {
+      const a = c.action;
+      if (a.kind === 'dodge') { pitch = -1.05; roll = -.4; py = first ? -.12 : -.06; }
+      else if (a.phase === 'telegraph') { const t = Math.max(0, Math.min(1, a.t / Math.max(.08, a.windup || .4))); pitch = -.45 - (a.kind === 'heavy' ? .72 : .48) * t; roll += (first ? .25 : .18) * t; py += (first ? .04 : -.03) * t; }
+      else if (a.phase === 'active') { pitch = a.kind === 'heavy' ? 1.15 : .9; roll = first ? -.25 : -.2; px = first ? .05 : -.06; py = first ? -.02 : -.06; }
+      else { const t = Math.max(0, Math.min(1, a.t / Math.max(.05, a.recover || .45))); const swing = Math.max(0, 1 - t * 3.4); pitch = -.45 + swing * (a.kind === 'heavy' ? 1.45 : 1.0); roll = (first ? .12 : .16) - swing * (first ? .36 : .28); py += -swing * (first ? .02 : .04); }
+    }
+    if (state && state.player && state.player.moving && !c.action) { const sp = (runtime && runtime.myRunning) ? 12 : 8; px += Math.sin(time * sp) * (first ? .012 : .008); py += Math.abs(Math.sin(time * sp)) * (first ? .016 : .012); }
+    if (!first) { const cr = state && state.crouch ? .86 : 1; rig.group.scale.setScalar(cr); }
+    rig.group.rotation.set(first ? -pitch : pitch, first ? .16 : .12, roll);
+    if (first) rig.group.position.set(.35 + px, -.42 + py, -.62 + pz);
+    else rig.group.position.set(-.36 + px, 1.05 + py, .16 + pz);
+  }
 
   // ---------- 公共：动态交互标记 ----------
   function buildInteractMarkers(mapId, parent, kitRef) {
@@ -1147,13 +1227,18 @@
     const hand = sph(arm, .054, lam(0xd4b597), .012, .02, -.23, 1.1, .86, 1.15);
     const torch = new THREE.Group(); torch.position.set(.018, .04, -.30); torch.rotation.set(.03, .06, 0);
     cyl(torch, .025, .029, .24, lam(0xb89c64), 0, 0, 0, 10).rotation.x = Math.PI / 2; cyl(torch, .042, .029, .06, lam(0x252a2c), 0, 0, -.145, 12).rotation.x = Math.PI / 2; const lens = new THREE.Mesh(new THREE.CircleGeometry(.034, 14), bas(0xfff0c6, { toneMapped: false })); lens.position.set(0, 0, -.178); torch.add(lens); arm.add(torch);
-    arm.visible = false; engine.arm = arm; engine.camera.add(arm); engine.armBasePos = { x: .37, y: -.42, z: -.64 };
+    arm.position.x = -.37;
+    arm.visible = false; engine.arm = arm; engine.camera.add(arm); engine.armBasePos = { x: -.37, y: -.42, z: -.64 };
+    // 右手武器/道具握持臂：第一人称与第三人称共用同一套攻击姿态
+    engine.fpRig = makeHeldRig(0x24374b, true); engine.fpRig.group.position.set(.35, -.42, -.62); engine.fpRig.group.visible = false; engine.camera.add(engine.fpRig.group);
+    engine.selfRig = makeHeldRig(0x4b3a35, false); engine.selfRig.group.visible = false;
     engine.debug.threeRev = THREE.REVISION;
   }
   function applyCameraLighting(mapId) {
     if (mapId === 'apartment') { engine.scene.background = new THREE.Color(0x05070b); engine.scene.fog = new THREE.FogExp2(0x05070b, 0.022); engine.scene.fog.color.setHex(0x05070b); }
+    else if (mapId === 'indoor') { engine.scene.background = new THREE.Color(0x15110f); engine.scene.fog = new THREE.FogExp2(0x171310, 0.011); engine.scene.fog.color.setHex(0x171310); }
     else { engine.scene.background = new THREE.Color(0x16212c); engine.scene.fog = new THREE.FogExp2(0x182430, 0.0082); }
-    engine.scene.fog.density = mapId === 'apartment' ? 0.022 : 0.0082;
+    engine.scene.fog.density = mapId === 'apartment' ? 0.022 : mapId === 'indoor' ? 0.011 : 0.0082;
   }
   function ensureBuilt(mapId) {
     if (engine.built[mapId]) return engine.built[mapId];
@@ -1206,6 +1291,7 @@
       // 第三人称：游戏逻辑在主循环里算好带墙体/家具避障与天花/地面高度限制的相机位姿，这里直接应用并看向角色上身
       // 仍需维护当前楼层/基座等引擎状态（公寓按 engine.currentFloor 只渲染当前层 ±1，漏掉会让整栋楼被剔除成黑屏）
       if (mapId === 'apartment') { engine.currentFloor = D.floorAtY(p.y); engine.floorBase = aptZone(p.x, p.y).base; engine.baseEye = aptElevAt(p.x, p.y) + APT_EYE; }
+      else if (mapId === 'indoor') { engine.floorBase = 0; engine.baseEye = IND_EYE; }
       else { engine.floorBase = 0; engine.baseEye = RW_EYE; }
       const c = runtime.cam3p;
       cam.position.set(c.x, c.y, c.z); cam.up.set(0, 1, 0); cam.lookAt(c.tx, c.ty, c.tz);
@@ -1219,6 +1305,11 @@
       const bob = p.moving ? Math.sin(p.anim * 13) * .028 : Math.sin(time * 1.7) * .008;
       eye = aptElevAt(p.x, p.y) + APT_EYE * crouch + bob;
       engine.baseEye = eye; engine.floorBase = aptZone(p.x, p.y).base; engine.currentFloor = D.floorAtY(p.y);
+    } else if (mapId === 'indoor') {
+      x = (p.x - 600) * IND_S; z = (p.y - 400) * IND_S;
+      const crouch = state.crouch ? .88 : 1;
+      const bob = p.moving ? Math.sin(p.anim * 12) * .024 : Math.sin(time * 1.6) * .006;
+      eye = IND_EYE * crouch + bob; engine.baseEye = eye; engine.floorBase = 0;
     } else {
       x = rwX(p.x); z = rwZ(p.y); const bob = p.moving ? Math.sin(p.anim * 12) * .026 : Math.sin(time * 1.6) * .006; eye = (state.crouch ? 1.3 : RW_EYE) + bob;
     }
@@ -1484,6 +1575,12 @@
       selfGroup.rotation.x = mv ? (running ? 0.07 : 0.04) : 0;
       selfGroup.rotation.z = mv ? Math.sin(sec * sp) * (running ? 0.05 : 0.035) : Math.sin(sec * 1.1) * 0.008;
     }
+    // 所有玩家形象（骨骼 GLB / 静态 GLB / 内置低模）通用：挥砍时整体前压，握持臂同步挥动
+    const ca = runtime && runtime.combat && runtime.combat.action;
+    if (ca && ca.kind !== 'dodge') {
+      if (ca.phase === 'telegraph') selfGroup.rotation.x -= 0.15 * Math.min(1, ca.t / Math.max(0.08, ca.windup || 0.4));
+      else if (ca.phase === 'recover') { const sw = Math.max(0, 1 - ca.t / Math.max(0.1, ca.recover || 0.45) * 3.2); selfGroup.rotation.x -= 0.25 * sw; selfGroup.rotation.z += (ca.kind === 'heavy' ? 0.08 : 0.045) * sw; }
+    }
   }
 
   function update(sec, state, runtime, dt) {
@@ -1494,6 +1591,7 @@
     if (built.update) built.update(state, sec, runtime, engine);
     try { updatePeerLayer(state, runtime, sec, dt); } catch (e) { /* 队友显示失败不影响主渲染 */ }
     try { updateSelfLayer(state, runtime, sec, dt); } catch (e) { /* 自身模型显示失败不影响主渲染 */ }
+    updateHeldVisuals(state, runtime, sec);
     // 手电
     const lightOn = state.map === 'apartment' ? (state.flashlight && state.battery > 0) : false;
     engine.flashlight.intensity = lightOn ? 1.78 * (.94 + .06 * Math.sin(sec * 2.7)) : 0;
@@ -1509,6 +1607,9 @@
       const p = state.player;
       // 1044 / 1031 / 1034 / 1052 关键暖光点
       if (f === 4) { const tv = aptZone(p.x, p.y); }
+    } else if (map === 'indoor') {
+      const q = ipos(state.player.x, state.player.y, 2.55);
+      glow = { x: q.x, y: q.y, z: q.z, color: 0xffd3a0, intensity: .34, dist: 15 };
     } else {
       const pHour = ((((Number(state.worldMinutes) || 0) % 1440) + 1440) % 1440) / 60;
       const pDay = pHour >= 6 && pHour < 18 ? Math.sin((pHour - 6) / 12 * Math.PI) : 0;
@@ -1517,12 +1618,78 @@
     if (glow) { engine.localGlow.color.setHex(glow.color || 0xffc986); engine.localGlow.intensity = (map === 'apartment' ? 2.15 : 1.0) * glow.intensity; engine.localGlow.distance = (glow.dist || 9) * 1.25; engine.localGlow.position.set(glow.x, glow.y, glow.z); } else engine.localGlow.intensity = 0;
     // NPC/怪物/家族等动态实体的统一层可见性
     if (map === 'apartment' && built.filterEntities) built.filterEntities(state, engine.currentFloor, sec, runtime);
+    updateEnemyLabels(state, runtime);
+  }
+  function updateHeldVisuals(state, runtime, time) {
+    const driving = !!(runtime && runtime.drive && runtime.drive.active);
+    const id = driving ? '' : heldDisplayId(state, runtime);
+    const av = (window.GameData.AVATARS || []).find(a => a.id === state.avatar) || window.GameData.AVATARS[0];
+    let sleeveHex = 0x24374b; try { sleeveHex = av && av.color ? new THREE.Color(av.color).getHex() : sleeveHex; } catch (e) { /* ignore */ }
+    const fp = engine.fpRig;
+    if (fp) {
+      const vis = !!id && !engine.thirdPerson && !driving && !(runtime && runtime.peep);
+      fp.group.visible = vis;
+      if (vis) {
+        if (fp.group.userData.sleeveHex !== sleeveHex) { fp.group.userData.sleeveHex = sleeveHex; fp.sleeve.material = lam(sleeveHex); fp.cuff.material = lam(0x1b232c); }
+        setRigItem(fp, id); poseRig(fp, state, runtime, time, true);
+      }
+    }
+    const sr = engine.selfRig;
+    if (sr) {
+      const third = !!(runtime && !driving && runtime.viewMode === 'third' && runtime.cam3p);
+      if (third && selfGroup.visible && id) {
+        if (sr.group.parent !== selfGroup) selfGroup.add(sr.group);
+        sr.group.visible = true;
+        if (sr.group.userData.sleeveHex !== sleeveHex) { sr.group.userData.sleeveHex = sleeveHex; sr.sleeve.material = lam(sleeveHex); sr.cuff.material = lam(0x1b232c); }
+        setRigItem(sr, id); poseRig(sr, state, runtime, time, false);
+      } else sr.group.visible = false;
+    }
+  }
+  const enemyLabelPool = new Map();
+  function updateEnemyLabels(state, runtime) {
+    const root = document.getElementById('enemyLabels'); if (!root) return;
+    const wr = window.__WMRS__;
+    if (state.map !== 'apartment' || (runtime && runtime.dying) || (wr && wr.ui && (wr.ui.modal || (wr.ui.screen !== 'playing' && wr.ui.screen !== 'dialog')))) { root.style.display = 'none'; return; }
+    root.style.display = 'block';
+    const cam = engine.camera, seen = new Set(), list = (runtime.enemies || []).slice();
+    if (runtime.tvWraith && !runtime.tvWraith.dead && runtime.tvGhost) list.push(runtime.tvWraith);
+    for (const e of list) {
+      if (!e || e.dead) continue;
+      let wx, wz, wy;
+      if (e.def === D.ENEMY_MAP.tv_wraith && runtime.tvGhost) { const q = apos(runtime.tvGhost.x, runtime.tvGhost.y, 2.2); wx = q.x; wy = q.y; wz = q.z; }
+      else { const def = e.def || {}; const h = (e.defId === 'ku' || e.defId === 'yingyue') ? 1.45 : (e.boss ? 2.45 : 2.08); const q = apos(e.x, e.y, h); wx = q.x; wy = q.y; wz = q.z; }
+      const v = new THREE.Vector3(wx, wy, wz).project(cam);
+      if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.18 || Math.abs(v.y) > 1.15) { const old = enemyLabelPool.get(e.uid); if (old) old.style.display = 'none'; continue; }
+      let el = enemyLabelPool.get(e.uid);
+      if (!el) {
+        el = document.createElement('div'); el.className = 'enemy-label';
+        el.innerHTML = '<span class="el-name"></span><div class="el-hp"><i></i></div><div class="el-shield"><i></i></div><div class="el-state"></div>';
+        root.appendChild(el); enemyLabelPool.set(e.uid, el);
+      }
+      el.style.display = 'flex'; el.style.left = ((v.x * .5 + .5) * 100).toFixed(2) + '%'; el.style.top = ((-v.y * .5 + .5) * 100).toFixed(2) + '%';
+      const specter = e.def && e.def.category === 'specter';
+      el.classList.toggle('specter', !!specter); el.classList.toggle('alien', !specter);
+      const nm = (e.name || (e.def && e.def.name) || '异常') + (e.boss ? ' · BOSS' : e.elite ? ' · 精英' : '');
+      const nameEl = el.querySelector('.el-name'); if (nameEl.textContent !== nm) nameEl.textContent = nm;
+      const hpFill = el.querySelector('.el-hp i'); hpFill.style.width = Math.max(0, Math.min(100, (e.hp / Math.max(1, e.maxHp)) * 100)).toFixed(1) + '%';
+      const shRow = el.querySelector('.el-shield'), sh = e.shield || 0, msh = e.maxShield || 0;
+      shRow.style.display = msh > 0 ? 'block' : 'none'; if (msh > 0) shRow.querySelector('i').style.width = Math.max(0, Math.min(100, sh / msh * 100)).toFixed(1) + '%';
+      let st = '游荡'; if (e.alerted) st = e.state === 'telegraph' ? '蓄力攻击' : e.state === 'recover' ? '收招' : e.state === 'stagger' ? '硬直' : '追击';
+      const stEl = el.querySelector('.el-state'); if (stEl.textContent !== st) stEl.textContent = st;
+      seen.add(e.uid);
+    }
+    for (const [uid, el] of enemyLabelPool) { if (!seen.has(uid)) { el.remove(); enemyLabelPool.delete(uid); } }
   }
 
   function render(state, runtime, sec, dt) {
     if (!engine.renderer) return;
     const map = state.map;
     try {
+      if (map === 'indoor') {
+        const want = state.indoorId || 'home';
+        if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null };
+        if (window.Game3DIndoor.currentId !== want) { window.Game3DIndoor.currentId = want; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } engine.currentMap = null; }
+      }
       if (map !== engine.currentMap) { ensureBuilt(map); applyCameraLighting(map); for (const k in engine.built) engine.built[k].group.visible = (k === map); engine.currentMap = map; }
       setCameraFromState(state, runtime, sec);
       update(sec, state, runtime, dt || 0.016);
@@ -1531,10 +1698,11 @@
     } catch (e) { console.error('3D 渲染错误', e); engine.error = e; }
   }
 
-  function worldPos(map, x, y, h) { return map === 'apartment' ? apos(x, y, h) : rpos(x, y, h); }
+  function worldPos(map, x, y, h) { return map === 'apartment' ? apos(x, y, h) : map === 'indoor' ? ipos(x, y, h) : rpos(x, y, h); }
+  function enterIndoor(id) { if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null }; window.Game3DIndoor.currentId = id || 'home'; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } if (engine.currentMap === 'indoor') engine.currentMap = null; }
 
   function getRealDynamics() { try { const b = engine.built && engine.built.realworld; return b && b.getDynamics ? b.getDynamics() : { traffic: [], peds: [] }; } catch (e) { return { traffic: [], peds: [] }; } }
-  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics,
+  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics, enterIndoor,
     get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible) }; } };
 
   // 供公寓生成器使用的工具箱
@@ -1542,6 +1710,6 @@
     THREE, lam, bas, phong, lamTrans, box, cyl, sph, plane, floorPlane, boxGeo, cylGeo, sphGeo, canvasTex, grain, relief, clad, moldings, mulberry, hash, floorMat, signMesh, signTexture, textTex: signTexture,
     glowSprite, makeMarker, makePerson, buildInteractMarkers, buildEchoMarkers, colors,
     APT_S, APT_H, APT_WALL_H, APT_EYE, RW_S, RW_EYE, W, H,
-    apos, fp, rpos, aptElevAt, aptZone, rwX, rwZ, clamp
+    apos, fp, rpos, ipos, aptElevAt, aptZone, rwX, rwZ, clamp
   };
 })();

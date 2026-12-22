@@ -183,6 +183,27 @@ for (const rel of ['game/code/core/fusion-rules.js', 'game/code/features/fusion.
   const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
   check(txt.length > 500 && txt.includes('Game') && !/https?:\/\//.test(txt), `${rel} 存在、离线可用且无外链资源`);
 }
+// BUILD 4.2：每栋房屋 + 现实老家都有可步行的室内布局，全部交互热点都能从房门走进
+check(D.INTERIORS && D.REAL_BUILDINGS.every(b => D.INTERIORS[b.id] && D.INTERIORS[b.id].hotspots.length >= 3 && D.INTERIORS[b.id].colliders.length >= 2) && D.INTERIORS.home && D.CITY_DOORS.length === 30, '每栋 3D 建筑与出租屋老家都有室内配置（玩法热点 + 家具碰撞 + 出口）');
+{
+  const bounds = D.MAPS.indoor.bounds; let bad = [];
+  for (const [iid, it] of Object.entries(D.INTERIORS)) {
+    const free = (x, y) => {
+      if (x < bounds.x + 13 || y < bounds.y + 13 || x > bounds.x + bounds.w - 13 || y > bounds.y + bounds.h - 13) return false;
+      return !it.colliders.some(c => c.type === 'circle' ? Math.hypot(x - c.x, y - c.y) < c.r + 13 : x + 13 > c.x && x - 13 < c.x + c.w && y + 13 > c.y && y - 13 < c.y + c.h);
+    };
+    const sp = it.spawn || D.INTERIOR_SPAWN, step = 24, q = [[sp.x, sp.y]], seen = new Set([sp.x + ',' + sp.y]);
+    if (!free(sp.x, sp.y)) { bad.push(iid + ':spawn'); continue; }
+    for (let qi = 0; qi < q.length; qi++) {
+      const [x, y] = q[qi];
+      for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k) || !free(nx, ny)) continue; seen.add(k); q.push([nx, ny]); }
+    }
+    for (const h of it.hotspots) { let ok = false; for (const [x, y] of q) if (Math.hypot(x - h.x, y - h.y) <= h.r) { ok = true; break; } if (!ok) bad.push(iid + ':' + h.id); }
+  }
+  check(bad.length === 0, '全部室内热点均从玄关可达（BFS 穿越房门/家具碰撞，无卡死热点）', bad.slice(0, 6));
+}
+check(html.indexOf('game/code/render/render3d-indoors.js') > html.indexOf('game/code/render/render3d.js') && html.indexOf('game/code/render/render3d-indoors.js') < html.indexOf('game/code/render/render3d-apartment.js'), '室内渲染脚本在 render3d.js 后、公寓渲染前加载（纯本地 classic script）');
+check(html.includes('id="vitalHud"') && html.includes('id="equipBar"') && html.includes('id="enemyLabels"') && html.includes('id="windowAlert"'), '页面包含常驻生命条 / 装备栏 / 怪物头顶浮标层 / 黑盒窗口警告');
 
 console.log(`\n静态校验：${pass} 通过 / ${fail} 失败`);
 if (fail) { fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), 'FAIL\n' + errors.join('\n'), 'utf8'); process.exit(1); }

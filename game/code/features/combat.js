@@ -36,7 +36,7 @@
       const s = getS(), rt = getRt();
       if (opts && opts.keepStamina) { ensure(s, rt); } else { rt.staminaMax = 100 + Math.floor(Math.max(0, P.effectiveAttr(s, 'body') - 4) * 1); rt.stamina = rt.staminaMax; }
       rt.combat = { action: null, blocking: false, blockRecover: 0, buffer: null, bufferAt: -99, inCombatT: 0, lastActionAt: 0, lastHitAt: 0, lastIncoming: null, curseT: 0, debuff: 0 };
-      rt.enemies = []; rt.enemySig = ''; rt.tvWraith = null; rt.myCombatAction = null;
+      rt.enemies = []; rt.enemySig = ''; rt.enemyDay = null; rt.spawnedFloors = {}; rt.tvWraith = null; rt.myCombatAction = null;
     }
 
     function freeNear(x, y, r) {
@@ -56,12 +56,13 @@
         uid, defId: def.id, def, name: def.name, x: pos.x, y: pos.y, home: { x: pos.x, y: pos.y },
         hp: Math.round(def.hp * scaleHp), maxHp: Math.round(def.hp * scaleHp), baseDmg: def.baseDmg * scaleDmg,
         shield: def.shieldDurability || 0, maxShield: def.shieldDurability || 0, shieldBroken: !(def.shieldDurability > 0),
-        floor: D.floorAtY(pos.y), state: 'patrol', alerted: false, boss: !!def.boss, elite: !!def.tier.includes('精英'),
-        dormantBoss: !!def.boss && !opts.awake, attackT: 0, windup: opts.windup || 0, cooldown: 0.8 + Math.random() * 0.8,
-        attackCd: def.attackCd || 1.8, range: def.range || 52, speed: def.moveSpeed || 70, aggro: def.aggro || 150,
+        floor: D.floorAtY(pos.y), state: 'patrol', alerted: !!opts.alerted, boss: !!def.boss, elite: !!def.tier.includes('精英'),
+        dormantBoss: false, friendlyBoss: ['meng', 'xuqin', 'yingyue', 'warden'].includes(def.id),
+        attackT: 0, windup: opts.windup || 0, cooldown: 0.25 + Math.random() * 0.55,
+        attackCd: (def.attackCd || 1.8) * 0.62, range: def.range || 52, speed: Math.max(150, (def.moveSpeed || 70) * 2.25), aggro: (def.aggro || 150) * 1.45,
         facing: opts.facing !== undefined ? opts.facing : Math.random() * Math.PI * 2, timer: 0, hitFlash: 0, dead: false, deadAt: 0,
-        enraged: false, staggerT: 0, sneaked: false, passive: !!opts.passive, ranged: ['needle', 'eavesdropper', 'xuqin'].includes(def.id),
-        phase: Math.random() * 6.28, calls: 0, bossMarked: false
+        enraged: false, staggerT: 0, sneaked: false, passive: false, ranged: ['needle', 'eavesdropper', 'xuqin'].includes(def.id),
+        phase: Math.random() * 6.28, calls: 0, bossMarked: false, roamT: 0, roamTarget: null, lastAttackAt: 0, lastSeenAt: 0
       };
       rt.enemies.push(enemy);
       R.registerEncounter(s, def, false);
@@ -71,50 +72,71 @@
       const def = D.ENEMY_MAP[defId] || (D.ENEMIES.find(e => e.id === defId));
       if (!def) return null;
       const s = getS(), rt0 = getRt(); ensure(s, rt0);
-      if (!rt0.enemySig) syncEntities(false);
+      syncEntities(false);
       return makeEnemy(def, x, y, opts || {});
     }
     function floorSpawnDefs(f) {
       return D.ENEMIES.filter(e => e.category === 'alien' && !e.boss && ((e.floor || []).includes(f) || (f >= 6 && e.id === 'roamer')));
     }
+    function bossShouldExist(id, s) {
+      const f = s.flags;
+      switch (id) {
+        case 'meng': return !f.meng_slain && !f.case_meng && !f.family_restored;
+        case 'ku': return !f.ku_slain && !f.chenchen_saved;
+        case 'xuqin': return !f.xq_slain && !f.xq_friend;
+        case 'yingyue': return !f.yingyue_slain && !f.yingyue_done;
+        case 'warden': return !f.warden_slain && !f.warden_done;
+        case 'xiaoba': return !f.family_restored && !f.xiaoba_slain && f.warden_done && D.PATCHES.filter(p => f[p.flag]).length >= 7 && s.fusion.timeUnlocked;
+        default: return false;
+      }
+    }
     function syncEntities(force) {
       const s = getS(), rt = getRt(); ensure(s, rt);
-      if (s.map !== 'apartment') { if (rt.enemies.length) { rt.enemies = []; rt.enemySig = ''; } rt.tvWraith = null; return; }
+      if (s.map !== 'apartment') { if (rt.enemies.length) rt.enemies = []; rt.spawnedFloors = {}; rt.enemyDay = null; rt.tvWraith = null; return; }
+      if (!rt.spawnedFloors) rt.spawnedFloors = {};
+      if (force || rt.enemyDay !== s.fusion.day) { rt.enemies = []; rt.spawnedFloors = {}; rt.enemyDay = s.fusion.day; }
+      // 已化解/已击杀的剧情 BOSS 不再留在楼里；处于交战中的目标则保持当前状态（不因切层刷新）
+      rt.enemies = rt.enemies.filter(e => !e.dead && (!e.boss || e.alerted || bossShouldExist(e.defId, s)));
       const f = D.floorAtY(s.player.y);
-      const fFlags = [s.fusion.day, f, s.fusion.combatUnlocked ? 1 : 0, s.fusion.timeUnlocked ? 1 : 0, s.flags.chenchen_saved ? 1 : 0, s.flags.meng_slain ? 1 : 0, s.flags.xq_slain ? 1 : 0, s.flags.yingyue_slain ? 1 : 0, s.flags.warden_slain ? 1 : 0, s.flags.family_restored ? 1 : 0, s.flags.xiaoba_slain ? 1 : 0, s.flags.warden_done ? 1 : 0, s.flags.mirror_done ? 1 : 0].join('|');
-      const sig = fFlags + '|' + D.PATCHES.filter(p => s.flags[p.flag]).length;
-      if (!force && sig === rt.enemySig) return;
-      rt.enemySig = sig; rt.enemies = []; rt.enemiesFloor = f; rt.enemiesResetAt = Date.now();
-      const t = D.floorTop(f);
-      const addBoss = (id, x, y, active, opts) => {
-        if (!active) return;
-        const def = D.ENEMY_MAP[id]; if (!def) return;
-        const e = makeEnemy(def, x, y, Object.assign({ uid: 'boss:' + id + ':d' + s.fusion.day, awake: false }, opts || {}));
-        e.dormantBoss = true; return e;
-      };
-      if (f === 3) {
-        addBoss('meng', 395, t + 322, !s.flags.meng_slain && !s.flags.case_meng && !s.flags.family_restored);
-        addBoss('ku', 955, t + 300, !s.flags.chenchen_saved && !s.flags.ku_slain);
-      } else if (f === 5) {
-        addBoss('xuqin', 470, t + 322, !s.flags.xq_slain && !s.flags.xq_friend);
-      } else if (f === 8) {
-        addBoss('yingyue', 330, t + 320, !s.flags.yingyue_slain && !s.flags.yingyue_done);
-      } else if (f === 9) {
-        addBoss('warden', 380, t + 318, !s.flags.warden_slain && !s.flags.warden_done);
-      } else if (f === 4) {
-        const pat = D.PATCHES.filter(p => s.flags[p.flag]).length;
-        addBoss('xiaoba', 430, t + 128, !s.flags.family_restored && !s.flags.xiaoba_slain && s.flags.warden_done && pat >= 7 && s.fusion.timeUnlocked);
+      if (!rt.spawnedFloors[f]) {
+        rt.spawnedFloors[f] = true; let t = D.floorTop(f);
+        const addBoss = (id, x, y) => {
+          if (!bossShouldExist(id, s)) return; const def = D.ENEMY_MAP[id]; if (!def) return;
+          const e = makeEnemy(def, x, y, { uid: 'boss:' + id + ':d' + s.fusion.day, awake: true });
+          e.alerted = !e.friendlyBoss; // 剧情中的友善 NPC 保持可交谈，进入屠戮路线或主动攻击后才开战
+          e.state = e.alerted ? 'chase' : 'patrol'; return e;
+        };
+        if (f === 3) { addBoss('meng', 395, t + 322); addBoss('ku', 955, t + 300); }
+        else if (f === 5) addBoss('xuqin', 470, t + 322);
+        else if (f === 8) addBoss('yingyue', 330, t + 320);
+        else if (f === 9) addBoss('warden', 380, t + 318);
+        else if (f === 4) addBoss('xiaoba', 430, t + 128);
+        // 所有外来畸变主动游荡与攻击（不再要求玩家先亮出武器）
+        const pool = floorSpawnDefs(f);
+        if (pool.length) {
+          const count = 2 + Math.min(2, Math.floor((s.fusion.resentActivity || 0) / 35));
+          const slots = [[220, t + 468], [840, t + 472], [650, t + 466], [470, t + 462]];
+          for (let i = 0; i < Math.min(count, slots.length); i++) {
+            const def = pool[Math.floor(Math.random() * pool.length)];
+            const uid = 'spawn:' + def.id + ':f' + f + ':s' + i + ':d' + s.fusion.day;
+            if (s.killedEnemyIds.includes(uid)) continue;
+            makeEnemy(def, slots[i][0], slots[i][1], { uid, slot: i, awake: true });
+          }
+        }
       }
-      if (!s.fusion.combatUnlocked) return;
-      const pool = floorSpawnDefs(f); if (!pool.length) return;
-      const count = (s.fusion.resentActivity >= 60 ? 3 : s.fusion.resentActivity >= 30 ? 2 : 1);
-      const slots = [[220, t + 468], [840, t + 472], [650, t + 466]];
-      for (let i = 0; i < Math.min(count, slots.length); i++) {
-        const def = pool[Math.floor(Math.random() * pool.length)];
-        const uid = 'spawn:' + def.id + ':f' + f + ':s' + i + ':d' + s.fusion.day;
-        if (s.killedEnemyIds.includes(uid)) continue;
-        makeEnemy(def, slots[i][0], slots[i][1], { uid, slot: i, passive: !hasWeapon(s) });
+    }
+    // 跨楼层寻路：房间→房门→走廊→楼梯井→目标楼层；追击不再随玩家换层而重置
+    function waypointFor(e, target, s) {
+      if (host.hasLOS(e.x, e.y, target.x, target.y, 'apartment')) return target;
+      const f = D.floorAtY(e.y), t = D.floorTop(f), other = D.floorAtY(target.y);
+      if (e.x < 1100 && e.y < t + 420 && (target.y >= t + 410 || other !== f || (target.x < 640) !== (e.x < 640))) {
+        const x = e.x < 640 ? 330 : 900; return { x, y: Math.abs(e.x - x) > 10 ? t + 353 : t + 460 };
       }
+      if (other !== f) return { x: 1176, y: e.x < 1140 ? t + 460 : D.floorTop(other) + 460 };
+      if (e.x > 1120 && e.y < t + 440) return { x: 1176, y: t + 460 };
+      const x = target.x < 640 ? 330 : 900;
+      if (target.y < t + 410 && target.x < 1100) return { x, y: Math.abs(e.x - x) > 10 || !!(s.night && s.night.doors && s.night.doors[f + ':' + x]) ? t + 440 : t + 353 };
+      return target;
     }
 
     function setAction(c, kind) {
@@ -297,7 +319,7 @@
         const useCrit = crit;
         for (const t of targets) {
           const e = t.e;
-          const sneak = !e.alerted && !e.dormantBoss && !e.passive || (!e.alerted && e.dormantBoss && e.hp === e.maxHp);
+          const sneak = !e.alerted;
           const roll = R.playerAttackDamage(s, { weaponMul: a.mul, sneak, forceCrit: useCrit, rng: Math.random, skillMul: 1 + (host.skillLevel('butcher') || 0) * 0.06 });
           applyDamageToEnemy(s, rt, e, roll.raw, { heavy, crit: useCrit, sneak, weapon: w.def });
           hitAny = true;
@@ -336,6 +358,8 @@
       if (!host.collidesAt(e.x, ny, 11, 'apartment')) e.y = ny;
     }
     function enemyAttack(s, rt, e) {
+      e.lastAttackAt = Date.now();
+      if ((rt.invulnT || 0) > 0) { rt.combat.lastIncoming = { at: Date.now(), name: e.name, missed: true }; return; }
       const p = s.player, dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
       const ranged = e.ranged && dist > e.range + 8;
       const maxRange = ranged ? 200 : e.range + 20;
@@ -373,10 +397,10 @@
     function updateEnemies(dt, time) {
       const s = getS(), rt = getRt(), p = s.player, c = rt.combat, now = Date.now();
       if (s.map !== 'apartment') return;
-      const dangerPause = (rt.tvRitual && rt.tvRitual.active && !rt.tvRitual.rioting) || (rt.hideEvent && rt.hideEvent.active) || (rt.noLook && rt.noLook.active) || rt.dying;
-      const armed = hasWeapon(s);
-      const fNow = D.floorAtY(p.y), ly = p.y - D.floorTop(fNow);
-      const inSafeRoom = fNow === 4 && p.x < 590 && ly < 390;
+      const ui = host.getUi && host.getUi();
+      const dialoguePause = !!(ui && (ui.dialog || ui.modal));
+      const dangerPause = dialoguePause || (rt.tvRitual && rt.tvRitual.active && !rt.tvRitual.rioting) || (rt.hideEvent && rt.hideEvent.active) || (rt.noLook && rt.noLook.active) || rt.dying;
+      const fNow = D.floorAtY(p.y);
       const hideLv = host.skillLevel('hide');
       const actingBuff = host.buffActive && host.buffActive('acting');
       let anyEngaged = false;
@@ -385,32 +409,39 @@
         e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 4);
         e.cooldown = Math.max(0, (e.cooldown || 0) - dt);
         if (dangerPause) continue;
-        const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
-        // 游荡的外来畸变只有在玩家亮出武器后才主动进入战斗；Boss 在第一次被攻击前保持休眠
-        const canHostile = e.boss ? e.alerted : (armed || e.alerted);
-        if (!e.alerted && canHostile && !inSafeRoom) {
+        const ef = D.floorAtY(e.y), sameFloor = ef === fNow;
+        const dx = sameFloor ? p.x - e.x : 0, dy = sameFloor ? p.y - e.y : 0, dist = sameFloor ? Math.hypot(dx, dy) : 99999;
+        const canAggro = !e.friendlyBoss || (s.slaughterPath && s.slaughterPath.active) || (s.attrs.evil || 0) >= 30 || e.alerted;
+        if (!e.alerted && canAggro) {
           let eff = e.aggro;
-          if (s.crouch) eff *= hideLv > 0 ? (0.40 - 0.06 * (hideLv - 1)) : 0.62;
-          if (!host.lightOn()) eff *= 0.75;
-          if (actingBuff) eff *= 0.75;
+          if (s.crouch) eff *= hideLv > 0 ? (0.48 - 0.06 * (hideLv - 1)) : 0.72;
+          if (!host.lightOn()) eff *= 0.86;
+          if (actingBuff) eff *= 0.8;
           const los = host.hasLOS(e.x, e.y, p.x, p.y, 'apartment');
-          if (dist < eff && los) {
-            e.alerted = true; e.dormantBoss = false; e.state = 'chase';
-            if (!alertedOnce[e.defId]) { alertedOnce[e.defId] = true; host.toast('它发现你了 · ' + e.name, 'red', e.def.category === 'specter' ? '悲剧亡魂被惊动：可以选择战斗、逃跑，或用剧情方式化解。' : '挥刀会进入交战；格挡、闪避和体力管理决定生死。'); host.audio && host.audio.stinger && host.audio.stinger(); }
+          if (sameFloor && dist < eff && (los || dist < 86)) {
+            e.alerted = true; e.state = 'chase'; e.lastKnown = { x: p.x, y: p.y };
+            // 嘶吼示警：同层附近怪物一并进入追击
+            for (const other of rt.enemies) {
+              if (other === e || other.dead || other.alerted || (other.friendlyBoss && !(s.slaughterPath && s.slaughterPath.active) && (s.attrs.evil || 0) < 30)) continue;
+              if (D.floorAtY(other.y) === ef && Math.hypot(other.x - e.x, other.y - e.y) < 620) { other.alerted = true; other.state = 'chase'; other.lastKnown = { x: p.x, y: p.y }; }
+            }
+            if (!alertedOnce[e.defId]) { alertedOnce[e.defId] = true; host.toast('它发现了你 · ' + e.name, 'red', e.def.category === 'specter' ? '悲剧亡魂被惊动：它会主动追击，也会穿过楼梯间追到其他楼层。' : '怪物会主动游荡、追击并攻击；格挡、闪避和体力管理决定生死。'); host.audio && host.audio.stinger && host.audio.stinger(); }
           }
         }
         if (!e.alerted) {
-          // 未警觉：在出生点附近小幅巡逻
-          e.phase += dt; e.state = 'patrol';
-          if (dist < 420) {
-            const tx = e.home.x + Math.cos(e.phase * 0.35) * 26, ty = e.home.y + Math.sin(e.phase * 0.35) * 12;
-            const mv = norm(tx - e.x, ty - e.y), sp = (e.def.moveSpeed || 70) * 0.16 * dt;
-            moveEnemy(e, e.x + mv.x * sp, e.y + mv.y * sp);
+          // 未警觉：沿整层走廊与楼梯口主动游荡
+          e.phase += dt; e.state = 'patrol'; e.roamT = (e.roamT || 0) - dt;
+          if (!e.roamTarget || e.roamT <= 0) {
+            e.roamT = 2.2 + Math.random() * 3.2; const t = D.floorTop(ef);
+            e.roamTarget = Math.random() < .3 ? { x: 1176, y: t + 460 } : { x: 140 + Math.random() * 960, y: t + 446 + Math.random() * 34 };
           }
+          const wp = waypointFor(e, e.roamTarget, s), mv = norm(wp.x - e.x, wp.y - e.y), sp = e.speed * 0.52 * dt;
+          if (Math.hypot(wp.x - e.x, wp.y - e.y) > 6) moveEnemy(e, e.x + mv.x * sp, e.y + mv.y * sp);
           continue;
         }
         anyEngaged = true;
         e.facing = Math.atan2(dy, dx);
+        e.lastKnown = { x: p.x, y: p.y }; e.lastSeenAt = now;
         if (e.state === 'stagger') {
           e.staggerT = Math.max(0, (e.staggerT || 0) - dt);
           if (e.staggerT <= 0) e.state = 'chase';
@@ -418,7 +449,7 @@
         }
         if (e.state === 'telegraph') {
           e.attackT += dt;
-          if (e.attackT >= e.windup) { enemyAttack(s, rt, e); e.state = 'recover'; e.timer = e.attackCd * (e.enraged ? 0.45 : 0.55); e.attackT = 0; }
+          if (e.attackT >= e.windup) { enemyAttack(s, rt, e); e.state = 'recover'; e.timer = e.attackCd * (e.enraged ? 0.36 : 0.46); e.attackT = 0; e.lastAttackAt = Date.now(); }
           continue;
         }
         if (e.state === 'recover') {
@@ -426,26 +457,19 @@
           if (e.timer <= 0) { e.state = 'chase'; }
           continue;
         }
-        // chase / search
-        if (dist > e.aggro * 2.4 && e.state === 'chase') { e.state = 'search'; e.timer = 2.2; e.lastKnown = { x: p.x, y: p.y }; }
-        if (e.state === 'search') {
-          e.timer -= dt;
-          const target = e.lastKnown || e.home, mv = norm(target.x - e.x, target.y - e.y), sp = e.speed * 0.55 * dt;
-          if (dist < 10) { e.timer -= dt; } else moveEnemy(e, e.x + mv.x * sp, e.y + mv.y * sp);
-          if (e.timer <= 0) { e.alerted = e.boss; e.state = e.alerted ? 'chase' : 'patrol'; }
-          continue;
-        }
-        const desired = e.ranged ? e.range + 52 : e.range;
-        if (dist > desired) {
-          const mv = norm(dx, dy), sp = e.speed * (e.enraged ? 1.22 : 1) * (e.boss ? 0.86 : 1) * dt;
+        // 追击：不因玩家换层或距离远而放弃；通过 waypointFor 穿门、走楼梯跨楼层追猎
+        const wp = waypointFor(e, p, s); const wdx = wp.x - e.x, wdy = wp.y - e.y, wdist = Math.hypot(wdx, wdy);
+        const sameNow = D.floorAtY(e.y) === D.floorAtY(p.y);
+        const desired = e.ranged ? e.range + 46 : e.range * 0.82;
+        if (!(sameNow && dist <= desired) && wdist > 2) {
+          const mv = norm(wdx, wdy), sp = e.speed * (e.enraged ? 1.28 : 1) * (e.boss ? 0.95 : 1.1) * dt;
           moveEnemy(e, e.x + mv.x * sp, e.y + mv.y * sp);
-        } else if (!e.ranged && dist < e.range * 0.55 && dist > 1) {
-          const mv = norm(-dx, -dy), sp = e.speed * 0.35 * dt; moveEnemy(e, e.x + mv.x * sp, e.y + mv.y * sp);
         }
-        if (e.cooldown <= 0 && ((e.ranged && dist <= 200 && dist >= e.range * 0.6 && host.hasLOS(e.x, e.y, p.x, p.y, 'apartment')) || (!e.ranged && dist <= e.range + 12))) {
+        const adx = p.x - e.x, ady = p.y - e.y, adist = Math.hypot(adx, ady), sameAfter = D.floorAtY(e.y) === D.floorAtY(p.y);
+        if (sameAfter && e.cooldown <= 0 && ((e.ranged && adist <= 205 && adist >= e.range * 0.55 && host.hasLOS(e.x, e.y, p.x, p.y, 'apartment')) || (!e.ranged && adist <= e.range + 18))) {
           e.state = 'telegraph'; e.attackT = 0;
           const brain = Math.max(0, P.effectiveAttr(s, 'brain') - 6);
-          e.windup = (e.def.windup || 0.7) * (1 + Math.min(0.35, brain * 0.02));
+          e.windup = Math.max(0.28, (e.def.windup || 0.7) * 0.82) * (1 + Math.min(0.28, brain * 0.02));
           e.cooldown = e.attackCd;
         }
       }
@@ -470,7 +494,8 @@
       rt.staminaMax = 100 + Math.floor(Math.max(0, P.effectiveAttr(s, 'body') - 4) * 1);
       syncEntities(false);
       updateTvWraith(s, rt);
-      if (s.map !== 'apartment' || rt.dying) { rt.combat.inCombatT = 0; return; }
+      if (rt.dying) { rt.combat.inCombatT = 0; return; }
+      // 动作阶段在公寓/室内/城区都推进：现实世界也能真实挥砍与播放手部动作（怪物只在里世界结算）
       const ui = host.getUi();
       // 体力回复：静止 18/s，未交战时慢走 9/s，奔跑或战斗中不回复
       const keys = (ui && ui.keys) || {};

@@ -200,6 +200,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       const f = D.floorAtY(state.player.y), m = D.FLOOR_META[f];
       return { name: m.name, sub: m.sub, zone: 'inside', floor: f };
     }
+    if (state.map === 'indoor') {
+      const it = (D.INTERIORS && D.INTERIORS[state.indoorId]) || {};
+      return { name: it.title || '表世界 · 室内', sub: it.sub || '推门可回到街区', zone: 'home', floor: 0 };
+    }
     return { name: '表世界 · 新沪老城区', sub: '白天的真相，夜里的诡计', zone: 'home', floor: 0 };
   }
   function updateTitleMeta() {
@@ -352,10 +356,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const feet = G3.worldPos(map, p.x, p.y, 0);
     const yaw = Number(p.yaw) || 0;
     const pitch = clamp(Number(p.pitch) || 0, -0.98, 0.62);
-    const armLen = map === 'apartment' ? 2.75 : 3.15;          // 期望镜头臂长（米）
+    const armLen = (map === 'apartment' || map === 'indoor') ? 2.55 : 3.15;          // 期望镜头臂长（米）
     const targetH = 1.13;                                      // 看向角色上身/头部高度
     const tx = feet.x, ty = feet.y + targetH, tz = feet.z;
-    const scale = map === 'apartment' ? 0.025 : 0.04;          // 世界像素 → 米
+    const scale = (map === 'apartment' || map === 'indoor') ? 0.025 : 0.04;          // 世界像素 → 米
     const cp = Math.cos(pitch);
     const desiredH = Math.max(0.55, armLen * cp);              // 水平后退距离（米）
     const backX = Math.sin(yaw), backZ = Math.cos(yaw);        // 角色朝向 (yaw) 的反方向
@@ -374,8 +378,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       // 被墙挡近时立刻缩短，避免镜头穿墙
     }
     let camY = ty + 0.34 - Math.sin(pitch) * armLen;
-    const minY = feet.y + (map === 'apartment' ? 0.28 : 0.35);
-    const maxY = feet.y + (map === 'apartment' ? 2.68 : 3.8);
+    const indoor = map === 'indoor';
+    const minY = feet.y + (map === 'apartment' ? 0.28 : indoor ? 0.25 : 0.35);
+    const maxY = feet.y + (map === 'apartment' ? 2.68 : indoor ? 2.86 : 3.8);
     camY = clamp(camY, minY, maxY);
     runtime.cam3p = {
       x: feet.x + backX * horiz, y: camY, z: feet.z + backZ * horiz,
@@ -411,7 +416,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     damageSanity, healSanity, maxSanity, effectiveAttr, skillLevel, buffActive, lightOn, collidesAt, hasLOS, stageShake,
     playItemFx, playPulseFx,
     hitFx(kind, text, crit) {
-      if (kind === 'hurt') { playPulseFx('red', text); return; }
+      if (kind === 'hurt') {
+        playPulseFx('red', text);
+        const vh = $('vitalHud'); if (vh) { vh.classList.remove('hit'); void vh.offsetWidth; vh.classList.add('hit'); setTimeout(() => vh.classList.remove('hit'), 420); }
+        return;
+      }
       playPulseFx(crit || kind === 'break' || kind === 'heavy' ? 'gold' : 'teal', text);
       if (crit || kind === 'break' || kind === 'heavy') stageShake();
     },
@@ -803,20 +812,29 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     discardCollapsed(); runtime.dangerDirty = true; updateDangerPanel();
     saveGame(false); updateHUD(true);
   }
-  function triggerBlackboxPurge() {
+  function triggerBlackboxPurge(mode) {
     if (runtime.dying) return;
     if (window.GameFusionRules) {
+      const missed = mode === 'missed';
       const result = window.GameFusionRules.blackboxPurge(state, Math.random);
       if (window.GameCinematics) { try { window.GameCinematics.stop(); } catch (e) { /* ignore */ } }
       resetDangerRuntime();
+      if (window.Game3D && window.Game3D.enterIndoor) { try { window.Game3D.enterIndoor(''); } catch (e) { /* ignore */ } }
       state.lastApt = state.lastApt || { x: D.APT_SPAWN.x, y: D.APT_SPAWN.y };
       state.map = 'realworld'; state.player.x = 235; state.player.y = 500; state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false;
+      state.indoorId = null; state.indoorReturn = null;
       runtime.invulnT = 1.2; runtime.watchers = []; runtime.enemies = []; setChaseState(false); clearKeys();
       updateCamera(0, true); A.setZone('home'); A.setTension(false); A.startAmbient();
       const loss = result.loss || {};
-      showCaughtOverlay('黑盒抹杀', '04:00 已过，你仍滞留在里世界。黑盒收回了它的馈赠。');
-      showBanner('表世界 · 现实清晨', '你在出租屋惊醒，身上少了几样东西。', '黑盒抹杀');
-      showToast('黑盒抹杀 · 第 ' + state.stats.purges + ' 次', 'red', (loss.message || '永久代价已写入存档') + ' · 按 Y 查看损失清单');
+      if (missed) {
+        showCaughtOverlay('黑盒侵蚀 · 拒绝赴约', '04:00 已过，你始终没有戴上头盔。黑盒开始向内侵蚀现实，你在出租屋惊醒。');
+        showBanner('表世界 · 现实清晨', '拒绝赴约的代价，已经刻进现实。', '黑盒侵蚀');
+        showToast('黑盒侵蚀 · 拒绝赴约 · 第 ' + state.stats.purges + ' 次', 'red', (loss.message || '永久代价已写入存档') + ' · 按 Y 查看损失清单');
+      } else {
+        showCaughtOverlay('黑盒抹杀', '04:00 已过，你仍滞留在里世界。黑盒收回了它的馈赠。');
+        showBanner('表世界 · 现实清晨', '你在出租屋惊醒，身上少了几样东西。', '黑盒抹杀');
+        showToast('黑盒抹杀 · 第 ' + state.stats.purges + ' 次', 'red', (loss.message || '永久代价已写入存档') + ' · 按 Y 查看损失清单');
+      }
       try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: 'blackbox' }); } catch (e) { /* ignore */ }
       saveGame(false); updateHUD(true);
     }
@@ -923,7 +941,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.playTime += dt;
     if (fusion) {
       const fev = fusion.tick(dt, time, state, runtime);
-      if (fev && fev.purge) { triggerBlackboxPurge(); return; }
+      if (fev && fev.purge) { triggerBlackboxPurge(fev.mode); return; }
       if (ui.modal && !isDockedModal(ui.modal)) return;
     }
     if (driving && driving.isActive && driving.isActive()) {
@@ -941,7 +959,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     p.moving = moving;
     runtime.myRunning = !!(moving && isSprinting());
     if (moving) {
-      let speed = state.map === 'realworld' ? 132 : 165;
+    let speed = state.map === 'realworld' ? 132 : state.map === 'indoor' ? 138 : 165;
       // 属性与技能加成：体力提高移速；捉迷藏减轻蹲行惩罚；午夜屠夫提高奔跑速度；Lv.6 在公寓内更熟悉楼道
       speed *= 1 + Math.max(0, effectiveAttr('body') - 4) * 0.02;
       if (calcLevel() >= 6 && state.map === 'apartment') speed *= 1.10;
@@ -1089,6 +1107,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function isInteractableActiveById(id) {
     if (!id) return false;
+    if (state.map === 'indoor' && state.indoorId) {
+      const h = ((D.INTERIORS[state.indoorId] || {}).hotspots || []).find(i => i.id === id); if (h) return true;
+    }
     for (const map of ['apartment', 'realworld']) {
       const it = (D.INTERACTABLES[map] || []).find(i => i.id === id);
       if (it) return !!isActive(it);
@@ -1097,13 +1118,15 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function nearestInteractable() {
     const p = state.player; const cands = [];
-    for (const it of D.INTERACTABLES[state.map] || []) {
+    const indoorDef = state.map === 'indoor' && state.indoorId ? (D.INTERIORS[state.indoorId] || { hotspots: [] }) : null;
+    const list = indoorDef ? indoorDef.hotspots.map(h => Object.assign({ kind: 'indoor', panel: h.panel, action: h.action, label: h.label }, h)) : (D.INTERACTABLES[state.map] || []);
+    for (const it of list) {
       if (!isActive(it)) continue;
       const d = Math.hypot(it.x - p.x, it.y - p.y);
       if (d <= it.r) cands.push({ obj: Object.assign({}, it, { promptLabel: getLabel(it) }), d });
     }
     // echoRevealed 内部会判断手电/显形/招魂效果：被诅咒的课后作业与招魂可以在关灯时让回响显形
-    for (const e of D.ECHOES) {
+    for (const e of (indoorDef ? [] : D.ECHOES)) {
       if (!echoRevealed(e)) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d <= 62) cands.push({ obj: { id: 'echo_' + e.id, kind: 'echo', echo: e, x: e.x, y: e.y, r: 62, promptLabel: '拾取回响 · ' + e.title }, d });
@@ -1378,6 +1401,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.stats.itemsUsed = (state.stats.itemsUsed || 0) + 1;
     playItemFx(fx, it.glyph, msgTitle);
     showToast(msgTitle, kind, msgSub);
+    if (ok) { runtime.heldVisual = id; runtime.heldVisualUntil = Date.now() + 7000; }
     saveGame(false); updateHUD(true);
     return { ok, id, message: msgTitle, detail: msgSub, consumed };
   }
@@ -1584,7 +1608,30 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (f.family_restored && f.real_truth) return '回到出租屋，戴上头盔，回1044打开黑盒';
     return '回到出租屋，戴上头盔，继续探索一号公寓';
   }
-  function getObjective() { return state.map === 'realworld' ? realObjective() : deepObjective(); }
+  function getObjective() { return state.map === 'apartment' ? deepObjective() : realObjective(); }
+
+  function updateEquipHud() {
+    const w = window.GameFusionRules ? window.GameFusionRules.getWeapon(state) : { id: 'bare', dur: 0, def: { name: '徒手', durability: 0 } };
+    const nm = $('equipWeaponName'), du = $('equipWeaponDur');
+    if (nm) nm.textContent = w.def ? w.def.name : '徒手';
+    if (du) du.textContent = w.id === 'bare' ? '—' : (w.dur || 0) + '/' + (w.def.durability || 0);
+    for (const id of ['candle', 'soup', 'special', 'ring', 'talisman']) { const el = $('equipCount_' + id); if (!el) continue; let n = state.inventory[id] || 0; if (id === 'ring') n = state.equipped.ring === 'ring' ? 1 : 0; if (id === 'talisman') n = (state.flags.talisman_given && !state.flags.talisman_broken && state.equipped.amulet === 'talisman') ? 1 : 0; el.textContent = String(n); }
+    const pop = $('equipPop');
+    if (pop && !pop.classList.contains('hidden')) {
+      const defs = (D.WEAPONS || {});
+      const items = [{ uid: '', name: '徒手', tierName: '初始', damage: 4, dur: 0, max: 0 }];
+      for (const inst of state.weapons || []) { const def = defs[inst.id]; if (!def || !def.damage || def.kind === 'relic' || inst.dur <= 0) continue; items.push({ uid: inst.uid, name: def.name, tierName: def.tierName, damage: def.damage, dur: inst.dur, max: def.durability, tier: def.tier }); }
+      pop.innerHTML = items.map(it => `<button class="equip-pick ${it.uid === (state.equipped.weapon || '') ? 'active' : ''} ${it.tier || ''}" data-action="equip-pick" data-uid="${esc(it.uid)}"><b>${esc(it.name)}</b><small>${esc(it.tierName || '')} · 伤害 ${it.damage}${it.max ? ' · 耐久 ' + it.dur + '/' + it.max : ''}</small></button>`).join('');
+    }
+  }
+  function cycleWeapon(dir) {
+    if (!combat || ui.modal || ui.dialog || (driving && driving.isActive && driving.isActive())) return;
+    const defs = D.WEAPONS || {};
+    const list = [''].concat((state.weapons || []).filter(w => defs[w.id] && defs[w.id].damage > 0 && defs[w.id].kind !== 'relic' && w.dur > 0).map(w => w.uid));
+    if (list.length <= 1) { showToast('没有其他可用武器', 'teal', '在背包的武器栏中装备或修理武器。'); return; }
+    const cur = list.indexOf(state.equipped.weapon || ''); const next = list[(cur + (dir < 0 ? list.length - 1 : 1)) % list.length];
+    combat.equipWeapon(next); updateEquipHud();
+  }
 
   function updateHUD(force) {
     if ((ui.screen !== 'playing' && ui.screen !== 'dialog') && !force) return;
@@ -1637,9 +1684,16 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     }
     updateVoiceTag();
     if (chaseAlert) chaseAlert.classList.toggle('hidden', !runtime.chase);
+    // 玩家生命条：始终可见（不依赖是否进入战斗）
+    const msNow = maxSanity(), sanNow = Math.max(0, Math.min(msNow, state.sanity || 0));
+    const vf = $('vitalFill'), vn = $('vitalNum'), vh = $('vitalHud');
+    if (vf) vf.style.width = (msNow > 0 ? sanNow / msNow * 100 : 0).toFixed(1) + '%';
+    if (vn) vn.textContent = Math.round(sanNow) + ' / ' + Math.round(msNow);
+    if (vh) { vh.classList.toggle('low', sanNow / Math.max(1, msNow) < .3); vh.classList.toggle('driving-vital', !!(driving && driving.isActive && driving.isActive())); }
+    updateEquipHud();
     if (fusion) { try { fusion.updateHUD(state, runtime); } catch (e) { console.warn('融合版 HUD 更新失败', e); } }
     if (combat) { try { combat.updateHUD(); } catch (e) { console.warn('战斗 HUD 更新失败', e); } }
-    if (stage) stage.classList.toggle('skin-real', state.map === 'realworld');
+    if (stage) stage.classList.toggle('skin-real', state.map === 'realworld' || state.map === 'indoor');
     if (ui.screen === 'playing' || ui.screen === 'dialog') hud.classList.remove('hidden'); else hud.classList.add('hidden');
   }
 
@@ -1795,7 +1849,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>先运行「开始联机.bat」。打开标题界面「联机模式 · 双人」会自动搜索同一局域网里运行本游戏的附近设备：一方点「让附近设备找到我」，另一方在「附近设备」列表点「⚡ 一键匹配」即直接配对并一起进入游戏；也可仍用「4 位房间号」手动创建/加入（手动创建的房间也会出现在附近设备的「一键加入」里）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：全量台词由 MiMo 语音合成预先配音、随仓库离线打包（每个角色有专属音色与情绪表演，听得出是谁在说、也听得出他在怕还是在疼）；<b>旁白（叙述文字）只显示不出声</b>，只给人物要说的话配音（整句都是引号对白的人物原话仍会播）。台词表以外的句子回退到浏览器内置中文语音合成，再没有就降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-fusion"><h4>融合版 · 战斗 / 管理 / 昼夜</h4><p><b>近战：</b>装备武器后，锁定鼠标时左键轻击、右键重击、鼠标侧键/中键格挡、Shift 短按闪避；体力不足会拒绝动作。蹲行未被察觉时从背后偷袭伤害 ×2。怪物不显示血条，只有精英与 BOSS 会出现「执念护盾」条；攻击悲剧亡魂会永久毁坏对应物证并锁死真结局，并走屠戮专属结局。武器耐久耗尽碎裂，普通武器可在 1044 工具台（N）用零件修复。</p><p><b>现实经营（Y）：</b>按 Y 打开今日待办，进入演员事业、置业装修、车库、店铺与公司、四系研发、档案墙与怪物图鉴。白昼休整期可试镜、买家具/房产/车辆、开店、雇人、立项与研发；从里世界带回的温情碎片/怨念残响决定戏路。手动归档每份证据可提高完整度与洞察，不满不自动整理。</p><p><b>昼夜与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，白昼 06:00–23:59 经营准备，午夜 00:00–04:00 黑盒窗口开启（按 Y → 休整至 23:55，等窗口开启后戴头盔）；里世界 HUD 显示撤离倒计时，04:00 仍滞留将触发黑盒抹杀。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉，残念守护与研发「灵魂锚定」可减轻损失。五片区 3D 城区（老城核心 / 住宅邻里 / 商业服务 / 公共文化 / 产业城郊，8 条道路与 30+ 建筑）可步行并按 E 进入对应面板；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-fusion"><h4>融合版 · 室内 / 战斗 / 管理 / 昼夜</h4><p><b>近战与装备栏：</b>屏幕左下常驻生命值（受击扣精神，归零昏厥）；底部装备栏可点击武器槽切换已有武器，也可按 <kbd>[</kbd>/<kbd>]</kbd> 或滚轮切换；<kbd>1</kbd>–<kbd>5</kbd> 快捷使用红烛/安神汤/招牌菜/戒指/护身符。装备武器或使用物品时，第一/第三人称右手会出现对应模型并随轻击、重击、格挡、闪避真实摆动。蹲行未被察觉时从背后偷袭伤害 ×2。怪物头顶常驻姓名、耐久血条与护盾条；所有外来畸变主动游荡、攻击并可通过楼梯跨楼层追击，剧情友善 BOSS 在交谈阶段保持可交流，进入屠戮路线或被攻击后开战。攻击悲剧亡魂会永久毁坏对应物证并走屠戮专属结局。</p><p><b>现实经营（Y）：</b>按 Y 打开今日待办，进入演员事业、置业装修、车库、店铺与公司、四系研发、档案墙与怪物图鉴。白昼休整期可试镜、买家具/房产/车辆、开店、雇人、立项与研发；从里世界带回的温情碎片/怨念残响决定戏路。手动归档每份证据可提高完整度与洞察，不满不自动整理。</p><p><b>昼夜、室内与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，白昼 06:00–23:59，午夜 00:00–04:00 黑盒窗口开启。完成看电视后严格生效，无需先打开今日待办：白昼戴头盔会被拒绝；午夜后仍在现实会在画面顶部显示侵蚀倒计时，到 04:00 仍未赴约触发「黑盒侵蚀」；若在里世界，04:00 仍滞留触发「黑盒抹杀」。两者都会造成永久属性/物品损失并强制回现实清晨。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉。五片区 3D 城区每栋房屋与玩家出租屋都有可步行进入的 3D 室内，走到柜台、设备、终端、病床、档案架或游戏头盔旁按 E 直接使用对应玩法或回到街上；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话 / 进入室内或使用热点</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>[</kbd>/<kbd>]</kbd>或滚轮 切换武器</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
@@ -2645,15 +2699,73 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 互动分发
   // ============================================================
+  function enterIndoor(buildingId) {
+    const cfg = D.INTERIORS && D.INTERIORS[buildingId];
+    if (!cfg || state.map === 'apartment' || (state.map === 'indoor' && state.indoorId === buildingId)) return;
+    if (state.map === 'realworld') state.indoorReturn = { x: state.player.x, y: state.player.y, yaw: Number(state.player.yaw) || 0, pitch: Number(state.player.pitch) || 0 };
+    if (driving && driving.isActive && driving.isActive()) return;
+    if (pointerLocked) releasePointerLock();
+    clearKeys();
+    state.map = 'indoor'; state.indoorId = buildingId;
+    const sp = cfg.spawn || D.INTERIOR_SPAWN;
+    state.player.x = sp.x; state.player.y = sp.y; state.player.yaw = Number(sp.yaw) || 0; state.player.pitch = 0;
+    state.player.dirX = -Math.sin(state.player.yaw); state.player.dirY = -Math.cos(state.player.yaw); state.player.moving = false; state.crouch = false;
+    runtime.invulnT = 1.2; runtime.chase = false; runtime.nearest = null; runtime.prompt = null; runtime.watchers = []; runtime.lastFloor = 0; runtime.stairFloor = null; runtime.dangerDirty = true; runtime.hudT = 0;
+    if (window.Game3D && window.Game3D.enterIndoor) window.Game3D.enterIndoor(buildingId);
+    try { A.ui('open'); } catch (e) { /* ignore */ }
+    A.setZone('home'); A.setTension(false); flashFade();
+    updateCamera(0, true); updateHUD(true); saveGame(false);
+    showBanner(cfg.title || '室内', cfg.sub || '推门可回到街区', '表世界 · 室内');
+  }
+  function exitIndoor() {
+    if (state.map !== 'indoor') return;
+    const ret = state.indoorReturn || { x: 235, y: 560, yaw: 0, pitch: 0 };
+    state.map = 'realworld'; state.indoorId = null; state.indoorReturn = null;
+    state.player.x = ret.x; state.player.y = ret.y; state.player.yaw = Number(ret.yaw) || 0; state.player.pitch = Number(ret.pitch) || 0;
+    state.player.dirX = -Math.sin(state.player.yaw); state.player.dirY = -Math.cos(state.player.yaw); state.player.moving = false; state.crouch = false;
+    runtime.invulnT = 1.2; runtime.nearest = null; runtime.prompt = null; runtime.chase = false; clearKeys();
+    if (window.Game3D) { if (window.Game3D.enterIndoor) window.Game3D.enterIndoor(''); }
+    try { A.ui('close'); } catch (e) { /* ignore */ }
+    A.setZone('home'); flashFade(); updateCamera(0, true); updateHUD(true); saveGame(false);
+  }
+  function indoorAction(it) {
+    switch (it.action) {
+      case 'exit': exitIndoor(); return;
+      case 'panel': if (it.panel) { try { A.ui('open'); } catch (e) { /* ignore */ } openModal({ type: it.panel }); } return;
+      case 'open_backpack': openBackpack(); return;
+      case 'enter_apartment': {
+        const gate = window.GameFusionRules ? window.GameFusionRules.canEnterApartment(state) : { ok: true };
+        if (!gate.ok) { A.ui('deny'); startDialog('出租屋 · 游戏头盔', ['“' + gate.reason + '。”', '黑盒只在午夜零点到凌晨四点打开通道。现在 ' + formatClock(state.worldMinutes) + '，先按 Y 处理现实事务，或休整到 23:55 等待午夜窗口。']); }
+        else enterApartmentFromReal();
+        return;
+      }
+      case 'rest': {
+        state.sanity = Math.min(maxSanity(), state.sanity + 20);
+        state.worldMinutes = (state.worldMinutes + 30) % 1440; state.gameHour = Math.floor(state.worldMinutes / 60) % 24;
+        try { A.ui('chime'); } catch (e) { /* ignore */ }
+        showToast('休息了片刻', 'teal', `精神 +20 · 当前 ${Math.round(state.sanity)} / ${maxSanity()} · 时间 +30 分钟`);
+        saveGame(false); updateHUD(true); return;
+      }
+      case 'heal': {
+        if (state.sanity >= maxSanity()) { showToast('状态良好', 'teal', '精神已满，不需要诊疗。'); return; }
+        if ((state.career.cash || 0) < 80) { A.ui('deny'); showToast('现金不足', 'amber', '诊疗需要 80 现金；可先通过试镜或经营获得片酬。'); return; }
+        state.career.cash -= 80; state.sanity = maxSanity();
+        try { A.ui('good'); } catch (e) { /* ignore */ }
+        showToast('诊疗完成', 'teal', '精神回满 · 现金 -80'); saveGame(false); updateHUD(true); return;
+      }
+      default: return;
+    }
+  }
+
   function handleInteract(it) {
     const f = state.flags;
     switch (it.kind) {
       case 'city': {
-        const b = (D.REAL_BUILDINGS || []).find(x => x.id === it.buildingId); if (!b) break;
-        const panel = D.REAL_BUILDING_PANELS && D.REAL_BUILDING_PANELS[b.id];
-        if (panel) { try { A.ui('open'); } catch (e) { /* ignore */ } openModal({ type: panel }); }
-        else startDialog(b.name, (D.REAL_BUILDING_NOTES && D.REAL_BUILDING_NOTES[b.id]) || [b.sub + '。']);
+        enterIndoor(it.buildingId);
         break;
+      }
+      case 'indoor': {
+        indoorAction(it); break;
       }
       case 'object': {
         const d = D.DIALOGUES[it.dialog]; if (!d) break;
@@ -3269,7 +3381,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.night = { doors: {}, searched: {}, bottles: state.night.bottles };
     window.GameNeighbors.start(state);
     if (fusion) fusion.onEnterApartment(state, runtime);
-    state.map = 'apartment';
+    state.map = 'apartment'; state.indoorId = null; state.indoorReturn = null;
     if (first || !state.lastApt || collidesAt(state.lastApt.x, state.lastApt.y, 13, 'apartment')) { state.player.x = D.APT_SPAWN.x; state.player.y = D.APT_SPAWN.y; }
     else { state.player.x = state.lastApt.x; state.player.y = state.lastApt.y; }
     state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false; state.flashlight = true;
@@ -3304,7 +3416,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     let settlement = null;
     if (fusion) settlement = fusion.onExitApartment(state, runtime, opts);
     else state.worldMinutes = 18 * 60 + 10;
-    state.map = 'realworld'; state.player.x = 235; state.player.y = 500; state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false;
+    state.map = 'realworld'; state.indoorId = null; state.indoorReturn = null; state.player.x = 235; state.player.y = 500; state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false;
     runtime.invulnT = 1.2; runtime.lastFloor = 0; runtime.stairFloor = null; runtime.watchers = []; runtime.enemies = []; setChaseState(false); clearKeys(); updateCamera(0, true);
     A.setZone('home'); updateHUD(true); saveGame(false);
     showBanner('表世界 · 新沪老城区', '你摘下头盔。街灯刚刚亮起来。', '表世界');
@@ -3377,6 +3489,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'Tab' || code === 'KeyJ') { e.preventDefault(); openJournal(); }
     else if (code === 'KeyX') { if (ui.collapsed) restoreChoice(); }
     else if (code === 'KeyY') openModal({ type: 'dayplan' });
+    else if (code === 'BracketLeft') cycleWeapon(-1);
+    else if (code === 'BracketRight') cycleWeapon(1);
     else if (code === 'Escape') openPause();
     else if (code === 'Digit1' || code === 'Numpad1') useItem('candle', false);
     else if (code === 'Digit2' || code === 'Numpad2') useItem('soup', false);
@@ -3385,6 +3499,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'Digit5' || code === 'Numpad5') useItem('talisman', false);
   });
   window.addEventListener('keyup', e => { ui.keys[e.code] = false; if (driving) { try { driving.keyUp(e.code); } catch (err) { /* ignore */ } } });
+  window.addEventListener('wheel', e => {
+    if (!use3D || ui.modal || ui.dialog || ui.screen !== 'playing' || (driving && driving.isActive && driving.isActive())) return;
+    if (Math.abs(e.deltaY) < 2) return;
+    e.preventDefault(); cycleWeapon(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
   window.addEventListener('blur', clearKeys);
 
   function handleModalKey(e) {
@@ -3443,6 +3562,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'open-dayplan': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); break;
       case 'open-last-loss': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'deathLoss', loss: state.fusion.lastLoss }); break;
       case 'drive-exit': if (driving) driving.tryExit(); break;
+      case 'equip-open': { const p = $('equipPop'); if (p) { p.classList.toggle('hidden'); updateEquipHud(); } break; }
+      case 'equip-pick': { if (combat) combat.equipWeapon(btn.dataset.uid || ''); const p = $('equipPop'); if (p) p.classList.add('hidden'); updateHUD(true); break; }
+      case 'quick-item': useItem(btn.dataset.item); break;
       case 'open-backpack': openBackpack(); break;
       case 'use-skill': useSkillSlot(Number(btn.dataset.slot)); break;
       case 'toggle-voice': toggleVoiceFromButton(); break;
@@ -3564,6 +3686,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   function teleport(x, y, mapId) {
     if (mapId && D.MAPS[mapId]) {
+      if (mapId === 'indoor' && !state.indoorId) state.indoorId = 'home';
+      if (mapId !== 'indoor') { state.indoorId = null; state.indoorReturn = null; if (window.Game3D && window.Game3D.enterIndoor) window.Game3D.enterIndoor(''); }
       if (state.map === 'apartment') state.lastApt = { x: state.player.x, y: state.player.y };
       state.map = mapId; runtime.invulnT = 1.2; runtime.chase = false; chaseAlert.classList.add('hidden'); A.setTension(false); runtime.prompt = null; runtime.nearest = null; runtime.lastFloor = 0; runtime.stairFloor = null;
       runtime.watchers = []; syncWatchers();
@@ -3585,6 +3709,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   window.__WMRS__ = {
     get state() { return state; }, get ui() { return ui; }, get runtime() { return runtime; }, get meta() { return meta; },
     get fusion() { return fusion; }, get combat() { return combat; }, get driving() { return driving; }, get rules() { return window.GameFusionRules; },
+    enterIndoor, exitIndoor,
     teleport, interact, enterApartmentFromReal: () => enterApartmentFromReal({ force: true }), enterApartmentStrict: () => enterApartmentFromReal({ force: false }), exitToRealworld, exitToOverworld: exitToRealworld, startDialog, advanceDialog, openMap, openJournal, openPause, openHelp, openShop, openGallery,
     openDayPlan() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); }, openFusionModal(type) { if (ui.screen === 'playing' && !ui.modal) openModal({ type }); },
     spawnEnemy(id, x, y, opts) { return combat ? combat.spawnEnemy(id, x, y, opts) : null; }, startXiaobaDuel, triggerBlackboxPurge,

@@ -52,10 +52,12 @@
   function fmtMinutes(m) { m = Math.max(0, Math.round(m)); return pad2(Math.floor(m / 60)) + ':' + pad2(Math.floor(m % 60)); }
   function clockInfo(s) {
     const m = normMinutes(s.worldMinutes), window = isNightWindow(m), phase = timePhase(m);
+    const missedPending = !!(s.fusion && s.fusion.timeUnlocked && s.map !== 'apartment' && window && s.fusion.windowCountdownActive && !s.fusion.windowVisited);
     return {
       text: fmtMinutes(m), phase, window,
       untilMidnight: untilMidnight(m), untilDawn: untilDawn(m),
-      countdownText: s.map === 'apartment' ? (window ? '距 04:00 强制撤离 ' + fmtMinutes(Math.max(0, 240 - m)) : '窗口已关闭') : (window ? '午夜窗口开启 · 可戴头盔进入' : '距午夜黑盒开启 ' + fmtMinutes(untilMidnight(m))),
+      missedPending,
+      countdownText: s.map === 'apartment' ? (window ? '距 04:00 强制撤离 ' + fmtMinutes(Math.max(0, 240 - m)) : '窗口已关闭') : (window ? (missedPending ? '未赴约 · 黑盒侵蚀倒计时 ' : '午夜窗口开启 · 可戴头盔进入 ') + fmtMinutes(Math.max(0, 240 - m)) : '距午夜黑盒开启 ' + fmtMinutes(untilMidnight(m))),
       urgent: phase === '午夜窗口' && m >= 210, warn: phase === '午夜窗口' && m >= 180
     };
   }
@@ -79,13 +81,14 @@
     };
   }
   function canEnterApartment(s) {
-    if (!s.fusion || !s.fusion.timeUnlocked || !s.fusion.strictCycle) return { ok: true, reason: '' };
+    if (!s.fusion || !s.fusion.timeUnlocked) return { ok: true, reason: '' };
     if (!isNightWindow(s.worldMinutes)) return { ok: false, reason: '黑夜尚未降临，通道处于关闭状态' };
     return { ok: true, reason: '' };
   }
   function enterNight(s) {
     s.worldMinutes = 0.2; s.gameHour = 0; s.nightWindowActive = true;
     s.nightDeathCount = 0; s.blackboxMissPenaltyTriggered = false; s.blackboxWarnStage = 0;
+    s.fusion.windowVisited = true; s.fusion.windowCountdownActive = false;
     s.fusion.nightStart = {
       day: s.fusion.day, currency: s.currency, echoes: s.echoes.length,
       warm: s.career.warm, resent: s.career.resent, kills: s.stats.kills || 0,
@@ -954,6 +957,7 @@
       ]
     };
     s.fusion.recentSettlement = settlement;
+    s.fusion.windowVisited = true; s.fusion.windowCountdownActive = false;
     s.fusion.nightStart = null;
     return settlement;
   }
@@ -973,6 +977,7 @@
       ephemeralDestroyed: [], research: null, business: null, realChanges: loss.permanent.concat([loss.message]), blackbox: true
     };
     s.nightDeathCount = 0;
+    s.fusion.windowVisited = true; s.fusion.windowCountdownActive = false;
     return { loss, settlement: s.fusion.recentSettlement };
   }
 

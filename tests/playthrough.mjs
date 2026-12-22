@@ -182,6 +182,8 @@ try {
   if (mi && mi.choices) await choice(mi.choices.length - 1);
 
   log('\n=== 5. 三楼：孟诗 / 保险丝 / 护身符 / 1034 / 冰柜 ===');
+  // tv_done 返回现实后已是清晨 06:00：按新的强制黑盒时间规则，等到下一个午夜窗口再戴头盔
+  await ev('window.__WMRS__.state.worldMinutes = 12; window.__WMRS__.updateHUD(true);');
   await tp(170, 440); await pressE(); await sleep(350);
   check((await ev('window.__WMRS__.state.map')) === 'apartment', '回到一号公寓');
   await tp(150, 4350); n = await near(); check(n && n.id === 'fuse_1031', '1031保险丝可交互', n);
@@ -319,6 +321,7 @@ try {
   await choice(idxYing); await sleep(250); await advanceDialog(); await sleep(250);
   f = await flags(); check(f.case_yingyue === true && f.goldfish === true && f.read_ying === true, '厉雪查明真相并交付装着金鱼的鱼缸');
   mi = await modalInfo(); if (mi && mi.type === 'choice' && mi.choices) await choice(mi.choices.length - 1);
+  await ev('window.__WMRS__.state.worldMinutes = 12; window.__WMRS__.updateHUD(true);');
   await tp(170, 440); await pressE(); await sleep(350);
   await tp(520, 1550); n = await near(); check(n && n.id === 'ying_gift', '1084鱼缸处可交生日礼物', n);
   await pressE(); await sleep(220); mi = await modalInfo(); check(mi && mi.type === 'choice' && mi.title.includes('生日礼物'), '进入应月生日礼物抉择');
@@ -396,6 +399,7 @@ try {
   check((await ev('window.__WMRS__.ui.dialog ? window.__WMRS__.ui.dialog.lines.map(l=>l.t).join("") : ""')).includes('双生花'), '姜义改口《双生花》，韩非一人分饰两角');
   await advanceDialog(); await sleep(180);
   // 回到公寓，打开黑盒
+  await ev('window.__WMRS__.state.worldMinutes = 12; window.__WMRS__.updateHUD(true);');
   await tp(170, 440); await pressE(); await sleep(350);
   check(await ev('window.__WMRS__.state.map') === 'apartment', '最后一次戴上头盔，回1044打开黑盒');
   await tp(500, 3920); n = await near(); check(n && n.id === 'blackbox_final', '1044的黑盒可打开', n);

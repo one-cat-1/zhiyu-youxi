@@ -319,3 +319,77 @@
 .drive-hud .dh-help kbd { display: inline-block; font-family: Consolas, monospace; font-size: calc(var(--u) * 9); color: #0e1a1f; background: #a8d8de; border-radius: 2px; padding: 0 calc(var(--u) * 4); margin: 0 calc(var(--u) * 1) 0 calc(var(--u) * 4); }
 .drive-hud .dh-notice { margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 10); color: #f0c58d; min-height: calc(var(--u) * 14); line-height: 1.35; }
 #stage.drive-hit::after { content: ''; position: absolute; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(ellipse at center, transparent 38%, rgba(255, 72, 54, .34)); }
+
+/* ---------- 常驻玩家生命条 ---------- */
+.vital-hud {
+  position: absolute; left: calc(var(--u) * 26); bottom: calc(var(--u) * 24); width: calc(var(--u) * 310);
+  display: flex; align-items: center; gap: calc(var(--u) * 9); padding: calc(var(--u) * 9) calc(var(--u) * 12);
+  background: linear-gradient(145deg, rgba(22, 15, 16, .92), rgba(10, 11, 15, .9)); border: 1px solid rgba(235, 150, 130, .36);
+  border-left: 3px solid #d95d52; border-radius: 4px; color: #f4e7da; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 24) rgba(0, 0, 0, .4);
+  z-index: 13; font-family: "KaiTi", "STKaiti", serif; text-shadow: none; transition: border-color .2s, background .2s;
+}
+.vital-hud .vh-icon { font-size: calc(var(--u) * 24); color: #ee6b5e; text-shadow: 0 0 calc(var(--u) * 10) rgba(240, 84, 70, .6); line-height: 1; }
+.vital-hud .vh-main { flex: 1; min-width: 0; }
+.vital-hud .vh-head { display: flex; align-items: baseline; gap: calc(var(--u) * 6); font-size: calc(var(--u) * 11); margin-bottom: calc(var(--u) * 5); }
+.vital-hud .vh-head span { font-weight: 700; font-size: calc(var(--u) * 13); color: #ffe1c8; letter-spacing: .08em; }
+.vital-hud .vh-head small { color: rgba(228, 205, 190, .55); font-size: calc(var(--u) * 9); }
+.vital-hud .vh-head b { margin-left: auto; font-family: Consolas, "Microsoft YaHei", monospace; font-size: calc(var(--u) * 12); color: #ffd9ba; }
+.vital-hud .vh-bar { height: calc(var(--u) * 9); background: rgba(255, 255, 255, .12); border-radius: 5px; overflow: hidden; }
+.vital-hud .vh-bar i { display: block; height: 100%; width: 100%; border-radius: 5px; background: linear-gradient(90deg, #9f2d2d, #e06052 65%, #ffb182); transition: width .16s linear; }
+.vital-hud.low { border-color: rgba(255, 85, 68, .8); animation: vitalLow 1s ease-in-out infinite; }
+.vital-hud.hit { animation: vitalHit .42s ease-out; }
+@keyframes vitalLow { 50% { box-shadow: 0 0 calc(var(--u) * 20) rgba(255, 65, 50, .5); } }
+@keyframes vitalHit { 0% { transform: translateX(0); background: rgba(160, 32, 28, .92); } 25% { transform: translateX(-5px); } 55% { transform: translateX(4px); } 100% { transform: translateX(0); } }
+#stage.skin-real .vital-hud { background: linear-gradient(145deg, rgba(250, 244, 234, .95), rgba(237, 226, 208, .92)); border-color: rgba(130, 95, 70, .3); border-left-color: #b54a3a; color: #3c2c24; }
+#stage.skin-real .vital-hud .vh-head span { color: #6e2f25; }
+#stage.skin-real .vital-hud .vh-head small { color: #8b7562; }
+#stage.skin-real .vital-hud .vh-head b { color: #6b2f25; }
+#stage.skin-real .vital-hud .vh-bar { background: rgba(105, 82, 58, .18); }
+
+/* ---------- 常驻装备 / 快捷物品栏 ---------- */
+.equip-bar {
+  position: absolute; left: 50%; bottom: calc(var(--u) * 72); transform: translateX(-50%);
+  display: flex; align-items: stretch; gap: calc(var(--u) * 4); padding: calc(var(--u) * 5) calc(var(--u) * 7);
+  background: linear-gradient(160deg, rgba(17, 21, 27, .92), rgba(10, 12, 15, .88)); border: 1px solid rgba(235, 188, 128, .28);
+  border-radius: 4px; z-index: 14; box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 24) rgba(0, 0, 0, .42); max-width: 86%;
+}
+.equip-bar button { border: 1px solid rgba(235, 188, 128, .22); background: rgba(255, 255, 255, .035); color: #eadbc7; border-radius: 3px; cursor: pointer; font-family: "KaiTi", "STKaiti", serif; display: inline-flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 5) calc(var(--u) * 8); white-space: nowrap; text-shadow: none; }
+.equip-bar button:hover { background: rgba(172, 56, 39, .35); border-color: rgba(235, 188, 128, .62); }
+.equip-bar kbd { font-family: Consolas, monospace; font-size: calc(var(--u) * 9); background: rgba(235, 188, 128, .18); color: #f0cd9b; padding: 0 calc(var(--u) * 4); border-radius: 2px; }
+.equip-bar .equip-weapon-btn { background: linear-gradient(135deg, rgba(102, 39, 32, .72), rgba(56, 29, 27, .72)); border-color: rgba(235, 188, 128, .44); min-width: calc(var(--u) * 150); justify-content: flex-start; }
+.equip-bar .equip-weapon-btn b { font-size: calc(var(--u) * 12); color: #ffdfb0; overflow: hidden; text-overflow: ellipsis; max-width: calc(var(--u) * 88); }
+.equip-bar .equip-weapon-btn em { font-style: normal; margin-left: auto; font-family: Consolas, monospace; font-size: calc(var(--u) * 9); color: #d8b697; }
+.equip-bar .equip-item span { font-size: calc(var(--u) * 11); }
+.equip-bar .equip-item b { font-family: Consolas, monospace; font-size: calc(var(--u) * 10); color: #f3ce95; }
+.equip-bar .equip-item.zero { opacity: .45; }
+.equip-pop { position: absolute; left: 50%; bottom: calc(var(--u) * 124); transform: translateX(-50%); width: min(calc(var(--u) * 650), 82%); max-height: calc(var(--u) * 250); overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 6); padding: calc(var(--u) * 10); background: rgba(15, 17, 21, .96); border: 1px solid rgba(235, 188, 128, .44); border-radius: 5px; z-index: 16; box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 32) rgba(0, 0, 0, .55); }
+.equip-pop .equip-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: calc(var(--u) * 7) calc(var(--u) * 9); border: 1px solid rgba(235, 188, 128, .22); border-left: 3px solid #958c7e; border-radius: 3px; background: rgba(255, 255, 255, .04); color: #eadbc7; cursor: pointer; text-align: left; font-family: "KaiTi", serif; }
+.equip-pop .equip-pick:hover, .equip-pop .equip-pick.active { background: rgba(165, 70, 52, .42); border-color: #e8b781; }
+.equip-pop .equip-pick.blue { border-left-color: #5f9bb4; } .equip-pop .equip-pick.purple { border-left-color: #a479b8; } .equip-pop .equip-pick.orange { border-left-color: #e2a24a; }
+.equip-pop .equip-pick b { font-size: calc(var(--u) * 13); }
+.equip-pop .equip-pick small { font-size: calc(var(--u) * 10); color: rgba(230, 214, 192, .65); line-height: 1.35; }
+#stage.driving .equip-bar, #stage.driving .equip-pop { display: none !important; }
+#stage.skin-real .equip-bar { background: linear-gradient(145deg, rgba(250, 244, 234, .94), rgba(237, 226, 208, .9)); border-color: rgba(110, 85, 60, .32); }
+#stage.skin-real .equip-bar button { color: #40322a; border-color: rgba(110, 85, 60, .28); background: rgba(255, 250, 240, .55); }
+#stage.skin-real .equip-bar .equip-weapon-btn { background: rgba(165, 74, 54, .16); border-color: rgba(165, 74, 54, .45); }
+#stage.skin-real .equip-bar .equip-weapon-btn b { color: #743527; }
+#stage.skin-real .equip-bar .equip-weapon-btn em { color: #7f5d49; }
+#stage.skin-real .equip-bar kbd { background: rgba(105, 82, 58, .15); color: #6d4734; }
+
+/* ---------- 黑盒窗口全球警告（午夜/凌晨表世界） ---------- */
+.window-alert { position: absolute; left: 50%; top: calc(var(--u) * 108); transform: translateX(-50%); z-index: 16; max-width: 62%; padding: calc(var(--u) * 8) calc(var(--u) * 18); border: 1px solid rgba(255, 102, 84, .65); border-radius: 3px; background: linear-gradient(90deg, rgba(78, 13, 15, .92), rgba(35, 10, 13, .92), rgba(78, 13, 15, .92)); color: #ffd2c4; font: 700 calc(var(--u) * 14)/1.4 "KaiTi", "STKaiti", serif; letter-spacing: .06em; text-align: center; box-shadow: 0 0 calc(var(--u) * 26) rgba(255, 55, 45, .35); animation: windowPulse 1.3s ease-in-out infinite; pointer-events: none; }
+.window-alert.urgent { animation-duration: .55s; background: linear-gradient(90deg, rgba(112, 16, 18, .96), rgba(48, 10, 13, .96), rgba(112, 16, 18, .96)); }
+@keyframes windowPulse { 50% { box-shadow: 0 0 calc(var(--u) * 38) rgba(255, 65, 45, .72); filter: brightness(1.16); } }
+
+/* ---------- 怪物头顶姓名 / 血条 / 护盾 ---------- */
+.enemy-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 9; }
+.enemy-label { position: absolute; display: none; flex-direction: column; align-items: center; gap: 2px; transform: translate(-50%, -100%); padding: 3px 6px 4px; background: rgba(8, 10, 14, .76); border: 1px solid rgba(226, 176, 115, .34); border-radius: 3px; color: #f2e3cd; font-family: "KaiTi", "STKaiti", serif; white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
+.enemy-label.specter { border-color: rgba(255, 105, 88, .58); color: #ffe0d2; }
+.enemy-label .el-name { font-size: calc(var(--u) * 11); line-height: 1.15; text-shadow: 0 1px 2px #000; }
+.enemy-label .el-name small { font-size: calc(var(--u) * 8); color: rgba(245, 215, 180, .62); margin-left: 3px; }
+.enemy-label .el-hp { width: calc(var(--u) * 86); height: calc(var(--u) * 5); background: rgba(255, 255, 255, .16); border-radius: 3px; overflow: hidden; }
+.enemy-label .el-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #a63c36, #e27b64); }
+.enemy-label.alien .el-hp i { background: linear-gradient(90deg, #487e8d, #86c5c1); }
+.enemy-label .el-shield { width: calc(var(--u) * 86); height: calc(var(--u) * 3); background: rgba(255, 255, 255, .12); border-radius: 2px; overflow: hidden; margin-top: 1px; }
+.enemy-label .el-shield i { display: block; height: 100%; background: #f0b263; }
+.enemy-label .el-state { font-size: calc(var(--u) * 8); color: #ffb58f; line-height: 1.1; }

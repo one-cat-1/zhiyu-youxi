@@ -23,6 +23,14 @@
 
       <!-- 游戏内 HUD -->
       <div id="hud" class="hidden" aria-live="off">
+        <div id="vitalHud" class="vital-hud" title="受击扣除生命值（精神）；归零触发昏厥">
+          <span class="vh-icon">♥</span>
+          <div class="vh-main">
+            <div class="vh-head"><span>生命值</span><small>精神 · 归零昏厥</small><b id="vitalNum">100 / 100</b></div>
+            <div class="vh-bar"><i id="vitalFill" style="width:100%"></i></div>
+          </div>
+        </div>
+        <div id="windowAlert" class="window-alert hidden"></div>
         <div class="hud-location">
           <div class="hud-kicker">表世界 · 新沪老城区</div>
           <div id="zoneName" class="hud-zone">表世界 · 新沪老城区</div>
@@ -77,6 +85,16 @@
           <button class="skill-slot" data-action="use-skill" data-slot="0"><kbd>Q</kbd><span id="skillSlot0">演技 · 入戏</span></button>
           <button class="skill-slot locked" data-action="use-skill" data-slot="1"><kbd>R</kbd><span id="skillSlot1">Lv.4 解锁技能槽</span></button>
         </div>
+        <div id="equipBar" class="equip-bar">
+          <button class="equip-weapon-btn" data-action="equip-open" title="点击选择武器；滚轮或按 [ / ] 切换"><kbd>武器</kbd><b id="equipWeaponName">徒手</b><em id="equipWeaponDur">—</em></button>
+          <button class="equip-item" data-action="quick-item" data-item="candle" title="使用红烛（1）"><kbd>1</kbd><span>红烛</span><b id="equipCount_candle">0</b></button>
+          <button class="equip-item" data-action="quick-item" data-item="soup" title="使用安神汤（2）"><kbd>2</kbd><span>安神汤</span><b id="equipCount_soup">0</b></button>
+          <button class="equip-item" data-action="quick-item" data-item="special" title="使用招牌菜（3）"><kbd>3</kbd><span>招牌菜</span><b id="equipCount_special">0</b></button>
+          <button class="equip-item" data-action="quick-item" data-item="ring" title="释放灵视脉冲（4）"><kbd>4</kbd><span>戒指</span><b id="equipCount_ring">0</b></button>
+          <button class="equip-item" data-action="quick-item" data-item="talisman" title="握紧护身符（5）"><kbd>5</kbd><span>护身符</span><b id="equipCount_talisman">0</b></button>
+        </div>
+        <div id="equipPop" class="equip-pop hidden"></div>
+        <div id="enemyLabels" class="enemy-labels" aria-hidden="true"></div>
 
         <div class="hud-controls">
 <span><kbd>鼠标</kbd> 环视 / 点击锁定</span>
@@ -186,7 +204,7 @@
           <span>系统状态：内测进行中 · 权限编号 00000</span>
         </div>
         <div class="title-disclaimer">灵感来源：《我的治愈系游戏》前一百章 · 非商业同人互动作品</div>
-        <div class="title-version">BUILD 3.0 → BUILD 4.1 · 融合版 · 五片区 3D 城区 / 3D 驾驶 · 战斗 / 经营 / 昼夜轮回 · 建议佩戴耳机 · 键鼠操作</div>
+        <div class="title-version">BUILD 3.0 → BUILD 4.2 · 融合版 · 32 个室内 3D / 五片区城区 / 3D 驾驶 · 主动怪物 / 战斗 / 经营 / 严格昼夜 · 建议佩戴耳机 · 键鼠操作</div>
         <div class="title-scan"></div>
       </section>
 
@@ -241,6 +259,7 @@
   <script src="game/code/vendor/GLTFLoader.js"></script>
   <script src="game/code/vendor/SkeletonUtils.js"></script>
   <script src="game/code/render/render3d.js"></script>
+  <script src="game/code/render/render3d-indoors.js"></script>
   <script src="game/code/render/render3d-apartment.js"></script>
   <script src="game/code/core/world.js"></script>
   <script src="game/code/features/neighbors.js"></script>

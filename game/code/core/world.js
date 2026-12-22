@@ -2,6 +2,10 @@
   'use strict';
   const D = window.GameData;
   function patchesCount(state) { return D.PATCHES.filter(p => state.flags[p.flag]).length; }
+  function collidersFor(mapId, state) {
+    if (mapId === 'indoor' && state && state.indoorId && D.INTERIORS && D.INTERIORS[state.indoorId]) return D.INTERIORS[state.indoorId].colliders || [];
+    const m = D.MAPS[mapId]; return (m && m.colliders) || [];
+  }
   function gateOpen(g, state) {
     if (state.gateForce && Number(state.gateForce[g.id]) > Date.now()) return true;
     if (g.openFlag) return !!state.flags[g.openFlag];
@@ -18,7 +22,7 @@
     const b = m.bounds;
     if (x - r < b.x || x + r > b.x + b.w || y - r < b.y || y + r > b.y + b.h) return true;
     if (hitsDoor(x, y, r, mapId, state)) return true;
-    const cs = m.colliders;
+    const cs = collidersFor(mapId, state);
     for (let i = 0; i < cs.length; i++) {
       const c = cs[i];
       if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y, rr = r + c.r; if (dx * dx + dy * dy < rr * rr) return true; }
@@ -30,7 +34,7 @@
   function pointBlocked(x, y, mapId, state) {
     const m = D.MAPS[mapId]; if (!m) return true;
     if (hitsDoor(x, y, 0, mapId, state)) return true;
-    for (const c of m.colliders) {
+    for (const c of collidersFor(mapId, state)) {
       if (c.type === 'circle') { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy < c.r * c.r) return true; }
       else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return true;
     }
@@ -43,5 +47,5 @@
     for (let i = 1; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId, state)) return false; }
     return true;
   }
-  window.GameWorld = Object.freeze({ patchesCount, gateOpen, collidesAt, pointBlocked, hasLOS });
+  window.GameWorld = Object.freeze({ patchesCount, gateOpen, collidesAt, pointBlocked, hasLOS, collidersFor });
 })();

@@ -102,6 +102,107 @@
     label: (REAL_BUILDING_PANELS[b.id] ? '进入 · ' : '查看 · ') + b.name
   }));
 
+  // ============================================================
+  // 融合版 · 每栋房屋的 3D 室内（1200×800 像素 = 30m×20m）
+  // 同一套模板生成可步行室内；热点直接嵌套试镜/车库/研发/医疗/档案等玩法
+  // ============================================================
+  const INTERIOR_SPAWN = { x: 600, y: 560, yaw: 0 };
+  const I_EXIT = { id: 'h_exit', action: 'exit', x: 600, y: 690, r: 66, label: '推门回到街上' };
+  const INTERIOR_PRESETS = {
+    home: {
+      name: '出租屋 · 韩非的家', sub: '现实中的落脚处', accent: '#d9a26a',
+      colliders: [{ type: 'rect', x: 160, y: 120, w: 300, h: 245 }, { type: 'rect', x: 500, y: 120, w: 220, h: 140 }, { type: 'rect', x: 800, y: 130, w: 220, h: 220 }, { type: 'rect', x: 900, y: 430, w: 120, h: 100 }],
+      hotspots: [{ id: 'h_helmet', action: 'enter_apartment', x: 600, y: 350, r: 80, label: '游戏头盔 · 戴上进入里世界' }, { id: 'h_bed', action: 'rest', x: 330, y: 385, r: 74, label: '床 · 休息恢复精神' }, { id: 'h_wardrobe', action: 'panel', panel: 'estate', x: 910, y: 375, r: 78, label: '衣柜与家装 · 置业装修' }, { id: 'h_desk', action: 'panel', panel: 'dayplan', x: 620, y: 400, r: 74, label: '书桌 · 今日待办' }, { id: 'h_gear', action: 'open_backpack', x: 960, y: 555, r: 70, label: '装备架 · 背包与武器' }]
+    },
+    apartment: {
+      name: '居民楼 · 公共客厅', sub: '邻里来访与物业公告', accent: '#c79b72',
+      colliders: [{ type: 'rect', x: 160, y: 160, w: 260, h: 140 }, { type: 'rect', x: 480, y: 190, w: 220, h: 110 }, { type: 'rect', x: 820, y: 130, w: 200, h: 120 }],
+      hotspots: [{ id: 'h_mail', action: 'panel', panel: 'dayplan', x: 920, y: 330, r: 70, label: '信箱与公告板 · 今日待办' }, { id: 'h_sofa', action: 'rest', x: 290, y: 350, r: 72, label: '沙发 · 休息片刻' }, { id: 'h_estate', action: 'panel', panel: 'estate', x: 600, y: 370, r: 68, label: '物业台 · 居所与装修' }]
+    },
+    villa: {
+      name: '老宅客厅', sub: '旧木与壁炉里的记忆', accent: '#bf8f67',
+      colliders: [{ type: 'rect', x: 160, y: 140, w: 260, h: 180 }, { type: 'rect', x: 760, y: 140, w: 200, h: 130 }, { type: 'rect', x: 470, y: 140, w: 230, h: 120 }],
+      hotspots: [{ id: 'h_bed', action: 'rest', x: 290, y: 350, r: 74, label: '卧榻 · 休息' }, { id: 'h_fire', action: 'panel', panel: 'dayplan', x: 860, y: 330, r: 72, label: '壁炉 · 今日待办' }, { id: 'h_deed', action: 'panel', panel: 'estate', x: 585, y: 350, r: 72, label: '房契书桌 · 置业与老宅' }]
+    },
+    clinic: {
+      name: '诊室与病房', sub: '药水味、白床单与旧档案', accent: '#8ec7d4',
+      colliders: [{ type: 'rect', x: 180, y: 150, w: 220, h: 150 }, { type: 'rect', x: 460, y: 150, w: 220, h: 150 }, { type: 'rect', x: 820, y: 130, w: 200, h: 150 }, { type: 'rect', x: 780, y: 440, w: 210, h: 120 }],
+      hotspots: [{ id: 'h_heal', action: 'heal', x: 290, y: 350, r: 76, label: '病床 · 花费 80 现金恢复精神' }, { id: 'h_rest', action: 'rest', x: 570, y: 350, r: 74, label: '静养床 · 休息恢复' }, { id: 'h_records', action: 'panel', panel: 'archive', x: 920, y: 335, r: 72, label: '病历柜 · 档案库' }]
+    },
+    cafe: {
+      name: '茶叙与餐桌', sub: '热茶、闲谈与街坊情报', accent: '#d7a36c',
+      colliders: [{ type: 'rect', x: 200, y: 140, w: 320, h: 120 }, { type: 'rect', x: 680, y: 180, w: 180, h: 120 }, { type: 'rect', x: 760, y: 430, w: 170, h: 120 }],
+      hotspots: [{ id: 'h_counter', action: 'panel', panel: 'shop-store', x: 360, y: 330, r: 74, label: '柜台 · 店铺与经营' }, { id: 'h_tea', action: 'rest', x: 770, y: 350, r: 72, label: '茶桌 · 喝杯热茶恢复精神' }, { id: 'h_table', action: 'panel', panel: 'dayplan', x: 845, y: 405, r: 68, label: '靠窗座位 · 今日待办' }]
+    },
+    archive: {
+      name: '档案室与书架', sub: '每一份卷宗都要亲手归档', accent: '#b99a78',
+      colliders: [{ type: 'rect', x: 150, y: 120, w: 890, h: 105 }, { type: 'rect', x: 400, y: 370, w: 360, h: 120 }, { type: 'rect', x: 150, y: 410, w: 180, h: 150 }],
+      hotspots: [{ id: 'h_shelf', action: 'panel', panel: 'archive', x: 900, y: 295, r: 76, label: '卷宗架 · 手动归档' }, { id: 'h_desk', action: 'panel', panel: 'bestiary', x: 580, y: 540, r: 72, label: '阅读桌 · 怪物图鉴' }, { id: 'h_records', action: 'panel', panel: 'dayplan', x: 360, y: 590, r: 66, label: '借阅登记 · 今日待办' }]
+    },
+    shop: {
+      name: '店铺内堂', sub: '柜台、货架与收银机', accent: '#d49a63',
+      colliders: [{ type: 'rect', x: 180, y: 140, w: 340, h: 140 }, { type: 'rect', x: 640, y: 130, w: 400, h: 130 }, { type: 'rect', x: 820, y: 430, w: 220, h: 170 }],
+      hotspots: [{ id: 'h_counter', action: 'panel', panel: 'shop-store', x: 350, y: 350, r: 78, label: '收银台 · 店铺与公司' }, { id: 'h_shelf', action: 'panel', panel: 'archive', x: 840, y: 325, r: 72, label: '旧货架 · 档案库' }, { id: 'h_crate', action: 'panel', panel: 'shop-store', x: 740, y: 590, r: 68, label: '货箱 · 库存与项目' }]
+    },
+    garage: {
+      name: '汽修车间', sub: '举升机、机油与改装台', accent: '#e1a357',
+      colliders: [{ type: 'rect', x: 380, y: 190, w: 440, h: 290 }, { type: 'rect', x: 850, y: 130, w: 190, h: 140 }, { type: 'rect', x: 150, y: 150, w: 170, h: 150 }],
+      hotspots: [{ id: 'h_car', action: 'panel', panel: 'vehicle', x: 600, y: 535, r: 78, label: '展车与举升机 · 车库' }, { id: 'h_tools', action: 'panel', panel: 'research', x: 945, y: 335, r: 74, label: '改装台 · 研发与改装' }, { id: 'h_bench', action: 'panel', panel: 'research', x: 235, y: 370, r: 68, label: '零件工作台 · 研发' }]
+    },
+    office: {
+      name: '事务所办公室', sub: '卷宗、会谈桌与打字机', accent: '#9fb7c8',
+      colliders: [{ type: 'rect', x: 180, y: 150, w: 260, h: 160 }, { type: 'rect', x: 520, y: 150, w: 240, h: 160 }, { type: 'rect', x: 800, y: 150, w: 240, h: 160 }, { type: 'rect', x: 160, y: 440, w: 150, h: 140 }],
+      hotspots: [{ id: 'h_desk1', action: 'panel', panel: 'shop-store', x: 310, y: 380, r: 74, label: '办公桌 · 店铺与公司' }, { id: 'h_desk2', action: 'panel', panel: 'archive', x: 640, y: 380, r: 72, label: '资料桌 · 档案库' }, { id: 'h_file', action: 'panel', panel: 'bestiary', x: 420, y: 520, r: 68, label: '档案柜 · 怪物图鉴' }]
+    },
+    school: {
+      name: '旧教室', sub: '黑板上的粉笔字还没擦干净', accent: '#a8b5ad',
+      colliders: [{ type: 'rect', x: 180, y: 140, w: 840, h: 140 }, { type: 'rect', x: 800, y: 430, w: 200, h: 110 }],
+      hotspots: [{ id: 'h_board', action: 'panel', panel: 'archive', x: 600, y: 350, r: 80, label: '黑板 · 学校旧档案' }, { id: 'h_teacher', action: 'panel', panel: 'bestiary', x: 900, y: 390, r: 70, label: '讲台 · 怪物图鉴' }]
+    },
+    theater: {
+      name: '小剧场', sub: '红幕、聚光灯与空座椅', accent: '#d6857f',
+      colliders: [{ type: 'rect', x: 180, y: 110, w: 640, h: 150 }, { type: 'rect', x: 920, y: 140, w: 120, h: 170 }, { type: 'rect', x: 520, y: 420, w: 120, h: 100 }],
+      hotspots: [{ id: 'h_stage', action: 'panel', panel: 'career', x: 500, y: 330, r: 82, label: '舞台 · 试镜与演出' }, { id: 'h_camera', action: 'panel', panel: 'career', x: 700, y: 470, r: 70, label: '摄影机 · 演员事业' }, { id: 'h_seat', action: 'rest', x: 980, y: 380, r: 68, label: '观众席 · 静坐平复' }]
+    },
+    studio: {
+      name: '表演工作室', sub: '绿幕、补光灯与排练把杆', accent: '#e19a7c',
+      colliders: [{ type: 'rect', x: 120, y: 110, w: 240, h: 150 }, { type: 'rect', x: 520, y: 200, w: 140, h: 140 }, { type: 'rect', x: 840, y: 130, w: 200, h: 140 }],
+      hotspots: [{ id: 'h_camera', action: 'panel', panel: 'career', x: 590, y: 400, r: 76, label: '摄影机 · 试镜' }, { id: 'h_rack', action: 'panel', panel: 'career', x: 930, y: 335, r: 72, label: '戏服架 · 演员事业' }, { id: 'h_green', action: 'panel', panel: 'career', x: 240, y: 330, r: 72, label: '绿幕 · 排练' }]
+    },
+    lab: {
+      name: '研发实验室', sub: '示波器、焊台与未完成的原型', accent: '#88c8d2',
+      colliders: [{ type: 'rect', x: 160, y: 140, w: 260, h: 150 }, { type: 'rect', x: 480, y: 140, w: 280, h: 150 }, { type: 'rect', x: 820, y: 140, w: 220, h: 140 }, { type: 'rect', x: 700, y: 400, w: 180, h: 120 }],
+      hotspots: [{ id: 'h_lab1', action: 'panel', panel: 'research', x: 290, y: 350, r: 72, label: '实验台 · 科技研发' }, { id: 'h_lab2', action: 'panel', panel: 'research', x: 620, y: 350, r: 72, label: '主控台 · 研发树' }, { id: 'h_terminal', action: 'panel', panel: 'research', x: 930, y: 345, r: 70, label: '终端机 · 科技研发' }]
+    },
+    warehouse: {
+      name: '仓库内场', sub: '木箱、集装箱与货运清单', accent: '#b79f81',
+      colliders: [{ type: 'rect', x: 160, y: 130, w: 260, h: 200 }, { type: 'rect', x: 460, y: 130, w: 260, h: 200 }, { type: 'rect', x: 780, y: 130, w: 260, h: 150 }, { type: 'rect', x: 840, y: 440, w: 200, h: 170 }],
+      hotspots: [{ id: 'h_box1', action: 'panel', panel: 'shop-store', x: 290, y: 390, r: 76, label: '货箱 A · 店铺与项目' }, { id: 'h_box2', action: 'panel', panel: 'research', x: 590, y: 390, r: 74, label: '货箱 B · 改装研发' }, { id: 'h_shelf', action: 'panel', panel: 'archive', x: 910, y: 340, r: 72, label: '货运档案架 · 档案库' }]
+    },
+    station: {
+      name: '城郊公交总站候车厅', sub: '班次表、长椅与末班车广播', accent: '#e0b06b',
+      colliders: [{ type: 'rect', x: 160, y: 180, w: 260, h: 120 }, { type: 'rect', x: 460, y: 180, w: 260, h: 120 }, { type: 'rect', x: 800, y: 150, w: 230, h: 150 }],
+      hotspots: [{ id: 'h_ticket', action: 'panel', panel: 'vehicle', x: 915, y: 365, r: 76, label: '售票窗口 · 车辆与通勤' }, { id: 'h_bench', action: 'rest', x: 290, y: 360, r: 72, label: '候车长椅 · 休息' }, { id: 'h_timetable', action: 'panel', panel: 'dayplan', x: 590, y: 360, r: 70, label: '班次表 · 今日待办' }]
+    }
+  };
+  const INTERIOR_TYPE_MAP = {
+    xfl_a: 'apartment', xfl_b: 'apartment', xfl_c: 'apartment', old_villa: 'villa', teahouse: 'cafe', clinic: 'clinic', bookstore: 'archive',
+    market: 'shop', convenience: 'shop', pawnshop: 'shop', garage: 'garage', night_snack: 'cafe', barber: 'shop', goods_depot: 'warehouse',
+    small_bank: 'office', hospital: 'clinic', post_office: 'archive', community_center: 'office', school_old: 'school', little_theater: 'theater',
+    acting_studio: 'studio', inquiry_office: 'office', small_lab: 'lab', old_factory: 'warehouse', machine_shop: 'garage', logistics: 'warehouse',
+    power_shop: 'lab', media_tower: 'office', research_tower: 'lab', suburb_depot: 'warehouse', bus_station: 'station'
+  };
+  function makeInterior(id, title, sub, type, accent) {
+    const p = INTERIOR_PRESETS[type] || INTERIOR_PRESETS.shop;
+    const hotspots = (p.hotspots || []).map(h => Object.assign({}, h)).concat([Object.assign({}, I_EXIT)]);
+    return { id, title: title || p.name, sub: sub || p.sub, type, accent: accent || p.accent, colliders: (p.colliders || []).map(c => Object.assign({}, c)), hotspots, spawn: Object.assign({}, INTERIOR_SPAWN) };
+  }
+  const INTERIORS = { home: makeInterior('home', '出租屋 · 韩非的家', '现实里的家 · 床边与头盔', 'home', '#d9a26a') };
+  for (const b of REAL_BUILDINGS) {
+    const type = INTERIOR_TYPE_MAP[b.id] || 'shop';
+    INTERIORS[b.id] = makeInterior(b.id, b.name, b.sub, type, INTERIOR_PRESETS[type].accent);
+  }
+
   // 楼层：10F 在最上方（y 小），1F 在最下方（y 大）
   const FLOOR_META = {
     10: { name: '十楼 · 1101', sub: '楼长把这里还原成了记忆里的家', left: '1101 · 楼长旧居', right: '1103 · 空置' },
@@ -302,6 +403,11 @@
       bounds: { x: 20, y: 20, w: 5960, h: 2960 },
       colliders: REALWORLD_COLLIDERS, gates: [],
       darkness: 0.22, roads: REAL_ROADS, buildings: REAL_BUILDINGS
+    },
+    indoor: {
+      id: 'indoor', name: '表世界 · 室内', w: 1200, h: 800,
+      bounds: { x: 110, y: 90, w: 980, h: 620 },
+      colliders: [], gates: [], darkness: 0.1
     }
   };
 
@@ -360,6 +466,7 @@
       { id: 'meng_changshou', kind: 'npc', npc: 'changshou', x: 2065, y: 468, r: 72, label: '和孟长寿交谈' },
       { id: 'welfare_sign', kind: 'object', dialog: 'welfare', x: 2330, y: 392, r: 78, label: '查看幸福福利院旧址' }
       , ...CITY_DOORS
+      , { id: 'home_door', kind: 'city', buildingId: 'home', x: 258, y: 392, r: 64, label: '回到出租屋（室内）' }
     ]
   };
 
@@ -696,6 +803,7 @@
     WEAPONS, ENEMIES, ENEMY_MAP, RESEARCH, CAREER_ROLES, CAREER_EXPRESSIONS, FURNITURE, HOMES, VEHICLES, VEHICLE_MODS,
     STORES, EMPLOYEES, COMPANY_LEVELS, DEPARTMENTS, PROJECTS, DISTRICTS, SLAUGHTER_DOC_LABELS, SLAUGHTER_ENDING, HISTORY_META,
     REAL_ROADS, REAL_BUILDINGS, REAL_OLD_COLLIDERS, REALWORLD_COLLIDERS, DRIVE_START,
-    REAL_BUILDING_PANELS, REAL_BUILDING_NOTES, CITY_DOORS
+    REAL_BUILDING_PANELS, REAL_BUILDING_NOTES, CITY_DOORS,
+    INTERIORS, INTERIOR_PRESETS, INTERIOR_SPAWN
   };
 })();

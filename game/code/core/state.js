@@ -135,6 +135,7 @@
     return {
       timeUnlocked: !!raw.timeUnlocked, day: intIn(raw.day, 1, 999999, 1), prepWarned: !!raw.prepWarned,
       strictCycle: !!raw.strictCycle,
+      windowCountdownActive: !!raw.windowCountdownActive, windowVisited: raw.windowVisited !== false,
       prepDay: intIn(raw.prepDay, 0, 999999, 0), purgeCount: intIn(raw.purgeCount, 0, 999, 0),
       recentSettlement: raw.recentSettlement && typeof raw.recentSettlement === 'object' ? raw.recentSettlement : null,
       lastLoss: raw.lastLoss && typeof raw.lastLoss === 'object' ? raw.lastLoss : null,
@@ -147,7 +148,7 @@
   }
   function newState() {
     return {
-      v: 2, map: 'realworld', avatar: null,
+      v: 2, map: 'realworld', avatar: null, indoorId: null, indoorReturn: null,
       player: { x: 235, y: 560, dirX: 0, dirY: -1, yaw: 0, pitch: 0, anim: 0, moving: false },
       sanity: 100, battery: 100, batteryMax: 100, flashlight: true, crouch: false,
       currency: 2, inventory: Object.assign({ pupa: 0 }, D.STARTING_INVENTORY),
@@ -273,6 +274,14 @@
     Object.keys(s.cooldowns).forEach(k => { if (!(Number(s.cooldowns[k]) > nowMs)) delete s.cooldowns[k]; });
     Object.keys(s.gateForce).forEach(k => { if (!(Number(s.gateForce[k]) > nowMs)) delete s.gateForce[k]; });
     if (!D.MAPS[s.map]) s.map = 'realworld';
+    s.indoorId = (typeof raw.indoorId === 'string' && D.INTERIORS && D.INTERIORS[raw.indoorId]) ? raw.indoorId : null;
+    s.indoorReturn = raw.indoorReturn && typeof raw.indoorReturn === 'object' ? {
+      x: Number.isFinite(Number(raw.indoorReturn.x)) ? Number(raw.indoorReturn.x) : 235,
+      y: Number.isFinite(Number(raw.indoorReturn.y)) ? Number(raw.indoorReturn.y) : 560,
+      yaw: Number.isFinite(Number(raw.indoorReturn.yaw)) ? Number(raw.indoorReturn.yaw) : 0,
+      pitch: Number.isFinite(Number(raw.indoorReturn.pitch)) ? Number(raw.indoorReturn.pitch) : 0
+    } : null;
+    if (s.map === 'indoor' && !s.indoorId) s.map = 'realworld';
     s.batteryMax = Number(s.batteryMax) || 100;
     s.battery = Number.isFinite(Number(s.battery)) ? clamp(Number(s.battery), 0, s.batteryMax) : 100;
     s.currency = Math.max(0, Math.floor(Number(s.currency) || 0));
@@ -282,7 +291,9 @@
     if (!Number.isFinite(s.player.x) || !Number.isFinite(s.player.y)) { s.player.x = 235; s.player.y = 560; }
     if (s.map === 'realworld') {
       if (collidesAt(s.player.x, s.player.y, 13, 'realworld', s)) { s.player.x = 235; s.player.y = 560; }
-    } else if (collidesAt(s.player.x, s.player.y, 13, 'apartment', s)) {
+    } else if (s.map === 'indoor') {
+      if (collidesAt(s.player.x, s.player.y, 13, 'indoor', s)) { const sp = (D.INTERIORS[s.indoorId] || {}).spawn || D.INTERIOR_SPAWN || { x: 600, y: 560 }; s.player.x = sp.x; s.player.y = sp.y; }
+    } else if (s.map === 'apartment' && collidesAt(s.player.x, s.player.y, 13, 'apartment', s)) {
       s.player.x = D.APT_SPAWN.x; s.player.y = D.APT_SPAWN.y;
     }
     s.player.moving = false; s.player.anim = 0;

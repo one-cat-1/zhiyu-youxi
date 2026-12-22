@@ -35,17 +35,19 @@ try {
   // 老核心必须保持原坐标地标可达
   await ev(`__WMRS__.teleport(235,560,'realworld')`);
   await sleep(220);
-  // 3D 建筑门口可交互：车行进入车库面板，便利店进入现场叙事
+  // 3D 建筑门口可交互：按 E 先走进真实可步行的 3D 室内，再用室内热点打开玩法面板
   await ev(`__WMRS__.teleport(3285,1964,'realworld')`); await sleep(220);
-  await page.press('KeyE', 'e'); await sleep(220);
-  const door1 = await ev(`({modal:__WMRS__.ui.modal&&__WMRS__.ui.modal.type, label:(__WMRS__.runtime.nearest&&__WMRS__.runtime.nearest.promptLabel)||''})`);
-  check(door1.modal === 'vehicle', '走进商业片区「幸福车行·汽修」门口按 E，直接打开车库/车辆面板（3D 建筑与系统联动）', door1);
-  await ev('__WMRS__.closeModal(true)'); await sleep(120);
+  await page.press('KeyE', 'e'); await sleep(420);
+  const door1 = await ev(`(()=>{const w=__WMRS__,b=Game3D.engine.built.indoor; return {map:w.state.map,id:w.state.indoorId,type:b&&b.interior&&b.interior.type,children:b?b.group.children.length:0};})()`);
+  check(door1.map === 'indoor' && door1.id === 'garage' && door1.type === 'garage' && door1.children > 25, '走进商业片区「幸福车行·汽修」门口按 E，进入带举升机和展车的 3D 汽修车间室内', door1);
+  await ev(`__WMRS__.teleport(600,590,'indoor')`); await sleep(140); await page.press('KeyE', 'e'); await sleep(220);
+  check(await ev(`__WMRS__.ui.modal && __WMRS__.ui.modal.type==='vehicle'`), '在汽修车间走到展车旁按 E，直接打开车库/车辆面板（3D 建筑→室内→玩法联动）');
+  await ev(`__WMRS__.closeModal(true); __WMRS__.exitIndoor();`); await sleep(160);
   await ev(`__WMRS__.teleport(3730,1044,'realworld')`); await sleep(220);
   await page.press('KeyE', 'e'); await sleep(220);
-  const door2 = await ev(`({screen:__WMRS__.ui.screen, speaker:document.getElementById('dialogSpeaker').textContent, text:__WMRS__.ui.dialog?__WMRS__.ui.dialog.lines.map(l=>l.t).join(''):''})`);
-  check(door2.screen === 'dialog' && door2.speaker.includes('24H 便利店') && door2.text.includes('风铃'), '走进「24H 便利店」门口按 E，触发对应 3D 位置的现场叙事对话', door2);
-  await ev(`(()=>{const w=__WMRS__; if(w.ui.dialog){w.dismissDialog();} w.teleport(235,560,'realworld');})()`); await sleep(200);
+  const door2 = await ev(`(()=>{const w=__WMRS__,b=Game3D.engine.built.indoor; return {map:w.state.map,id:w.state.indoorId,title:b&&b.interior&&b.interior.title,type:b&&b.interior&&b.interior.type,hotspots:b?b.dyn.hotspots.length:0};})()`);
+  check(door2.map === 'indoor' && door2.id === 'convenience' && door2.title.includes('24H 便利店') && door2.type === 'shop' && door2.hotspots >= 4, '走进「24H 便利店」门口按 E，进入店铺内堂 3D 场景（柜台/货架/收银台热点）', door2);
+  await ev(`(()=>{const w=__WMRS__; w.exitIndoor(); w.teleport(235,560,'realworld');})()`); await sleep(200);
 
   log('\n=== 3. 动态车流 / 行人 / 昼夜光照 ===');
   const d0 = await ev('({traffic:Game3D.getRealDynamics().traffic.slice(0,2), peds:Game3D.getRealDynamics().peds.slice(0,2)})');
@@ -66,9 +68,12 @@ try {
   const drv = await ev(`(()=>{const w=__WMRS__,d=w.runtime.drive,c=Game3D.engine.built.realworld.dyn.city.playerCars.find(p=>p.id==='performance'),info=Game3D.info; return {active:!!(d&&d.active), mode:d&&d.mode, modal:w.ui.modal, stage:document.getElementById('stage').classList.contains('driving'), carVisible:c&&c.mesh.visible, carPos:c?[c.mesh.position.x,c.mesh.position.z]:null, drivePos:[Game3D.worldPos('realworld',d.x,d.y,0).x,Game3D.worldPos('realworld',d.x,d.y,0).z], cam:[Game3D.engine.camera.position.x,Game3D.engine.camera.position.z], calls:info.calls};})()`);
   check(drv.active && drv.mode === '3d' && drv.modal === null && drv.stage && drv.carVisible, '购车后进入同一 Three.js 世界：真实车辆模型出现在北街，无 2D 模态遮挡', drv);
   check(Math.hypot(drv.carPos[0] - drv.drivePos[0], drv.carPos[1] - drv.drivePos[1]) < .2 && drv.calls > 20, '3D 座驾位置与驾驶物理坐标一致，驾驶态仍在真实渲染城区', drv);
-  await ev('window.__WMRS__.ui.keys.KeyW=true'); await sleep(900);
+  // 无头软件 WebGL 帧率低时 dt 被钳制；用同一套 driving.update 步进模拟真实按住 W
+  await ev('window.__WMRS__.ui.keys.KeyW=true; for(let i=0;i<26;i++) __WMRS__.driving.update(0.05);');
+  await waitFor(`__WMRS__.runtime.drive.x > 640`, 2500);
+  await sleep(180);
   const mid = await ev(`(()=>{const d=__WMRS__.runtime.drive,c=Game3D.engine.built.realworld.dyn.city.playerCars.find(p=>p.id==='performance'); return {x:d.x,y:d.y,speed:d.speed,fuel:d.fuel,car:[c.mesh.position.x,c.mesh.position.z],cam:[Game3D.engine.camera.position.x,Game3D.engine.camera.position.z],hudSpeed:document.getElementById('driveSpeed').textContent};})()`);
-  await ev('window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.KeyD=true; window.__WMRS__.ui.keys.KeyW=true;'); await sleep(650); await ev('window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.KeyD=false;');
+  await ev('window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.KeyD=true; window.__WMRS__.ui.keys.KeyW=true; for(let i=0;i<14;i++) __WMRS__.driving.update(0.05); window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.KeyD=false;');
   const turn = await ev(`(()=>{const d=__WMRS__.runtime.drive; return {heading:d.heading,speed:d.speed,x:d.x,y:d.y};})()`);
   check(mid.x > 640 && mid.speed > 60 && mid.fuel < 100 && Number(mid.hudSpeed) > 10, 'W 油门在 3D 五片区道路上真实驱动车辆前进，速度/燃油 HUD 同步', mid);
   check(turn.heading > .02, 'A/D 转向改变车辆朝向（3D 车辆模型与追尾相机跟随旋转）', turn);

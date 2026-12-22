@@ -75,7 +75,7 @@ try {
   log('\n=== 3. 近战动作阶段 / 偷袭 / 体力 / 格挡 / 闪避 / 敌人击杀 ===');
   await ev(`(()=>{const w=__WMRS__,s=w.state; w.closeModal(true); s.map='apartment'; s.player.x=640; s.player.y=4000; s.player.yaw=0; s.player.pitch=0; s.player.dirX=0; s.player.dirY=-1; s.fusion.combatUnlocked=true; s.flags.tv_done=true; s.fusion.timeUnlocked=false; s.fusion.strictCycle=false; s.fusion.resentActivity=0; s.killedEnemyIds=[]; w.runtime.invulnT=9999; s.weapons=[]; const inst=w.rules.addWeapon(s,'cudgel'); w.rules.equipWeapon(s,inst.uid); w.combat.reset(); w.combat.syncEntities(true); s.weapons=[]; const c=w.rules.addWeapon(s,'cudgel'); w.rules.equipWeapon(s,c.uid); w.runtime.enemies=[]; w.runtime.enemySig='test-sig';})()`);
   await sleep(120);
-  let setup = await ev(`(()=>{const w=__WMRS__,s=w.state; const e=w.combat.spawnEnemy('corridor_shade', 640, 3962, {uid:'test:shade', awake:true}); e.alerted=false; e.dormantBoss=false; e.passive=false; e.state='recover'; e.timer=99; e.cooldown=99; e.hp=500; e.maxHp=500; e.shield=0; return {uid:e.uid,x:e.x,y:e.y,stam:w.combat.getStamina(),w:s.weapons.map(x=>x.id)};})()`);
+  let setup = await ev(`(()=>{const w=__WMRS__,s=w.state; const e=w.combat.spawnEnemy('corridor_shade', 640, 3962, {uid:'test:shade', awake:true}); e.alerted=false; e.dormantBoss=false; e.passive=false; e.friendlyBoss=true; e.state='recover'; e.timer=99; e.cooldown=99; e.hp=500; e.maxHp=500; e.shield=0; return {uid:e.uid,x:e.x,y:e.y,stam:w.combat.getStamina(),w:s.weapons.map(x=>x.id)};})()`);
   check(setup.uid === 'test:shade' && setup.stam.value === 100 && setup.w.includes('cudgel'), '战斗测试环境：装备封门短棍、战斗体力 100、生成测试怪', setup);
   // 偷袭轻击：未警觉目标伤害 ×2
   let atk = await ev(`(()=>{const w=__WMRS__; return w.combat.attack('light');})()`);
@@ -87,12 +87,14 @@ try {
   // 重击 + 连续攻击直到击杀
   await sleep(520);
   await ev('window.__WMRS__.combat.attack("heavy")'); await sleep(900);
+  await ev('__WMRS__.combat.tick(1.2, performance.now()/1000)');
   let hit2 = await ev(`(()=>{const e=__WMRS__.runtime.enemies.find(x=>x.uid==='test:shade'); return {hp:e&&e.hp,dead:e&&e.dead};})()`);
   check(hit2.hp === undefined || hit2.dead || hit2.hp < hit.hp, '重击命中进一步削减怪物耐久', hit2);
   // 直接调整目标残血，完成击杀并检查掉落/图鉴/记录
   await ev(`(()=>{const w=__WMRS__,e=w.runtime.enemies.find(x=>x.uid==='test:shade'); if(e) e.hp=1; w.runtime.stamina=100;})()`);
   await sleep(520);
   await ev('window.__WMRS__.combat.attack("light")'); await sleep(520);
+  await ev('__WMRS__.combat.tick(0.6, performance.now()/1000)');
   let kill = await ev(`(()=>{const w=__WMRS__,s=w.state; return {alive:!!w.runtime.enemies.find(x=>x.uid==='test:shade'), killed:s.killedEnemyIds.includes('test:shade'), kills:s.stats.kills, resent:s.career.resent, best:s.bestiary.corridor_shade};})()`);
   check(!kill.alive && kill.killed && kill.kills >= 1 && kill.resent >= 1, '击杀测试怪：从场景移除、写入 killedEnemyIds、计入击杀与战斗素材', kill);
   // 体力不足拒绝
@@ -138,10 +140,12 @@ try {
   await ev('window.__WMRS__.driving.start()'); await sleep(220);
   let drv0 = await ev(`(()=>{const w=__WMRS__,d=w.driving.getSession(); return {modal:w.ui.modal&&w.ui.modal.type, hud:document.getElementById('driveHud').classList.contains('hidden')===false, stageDriving:document.getElementById('stage').classList.contains('driving'), active:w.driving.isActive(), mode:d&&d.mode, x:d&&d.x, y:d&&d.y, speed:d&&d.speed, cam:Game3D.engine.camera.position.toArray()};})()`);
   check(drv0.modal === null && drv0.hud && drv0.stageDriving && drv0.active && drv0.mode === '3d', '车库「亲自驾驶」不再打开 2D 面板，而是在同一 3D 城区中进入驾驶模式', drv0);
-  await ev('window.__WMRS__.ui.keys.KeyW=true'); await sleep(800);
+  // 手动步进驾驶物理（无头软件 WebGL 帧率低，dt 被钳制；真实键鼠状态与 driving.update 共用同一路径）
+  await ev('window.__WMRS__.ui.keys.KeyW=true; for(let i=0;i<18;i++) __WMRS__.driving.update(0.05);');
+  await waitFor(`Math.hypot(Game3D.engine.camera.position.x - (${drv0.cam[0]}), Game3D.engine.camera.position.z - (${drv0.cam[2]})) > 1`, 3000);
   let drvMid = await ev(`(()=>{const s=__WMRS__.driving.getSession(); return {x:s.x,y:s.y,speed:s.speed,elapsed:s.elapsed,fuel:s.fuel,condition:s.condition,collisions:s.collisions};})()`);
   let camMid = await ev('Game3D.engine.camera.position.toArray()');
-  await ev('window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.Space=true;'); await sleep(300); await ev('window.__WMRS__.ui.keys.Space=false;');
+  await ev('window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.Space=true; for(let i=0;i<6;i++) __WMRS__.driving.update(0.05); window.__WMRS__.ui.keys.Space=false;');
   let drv1 = await ev(`(()=>{const s=__WMRS__.driving.getSession(); return {x:s.x,y:s.y,speed:s.speed,elapsed:s.elapsed,fuel:s.fuel,condition:s.condition,drifting:s.drifting};})()`);
   check(drvMid.elapsed > 0.5 && drvMid.speed > 20 && Math.abs(drvMid.x - drv0.x) > 2 && drvMid.fuel < 100, 'W 油门驱动 3D 车辆在城区道路前进、时间推进并消耗燃油', {drv0, drvMid});
   check(camMid && Math.hypot(camMid[0] - drv0.cam[0], camMid[2] - drv0.cam[2]) > 1, '3D 追尾相机随车辆在城区中真实移动', {cam0: drv0.cam, camMid});

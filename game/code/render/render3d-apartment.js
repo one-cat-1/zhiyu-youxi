@@ -612,11 +612,132 @@
     const watcher = makePerson('faceless'); watcher.visible = false; g.add(watcher); dyn.watcher = watcher;
     // 融合版：怪物/亡魂 BOSS 的动态模型池（按 runtime.enemies 同步；不改变原有无面鬼 watcher）
     dyn.fusionMeshes = new Map();
-    function fusionModelFor(id) {
-      if (id === 'ku' || id === 'meng' || id === 'xuqin' || id === 'yingyue' || id === 'faceless') return id;
-      if (id === 'xiaoba') return 'chenchen';
-      if (id === 'rag_puppet') return 'puppet';
-      return 'faceless';
+    // 26 种怪物各用辨识度不同的程序化造型；每个造型带可动的手臂 / 腿 / 躯干部件供攻击动画使用
+    function makeFusionMonster(id) {
+      let mg;
+      const part = (g, arms, legs, body, head) => { g.userData.monsterId = id; g.userData.parts = { arms: arms || [], legs: legs || [], body: body || null, head: head || null }; (arms || []).forEach(a => { a.userData.baseX = a.rotation.x; a.userData.baseZ = a.rotation.z; }); (legs || []).forEach(l => { l.userData.baseX = l.rotation.x; l.userData.baseZ = l.rotation.z; }); return g; };
+      const limb = (parent, rt, rb, len, mat, x, y, z) => { const m = cyl(parent, rt, rb, len, mat, x, y, z, 7); return m; };
+      const eyeGlow = (parent, color, x, y, z, size) => { const e = sph(parent, .044, bas(color), x, y, z, 1.25, .8, .5); const gl = glowSprite(color, .8, .5); gl.position.set(x, y, z + .06); parent.add(gl); return e; };
+      if (id === 'ku' || id === 'meng' || id === 'xuqin' || id === 'yingyue' || id === 'faceless') { mg = makePerson(id); return part(mg, mg.userData.arms || [], [], null, null); }
+      if (id === 'xiaoba') {
+        mg = makePerson('chenchen'); mg.scale.setScalar(.82);
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const orb = glowSprite(i % 2 ? 0xff8b74 : 0x9cd8e2, .7, .42); orb.position.set(Math.cos(a) * .9, 1.1 + Math.sin(a * 2) * .32, Math.sin(a) * .65); mg.add(orb); }
+        return part(mg, [], [], null, null);
+      }
+      if (id === 'rag_puppet') { mg = makePerson('puppet'); mg.scale.setScalar(.9); return part(mg, mg.userData.arms || [], [], null, null); }
+      mg = new T.Group();
+      const dark = lam(0x151820), bone = lam(0xbcb4a2), blood = lam(0x6e2228), wet = lam(0x283b43);
+      if (id === 'roamer') {
+        const body = cyl(mg, .24, .3, .78, lam(0x2b3038), 0, 1.05, 0, 9); body.rotation.x = .16;
+        sph(mg, .2, lam(0x31343b), 0, 1.62, .12, 1, 1.05, .92); sph(mg, .205, lam(0x0b0d11), 0, 1.68, .06, 1.04, .7, .95);
+        eyeGlow(mg, 0xffb15e, -.07, 1.62, .28, .05); eyeGlow(mg, 0xffb15e, .07, 1.62, .28, .05);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .32, 1.38, .03); a.rotation.z = s * -.22; limb(a, .05, .04, .86, lam(0x2a2d33), 0, -.43, 0); sph(a, .065, lam(0xbfb7a6), 0, -.9, .04, 1.15, 1.1, .8); for (let k = -1; k <= 1; k++) limb(a, .013, .008, .2, bone, k * .035, -1.02, .05); mg.add(a); return a; });
+        const legs = [-1, 1].map(s => { const l = new T.Group(); l.position.set(s * .12, .8, 0); limb(l, .065, .055, .8, lam(0x1f262e), 0, -.4, 0); box(l, .16, .09, .28, lam(0x0e1217), 0, -.82, .05); mg.add(l); return l; });
+        for (let k = 0; k < 3; k++) { const p = new T.Mesh(new T.CircleGeometry(.11 - k * .015, 10), bas(0x243e49, { transparent: true, opacity: .45 })); p.rotation.x = -Math.PI / 2; p.position.set(.15 + k * .18, .02, .2 + k * .12); mg.add(p); }
+        return part(mg, arms, legs, body, null);
+      }
+      if (id === 'wet_footprints') {
+        for (let k = 0; k < 7; k++) { const p = new T.Mesh(new T.CircleGeometry(.14, 9), bas(0x1f3d49, { transparent: true, opacity: .6 - k * .045 })); p.rotation.x = -Math.PI / 2; p.position.set((k % 2 ? .16 : -.16), .02, -.7 + k * .28); mg.add(p); }
+        const body = sph(mg, .26, new T.MeshBasicMaterial({ color: 0x203d4c, transparent: true, opacity: .32 }), 0, 1.0, 0, .8, 1.8, .7); const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .25, 1.25, 0); limb(a, .035, .02, .72, new T.MeshBasicMaterial({ color: 0x355d6c, transparent: true, opacity: .42 }), 0, -.36, 0); mg.add(a); return a; });
+        const gl = glowSprite(0x4ca9bf, 1.6, .25); gl.position.set(0, .6, 0); mg.add(gl); return part(mg, arms, [], body, null);
+      }
+      if (id === 'whisperer') {
+        const body = box(mg, .62, 1.75, .16, lam(0x090b10), 0, 1.05, -.08, 0, 0, .06); sph(mg, .17, lam(0x05060a), 0, 1.2, .1, 1.05, 1.35, .65);
+        for (let k = -2; k <= 2; k++) { const th = box(mg, .15 + Math.abs(k) * .04, .05, .04, bas(0x9bbbc0), k * .052, 1.12 + (k % 2) * .02, .19, 0, 0, k * .12); }
+        const eyes = [-1, 1].map(s => eyeGlow(mg, 0x9ed5d8, s * .12, 1.52, .16, .04));
+        return part(mg, [], [], body, null);
+      }
+      if (id === 'corridor_shade') {
+        const body = box(mg, 1.0, 1.85, .12, new T.MeshBasicMaterial({ color: 0x05070c, transparent: true, opacity: .92 }), 0, 1.0, -.02, 0, 0, .1); box(mg, .55, 1.1, .1, lam(0x0a0d13), .08, 1.35, .04, 0, 0, -.15); eyeGlow(mg, 0xe2c97a, .08, 1.65, .1, .035);
+        return part(mg, [], [], body, null);
+      }
+      if (id === 'chandelier') {
+        cyl(mg, .025, .03, 1.1, lam(0x292c2f), 0, 3.0, 0, 6); const body = cyl(mg, .34, .22, .42, lam(0x28272b), 0, 2.35, 0, 10); box(mg, .8, .08, .8, lam(0x39373a), 0, 2.1, 0);
+        eyeGlow(mg, 0xff6b5e, -.12, 2.38, .2, .04); eyeGlow(mg, 0xff6b5e, .12, 2.38, .2, .04);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .32, 2.15, 0); limb(a, .045, .028, 1.05, lam(0x26242a), 0, -.52, 0); for (let k = -1; k <= 1; k++) limb(a, .012, .007, .24, bone, k * .03, -1.12, .03); mg.add(a); return a; });
+        return part(mg, arms, [], body, null);
+      }
+      if (id === 'crawler') {
+        const body = sph(mg, .42, wet, 0, .36, 0, 1.3, .65, 1.75); sph(mg, .2, lam(0x182a33), 0, .4, .68, 1.0, .75, 1.0); eyeGlow(mg, 0x72d2df, -.08, .46, .84, .04); eyeGlow(mg, 0x72d2df, .08, .46, .84, .04);
+        const legs = [-1, 1].flatMap(s => [-.3, .26].map(z => { const l = new T.Group(); l.position.set(s * .38, .3, z); limb(l, .05, .025, .62, wet, s * .22, -.13, 0); l.rotation.z = s * .85; mg.add(l); return l; }));
+        return part(mg, [], legs, body, null);
+      }
+      if (id === 'split_corpse') {
+        box(mg, .36, .86, .28, lam(0x6e493c), -.23, 1.05, 0, 0, 0, .06); box(mg, .36, .86, .28, lam(0x6e493c), .24, 1.05, 0, 0, 0, -.08); box(mg, .08, .8, .08, bas(0x1a0808), 0, 1.05, .12);
+        const hd = sph(mg, .18, lam(0x725042), 0, 1.64, .04, 1, 1.1, .92); box(mg, .25, .06, .05, lam(0x1c0b0b), 0, 1.6, .2, 0, 0, .12); eyeGlow(mg, 0xffa15e, -.07, 1.69, .2, .04); eyeGlow(mg, 0xffa15e, .07, 1.69, .2, .04);
+        const arms = [-1, 1].flatMap(s => [0, 1].map(k => { const a = new T.Group(); a.position.set(s * .3, 1.38 - k * .2, k ? -.08 : .05); limb(a, .05, .035, .74, lam(s * (k ? 1 : -1) > 0 ? 0x7c5646 : 0x684437), 0, -.36, 0); limb(a, .04, .02, .3, lam(0x815d4e), 0, -.82, .04); mg.add(a); return a; }));
+        const legs = [-1, 1].map(s => limb(mg, .065, .055, .8, lam(0x2d2422), s * .17, .4, 0)); return part(mg, arms, legs, null, hd);
+      }
+      if (id === 'eavesdropper') {
+        const ear = new T.Group(); ear.position.set(0, 1.72, 0); ear.rotation.z = .18;
+        const tor = new T.Mesh(new T.TorusGeometry(.42, .13, 8, 22, Math.PI * 1.65), lam(0x80595b)); tor.rotation.z = .5; ear.add(tor); sph(ear, .28, lam(0x9a696b), 0, 0, 0, .7, 1.1, .45); sph(ear, .16, lam(0x30191c), 0, 0, .16, .8, 1.15, .5); mg.add(ear);
+        for (let k = -1; k <= 1; k++) { const a = new T.Group(); a.position.set(k * .48, 1.12, -.1); limb(a, .025, .012, 1.0, lam(0x775155), 0, -.5, 0); sph(a, .05, lam(0x9f7678), 0, -1.02, .02, 1.2, .8, .9); mg.add(a); }
+        const gl = glowSprite(0xd06c78, 1.9, .28); gl.position.set(0, 1.72, .25); mg.add(gl); return part(mg, [], [], ear, null);
+      }
+      if (id === 'frost_wraith' || id === 'frost') {
+        const ice = lam(0xa8d9e4), iceD = lam(0x5f9fb3), body = cyl(mg, .2, .36, 1.1, new T.MeshLambertMaterial({ color: 0x8fcbd9, transparent: true, opacity: .82 }), 0, 1.15, 0, 7);
+        for (let k = 0; k < 7; k++) { const a = k * 1.1; const c = cyl(mg, .015, .09, .5 + (k % 3) * .16, k % 2 ? ice : iceD, Math.cos(a) * .3, 1.2 + (k % 3) * .22, Math.sin(a) * .26, 5); c.rotation.z = (k % 2 ? 1 : -1) * .35; }
+        sph(mg, .17, ice, 0, 1.85, .05, 1, 1.1, .95); eyeGlow(mg, 0xc6f5ff, -.06, 1.88, .18, .04); eyeGlow(mg, 0xc6f5ff, .06, 1.88, .18, .04);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .32, 1.5, 0); limb(a, .06, .02, .9, iceD, 0, -.45, 0); mg.add(a); return a; });
+        const gl = glowSprite(0x8cdcf0, 2.3, .3); gl.position.set(0, 1.25, 0); mg.add(gl); return part(mg, arms, [], body, null);
+      }
+      if (id === 'spider') {
+        const body = sph(mg, .4, lam(0x1a1c21), 0, 1.25, -.15, 1.15, .9, 1.4); sph(mg, .27, lam(0x302b2e), 0, 1.28, .38, .9, .85, .9); for (let k = 0; k < 3; k++) eyeGlow(mg, 0xffbf61, -.1 + k * .1, 1.38, .62, .04);
+        const legs = []; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const l = new T.Group(); l.position.set(s * .3, 1.18, -.35 + k * .32); limb(l, .05, .02, 1.05, lam(0x1f2126), s * .45, -.4, 0); l.rotation.z = s * (1.05 - k * .22); mg.add(l); legs.push(l); }
+        const sac = sph(mg, .25, bas(0xd9e0da, { transparent: true, opacity: .5 }), 0, 1.6, -.62, 1, 1.15, 1); const gl = glowSprite(0xd57f8f, 1.6, .25); gl.position.set(0, 1.2, -.3); mg.add(gl); return part(mg, [], legs, body, null);
+      }
+      if (id === 'mirror_shadow') {
+        const body = cyl(mg, .16, .26, .95, new T.MeshLambertMaterial({ color: 0xaac0ce, transparent: true, opacity: .5 }), 0, 1.1, 0, 8);
+        sph(mg, .16, new T.MeshLambertMaterial({ color: 0xcad9e2, transparent: true, opacity: .58 }), 0, 1.72, 0, 1, 1.08, .9);
+        const shard = new T.Mesh(new T.BoxGeometry(.06, .92, .46), new T.MeshPhongMaterial({ color: 0x95b8ca, transparent: true, opacity: .72, specular: 0xffffff, shininess: 140 })); shard.position.set(.38, 1.2, .1); shard.rotation.z = .28; mg.add(shard);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .27, 1.38, 0); limb(a, .045, .035, .78, new T.MeshLambertMaterial({ color: 0xb8cbd7, transparent: true, opacity: .52 }), 0, -.38, 0); mg.add(a); return a; });
+        const gl = glowSprite(0xa8d9ee, 1.8, .23); gl.position.set(0, 1.2, .1); mg.add(gl); return part(mg, arms, [], body, null);
+      }
+      if (id === 'coffin_nailer') {
+        const body = cyl(mg, .28, .34, 1.3, lam(0x3e3934), 0, 1.2, 0, 8); sph(mg, .17, lam(0x6e6759), 0, 1.95, .02, 1, 1.1, .95); eyeGlow(mg, 0xe2a760, -.06, 1.97, .16, .035); eyeGlow(mg, 0xe2a760, .06, 1.97, .16, .035);
+        const plank = new T.Group(); plank.position.set(0, 1.18, .42); plank.rotation.x = -.12; box(plank, .72, 2.0, .13, lam(0x4a3425), 0, 0, 0); for (let k = -2; k <= 2; k++) { cyl(plank, .018, .025, .3, lam(0x919b9b), k * .12, .7 - Math.abs(k) * .32, .09, 6).rotation.x = Math.PI / 2; } mg.add(plank);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .32, 1.55, .05); limb(a, .07, .055, .95, lam(0x403a34), 0, -.45, .1); a.rotation.x = -.35; mg.add(a); return a; });
+        const legs = [-1, 1].map(s => limb(mg, .075, .065, .85, lam(0x25231f), s * .15, .42, 0)); return part(mg, arms, legs, body, null);
+      }
+      if (id === 'blood_walker') {
+        const body = sph(mg, .34, new T.MeshPhongMaterial({ color: 0x6d151a, transparent: true, opacity: .88, shininess: 100 }), 0, 1.1, 0, 1, 1.85, .82); sph(mg, .21, lam(0x8a2025), 0, 1.82, .08, .95, 1.05, .9);
+        eyeGlow(mg, 0xff7665, -.07, 1.84, .24, .035); eyeGlow(mg, 0xff7665, .07, 1.84, .24, .035);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .3, 1.45, 0); limb(a, .075, .03, 1.0, new T.MeshPhongMaterial({ color: 0x691719, transparent: true, opacity: .82 }), 0, -.52, .05); for (let k = 0; k < 3; k++) sph(a, .045, bas(0xb82c2f), .02 * k, -.95 - k * .09, .12, .7, 1.8, .7); mg.add(a); return a; });
+        for (let k = 0; k < 8; k++) { const p = new T.Mesh(new T.CircleGeometry(.1 + (k % 2) * .05, 9), bas(0x581417, { transparent: true, opacity: .55 })); p.rotation.x = -Math.PI / 2; p.position.set(Math.sin(k * 2.1) * .45, .02, Math.cos(k * 1.7) * .45); mg.add(p); }
+        const gl = glowSprite(0xb3262c, 1.8, .24); gl.position.set(0, 1.1, 0); mg.add(gl); return part(mg, arms, [], body, null);
+      }
+      if (id === 'grinder') {
+        const body = box(mg, .8, .95, .5, lam(0x4b433d), 0, 1.25, 0); sph(mg, .28, lam(0x5b5048), 0, 1.92, .05, 1.15, .95, .95); eyeGlow(mg, 0xff8c58, -.08, 1.94, .3, .04); eyeGlow(mg, 0xff8c58, .08, 1.94, .3, .04);
+        const arms = [[-.38, 0x8a6e56, 'cleaver'], [.38, 0x4e5a5f, 'saw']].map(([s, col, kind]) => { const a = new T.Group(); a.position.set(s, 1.55, 0); limb(a, .115, .09, .95, lam(col), 0, -.45, 0); const tool = kind === 'cleaver' ? box(a, .62, .85, .06, lam(0x9da7a6), s * .28, -.92, .1, 0, 0, s * -.24) : box(a, .36, 1.02, .07, lam(0x7e8a8a), 0, -.94, .08); if (kind === 'saw') for (let k = 0; k < 6; k++) box(a, .11, .1, .08, lam(0x9ba5a4), -.15 + k * .06, -1.3 - k * .1, .1, 0, 0, .4); mg.add(a); return a; });
+        const legs = [-1, 1].map(s => limb(mg, .105, .085, .85, lam(0x2e2b28), s * .2, .43, 0)); return part(mg, arms, legs, body, null);
+      }
+      if (id === 'chonglou') {
+        const body = sph(mg, .5, lam(0x4c4236), 0, 1.15, 0, .9, 1.25, .8); for (let k = 0; k < 7; k++) { const a = k * 2.1; sph(mg, .11 + (k % 3) * .035, bas(k % 2 ? 0x9ac85a : 0x5e9c48, { transparent: true, opacity: .85 }), Math.cos(a) * .32, .95 + (k % 4) * .2, Math.sin(a) * .26 + .12, 1, 1.4, .8); }
+        sph(mg, .2, lam(0x594b3d), 0, 1.88, .08, 1, .9, .9); eyeGlow(mg, 0xc8e55b, -.07, 1.9, .25, .035); eyeGlow(mg, 0xc8e55b, .07, 1.9, .25, .035);
+        const arms = [-1, 1].flatMap(s => [0, 1, 2].map(k => { const a = new T.Group(); a.position.set(s * .46, 1.42 - k * .22, 0); a.rotation.z = s * (-.5 + k * .5); limb(a, .035, .014, .95, lam(0x4e453a), 0, -.44, 0); mg.add(a); return a; }));
+        const legs = [-1, 1].map(s => limb(mg, .075, .055, .72, lam(0x3d3730), s * .2, .36, 0)); return part(mg, arms, legs, body, null);
+      }
+      if (id === 'needle') {
+        const body = cyl(mg, .16, .23, 1.08, lam(0x777b7c), 0, 1.18, 0, 8); sph(mg, .17, lam(0xa7a59b), 0, 1.82, .03, 1, 1.1, .92);
+        box(mg, .2, .09, .04, lam(0xc8d2d0), 0, 1.82, .17); eyeGlow(mg, 0x9fdbe0, -.06, 1.88, .15, .035); eyeGlow(mg, 0x9fdbe0, .06, 1.88, .15, .035);
+        const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .25, 1.48, .05); limb(a, .045, .034, .75, lam(0x6e7374), 0, -.37, 0); if (s > 0) { const sy = new T.Group(); sy.position.set(0, -.78, .1); sy.rotation.x = -1.25; cyl(sy, .11, .085, .62, new T.MeshPhongMaterial({ color: 0xb8d2d2, transparent: true, opacity: .72 }), 0, .5, 0, 10); cyl(sy, .018, .018, .6, bas(0xdbe8e8), 0, 1.12, 0, 6); a.add(sy); } mg.add(a); return a; });
+        const legs = [-1, 1].map(s => limb(mg, .06, .05, .8, lam(0x3c4448), s * .11, .4, 0)); return part(mg, arms, legs, body, null);
+      }
+      if (id === 'cocoon_hatcher') {
+        const body = cyl(mg, .3, .36, 1.05, lam(0x393e3a), 0, 1.05, 0, 8); const sac = sph(mg, .42, lam(0x6f6a55), 0, 1.3, -.34, 1.0, 1.25, .9); for (let k = 0; k < 4; k++) { const band = new T.Mesh(new T.TorusGeometry(.34 - k * .045, .025, 6, 14), lam(0x34322c)); band.rotation.x = Math.PI / 2; band.position.set(0, .95 + k * .22, -.34); mg.add(band); }
+        sph(mg, .18, lam(0x464b43), 0, 1.74, .1, 1, .9, .9); eyeGlow(mg, 0xd8df7e, -.07, 1.76, .25, .035); eyeGlow(mg, 0xd8df7e, .07, 1.76, .25, .035);
+        const arms = [-1, 1].flatMap(s => [0, 1].map(k => { const a = new T.Group(); a.position.set(s * .32, 1.38 - k * .3, .05); limb(a, .055, .015, .92, lam(0x494c43), s * .3, -.36, .08); a.rotation.z = s * (1.15 - k * .4); mg.add(a); return a; }));
+        return part(mg, arms, [], body, null);
+      }
+      if (id === 'tv_wraith') {
+        const body = box(mg, .46, 1.15, .22, new T.MeshBasicMaterial({ color: 0x91c6cf, transparent: true, opacity: .55 }), 0, 1.12, 0); box(mg, .34, .34, .2, lam(0x0c1419), 0, 1.82, .02); box(mg, .26, .06, .03, bas(0xe8f4f1), -.02, 1.83, .14); box(mg, .16, .04, .03, bas(0xe8f4f1), .08, 1.74, .14);
+        for (let k = 0; k < 6; k++) box(mg, .38 + (k % 3) * .15, .03, .03, bas(0xbfe3e8, { transparent: true, opacity: .5 }), (k % 2 ? -.08 : .08), .7 + k * .22, .15);
+        const gl = glowSprite(0x84d4e3, 2.1, .32); gl.position.set(0, 1.25, .1); mg.add(gl); return part(mg, [], [], body, null);
+      }
+      // 兜底：暗影游魂
+      const body = cyl(mg, .22, .3, 1.0, lam(0x242b32), 0, 1.1, 0, 8); sph(mg, .18, lam(0x2f3840), 0, 1.7, .05); eyeGlow(mg, 0xd8a36a, -.06, 1.72, .2, .04); eyeGlow(mg, 0xd8a36a, .06, 1.72, .2, .04);
+      const arms = [-1, 1].map(s => { const a = new T.Group(); a.position.set(s * .28, 1.4, 0); limb(a, .045, .03, .8, lam(0x242b32), 0, -.4, 0); mg.add(a); return a; });
+      return part(mg, arms, [], body, null);
     }
     // 44 台里爬出来的怨灵（实时危险事件：看电视仪式与诡异暴动时出现，体型随暴动急剧变大）
     const tvGhostMesh = makePerson('faceless'); tvGhostMesh.visible = false;
@@ -750,7 +871,7 @@
           alive.add(e.uid);
           let mesh = dyn.fusionMeshes.get(e.uid);
           if (!mesh) {
-            mesh = makePerson(fusionModelFor(e.defId));
+            mesh = makeFusionMonster(e.defId);
             const aura = glowSprite(e.def && e.def.category === 'specter' ? 0xff5a4a : 0xff8c4a, e.boss ? 2.7 : 1.7, 0.12);
             aura.position.set(0, 1.2, 0.05); mesh.add(aura); mesh.userData.fusionAura = aura;
             g.add(mesh); dyn.fusionMeshes.set(e.uid, mesh);
@@ -762,12 +883,23 @@
             const hitSway = (e.hitFlash || 0) > 0 ? Math.sin(time * 48) * (e.hitFlash || 0) * 0.1 : 0;
             const stagger = e.state === 'stagger' ? 1 : 0;
             const tele = e.state === 'telegraph' ? 1 + Math.sin(time * 26) * 0.035 : 1;
+            const sinceAtk = e.lastAttackAt ? (Date.now() - e.lastAttackAt) / 1000 : 9;
+            const lunge = e.state === 'recover' && sinceAtk < 0.3 ? Math.sin((0.3 - sinceAtk) / 0.3 * Math.PI) : 0;
+            const dxp = state.player.x - e.x, dyp = state.player.y - e.y, dlen = Math.hypot(dxp, dyp) || 1;
+            const lx = dxp / dlen * lunge * 0.82; const lz = dyp / dlen * lunge * 0.82;
             const sc = (e.boss ? 1.28 : e.elite ? 1.13 : 0.98) * (e.enraged ? 1.06 : 1);
-            mesh.position.set(pos.x + hitSway, pos.y + Math.sin(time * 2.1 + (e.phase || 0)) * 0.025 - (stagger ? 0.08 : 0), pos.z);
+            mesh.position.set(pos.x + hitSway + lx, pos.y + Math.sin(time * 2.1 + (e.phase || 0)) * 0.025 - (stagger ? 0.08 : 0) - lunge * 0.05, pos.z + lz);
             mesh.rotation.y = Math.atan2(state.player.x - e.x, state.player.y - e.y);
-            mesh.rotation.x = e.state === 'stagger' ? -0.28 : e.state === 'telegraph' ? -0.14 : 0.05;
-            mesh.rotation.z = hitSway * 0.4;
+            mesh.rotation.x = e.state === 'stagger' ? -0.32 : e.state === 'telegraph' ? -0.24 : lunge > 0 ? 0.26 * lunge : 0.05;
+            mesh.rotation.z = hitSway * 0.4 + (e.state === 'telegraph' ? Math.sin(time * 31) * 0.025 : 0);
             mesh.scale.set(sc, sc * tele, sc);
+            const parts = mesh.userData.parts;
+            if (parts) {
+              const swing = e.state === 'telegraph' ? Math.min(1, (e.attackT || 0) / Math.max(0.18, e.windup || 0.6)) : (e.state === 'recover' && sinceAtk < 0.32 ? 1 - sinceAtk / 0.32 : 0);
+              parts.arms.forEach((arm, i) => { arm.rotation.x = (arm.userData.baseX || 0) - swing * (e.state === 'telegraph' ? 1.1 : -1.55); arm.rotation.z = (arm.userData.baseZ || 0) + (i % 2 ? -1 : 1) * swing * 0.3; });
+              parts.legs.forEach((leg, i) => { leg.rotation.x = (leg.userData.baseX || 0) + Math.sin(time * 11 + i * Math.PI) * (e.alerted ? 0.55 : 0.25); leg.rotation.z = leg.userData.baseZ || 0; });
+              if (parts.body) parts.body.scale.y = 1 + Math.sin(time * 3.2 + (e.phase || 0)) * 0.045 + (e.defId === 'chonglou' ? Math.sin(time * 6) * 0.06 : 0);
+            }
             const au = mesh.userData.fusionAura;
             if (au) au.material.opacity = Math.min(0.75, (e.alerted ? 0.26 + 0.1 * Math.sin(time * 7 + (e.phase || 0)) : 0.05) + (e.hitFlash || 0) * 0.35 + (e.state === 'telegraph' ? 0.16 : 0));
           }

@@ -52,27 +52,37 @@
       const ev = R.advanceClock(s, dt);
       if (ev.crossedPrep) {
         s.fusion.prepWarned = true;
-        if (s.fusion.timeUnlocked) s.fusion.strictCycle = true;
         if (s.fusion.timeUnlocked && host.toast) host.toast('距黑盒开启还有约 30 游戏分钟', 'amber', '按 Y 打开今日待办，检查消耗品、装备耐久与护身遗物');
         if (s.fusion.timeUnlocked && host.openModal && host.getUi && host.getUi().screen === 'playing' && !host.getUi().modal && !host.getUi().dialog) host.openModal({ type: 'prep' });
         out.events.push('prep');
       }
-      if (ev.crossedMidnight && host.toast) {
-        s.fusion.strictCycle = true;
-        host.toast('午夜窗口已开启 · 00:00', 'teal', '黑盒在出租屋打开通往一号公寓的裂隙；04:00 前必须撤离。');
+      if (ev.crossedMidnight && s.fusion.timeUnlocked) {
+        s.fusion.windowCountdownActive = true; s.fusion.windowVisited = false; s.blackboxWarnStage = 0;
+        if (host.toast) host.toast('午夜窗口已开启 · 黑盒正在等待赴约', 'red', '04:00 前从出租屋戴上头盔进入一号公寓；拒绝赴约将触发黑盒侵蚀与永久惩罚。');
+        if (host.audio && host.audio.stinger) { try { host.audio.stinger(); } catch (e) { /* ignore */ } }
         out.events.push('midnight');
       }
+      const minsNow = R.normMinutes(s.worldMinutes);
+      if (s.fusion.timeUnlocked && s.map !== 'apartment' && minsNow < 240 && !s.fusion.windowCountdownActive) {
+        s.fusion.windowCountdownActive = true; s.fusion.windowVisited = false; s.blackboxWarnStage = 0;
+        if (host.toast) host.toast('黑盒通道已开启 · 请立即赴约', 'red', '04:00 前仍未进入一号公寓，黑盒将向内侵蚀现实：恶念暴涨、永久属性/物品损失并冲击现实经营。');
+      }
       // 倒计时警告档位（23:30 / 03:30 / 03:45）
-      const m = s.map === 'apartment' ? R.normMinutes(s.worldMinutes) : 0;
-      if (s.map === 'apartment' && s.fusion.timeUnlocked) {
+      const m = minsNow, inWindowDanger = s.fusion.timeUnlocked && (s.map === 'apartment' || (s.map !== 'apartment' && s.fusion.windowCountdownActive && !s.fusion.windowVisited));
+      if (inWindowDanger) {
         let stage = 0;
         if (m >= 225) stage = 3; else if (m >= 210) stage = 2; else if (m >= 180) stage = 1;
         if (stage > (s.blackboxWarnStage || 0)) {
           s.blackboxWarnStage = stage;
-          if (stage === 2 && host.toast) host.toast('距 04:00 强制撤离只剩 30 分钟', 'amber', '灯光开始发红，黑盒正在收紧；准备回到 1044 的头盔。');
-          if (stage === 3 && host.toast) host.toast('最后 15 分钟 · 立即撤离', 'red', '再滞留，黑盒将把你当作违约者抹杀。');
+          if (stage === 2 && host.toast) host.toast(s.map === 'apartment' ? '距 04:00 强制撤离只剩 30 分钟' : '距 04:00 只剩 30 分钟 · 仍未赴约', 'amber', s.map === 'apartment' ? '灯光开始发红，黑盒正在收紧；准备回到 1044 的头盔。' : '现在进入出租屋戴上头盔还来得及，否则黑盒将侵蚀现实。');
+          if (stage === 3 && host.toast) host.toast('最后 15 分钟 · 立即行动', 'red', s.map === 'apartment' ? '再滞留，黑盒将把你当作违约者抹杀。' : '再不进入里世界，黑盒将判定你拒绝赴约并降下侵蚀惩罚。');
+          if (host.audio && stage >= 2 && host.audio.stinger) { try { host.audio.stinger(); } catch (e) { /* ignore */ } }
         }
-        if (m >= 240 && !s.blackboxMissPenaltyTriggered && !runtime.dying) out.purge = true;
+        if (s.map === 'apartment' && m >= 240 && !s.blackboxMissPenaltyTriggered && !runtime.dying) { out.purge = true; out.mode = 'overstay'; }
+        if (s.map !== 'apartment' && m >= 240 && s.fusion.windowCountdownActive && !s.fusion.windowVisited) {
+          s.fusion.windowCountdownActive = false; s.fusion.windowVisited = true;
+          out.purge = true; out.mode = 'missed';
+        }
       }
       // 灵性家具反向侵蚀（仅当灵性度高于阈值；研发可降低概率；密室可提高阈值）
       backlashT += dt;
@@ -100,8 +110,17 @@
           bc.classList.toggle('warn', info.warn && !info.urgent); bc.classList.toggle('urgent', info.urgent);
         } else bc.classList.add('hidden');
       }
+      const wa = document.getElementById('windowAlert');
+      if (wa) {
+        const mNow = R.normMinutes(s.worldMinutes);
+        if (info.missedPending) {
+          wa.classList.remove('hidden');
+          wa.classList.toggle('urgent', info.warn || info.urgent);
+          wa.textContent = info.urgent ? `黑盒通道即将关闭！未赴约将在 ${R.fmtMinutes(Math.max(0, 240 - mNow))} 后触发侵蚀` : `午夜黑盒窗口已开启 · 仍未进入里世界（04:00 前未赴约将触发侵蚀与永久惩罚，剩余 ${R.fmtMinutes(Math.max(0, 240 - mNow))}）`;
+        } else wa.classList.add('hidden');
+      }
       const dp = document.getElementById('dayPlanBtn');
-      if (dp) dp.classList.toggle('hidden', !(s.map === 'realworld' || s.map === 'apartment'));
+      if (dp) dp.classList.toggle('hidden', !(s.map === 'realworld' || s.map === 'apartment' || s.map === 'indoor'));
       const lossBtn = document.getElementById('lossChip');
       if (lossBtn) {
         const show = !!(s.fusion.lastLoss && Math.abs((s.fusion.lastLoss.day || 0) - s.fusion.day) <= 1);
@@ -343,7 +362,7 @@
         const x = b[e.id], on = x && x.unlocked;
         return `<button class="fu-beast ${view.bestiaryId === e.id ? 'active' : ''} ${on ? 'unlocked' : 'unknown'}" data-action="fusion" data-op="bestiary-select" data-id="${e.id}"><span class="fu-beast-no">${String(e.no).padStart(2, '0')}</span><strong>${on ? esc(e.name) : '？？？'}</strong><small>${esc(e.tier)} · ${esc(e.level)}</small><em>${on ? '已解锁' : x ? '遭遇 ' + x.seen + ' 次' : '未知'}</em></button>`;
       }).join('');
-      return host.modalHead('调查卷宗 · 怪物图鉴', '已识别 ' + D.ENEMIES.filter(e => b[e.id] && b[e.id].unlocked).length + ' / ' + D.ENEMIES.length, '普通游荡怪不显示血条；完整数值仅收录在图鉴中。', true) +
+      return host.modalHead('调查卷宗 · 怪物图鉴', '已识别 ' + D.ENEMIES.filter(e => b[e.id] && b[e.id].unlocked).length + ' / ' + D.ENEMIES.length, '遭遇后可在战场头顶看到姓名、血条与护盾；完整数值与弱点仅收录在图鉴中。', true) +
         `<div class="modal-body fu-body">${nav('bestiary', s)}<section class="fu-panel fu-beast-detail">${detail}</section><div class="fu-beast-grid">${cards}</div>
         <section class="fu-panel"><h4>最近战报</h4>${(s.killedEnemyIds || []).length ? `<p class="fu-small">已记录击杀 ${s.killedEnemyIds.length} 条 · 击杀总数 ${s.stats.kills || 0} · 精英 ${s.stats.elites || 0} · BOSS ${s.stats.bosses || 0} · 屠戮 ${s.stats.slaughters || 0}</p><p class="fu-small">最近记录：${esc(s.killedEnemyIds.slice(-3).join(' / '))}</p>` : '<p class="fu-small">尚无战报。第一次挥刀之前，先看清楚它是什么。</p>'}</section></div>`;
     }
