@@ -853,34 +853,57 @@
     // 右：表世界
     const rx = 482, rw = 372, rtop = 46;
     txt(c, '表世界 · 新沪老城区', rx, 22, { size: 15, weight: 600, color: '#eadcc4', font: SERIF, align: 'left', spacing: 2 });
-    fillRR(c, rx, rtop, rw, 88, 3, 'rgba(22,32,44,.85)', 'rgba(150,175,185,.2)', 1);
-    // 街道示意
-    c.fillStyle = 'rgba(130,155,170,.22)'; c.fillRect(rx, rtop + 52, rw, 22);
-    const places = [['出租屋', 0], ['旧货店', 1], ['派出所', 2], ['科技馆', 3], ['片场', 4], ['北街21号', 5], ['福利院', 6]];
-    places.forEach((p, i) => { const px = rx + 18 + i * 50; fillRR(c, px, rtop + 10, 42, 34, 2, i === 4 ? '#3d2632' : i === 2 ? '#263b50' : i === 3 ? '#223c43' : '#2b3340', 'rgba(220,200,160,.25)', 1); txt(c, p[0], px + 21, rtop + 27, { size: 7.4, color: '#d6d3c5', align: 'center' }); ellipse(c, px + 21, rtop + 62, 3, 3, state.map === 'realworld' ? 'rgba(255,238,205,.8)' : 'rgba(160,180,185,.3)'); });
-    if (state.map === 'realworld') { const pxi = Math.round((state.player.x - 50) / 2500 * (rw - 36)) + 18; ellipse(c, rx + Math.max(8, Math.min(rw - 8, pxi)), rtop + 62, 5.5, 5.5, '#fff3d4', '#5c3d1d', 1.8); }
-    txt(c, '老城区北街（自左向右：出租屋 → 幸福福利院旧址）', rx, rtop + 103, { size: 9, color: 'rgba(185,200,202,.5)', align: 'left' });
+    const mapX = rx, mapY = rtop, mapW = rw, mapH = 144, sx = mapW / 6000, sy = mapH / 3000;
+    fillRR(c, mapX, mapY, mapW, mapH, 3, 'rgba(18,28,40,.9)', 'rgba(150,175,185,.28)', 1);
+    c.save(); c.beginPath(); c.rect(mapX, mapY, mapW, mapH); c.clip();
+    // 五片区色块与名称（与 3D 城区共用坐标）
+    (D.DISTRICTS || []).forEach(d => {
+      const dx = mapX + d.x * sx, dy = mapY + d.y * sy, dw = d.w * sx, dh = d.h * sy;
+      c.fillStyle = d.color + '3d'; c.fillRect(dx, dy, dw, dh);
+      c.strokeStyle = d.color + '88'; c.lineWidth = 1; c.strokeRect(dx + .5, dy + .5, dw - 1, dh - 1);
+      c.fillStyle = 'rgba(238,228,208,.8)'; c.font = `600 8.5px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(d.name.replace('片区', '').replace(' · ', '·'), dx + dw / 2, dy + 10);
+    });
+    // 道路网
+    for (const r of D.REAL_ROADS || []) {
+      c.fillStyle = 'rgba(203,215,213,.36)';
+      c.fillRect(mapX + r.x0 * sx, mapY + r.y0 * sy, Math.max(1, (r.x1 - r.x0) * sx), Math.max(1.4, (r.y1 - r.y0) * sy));
+    }
+    // 建筑轮廓
+    c.fillStyle = 'rgba(245,218,176,.58)';
+    for (const b of D.REAL_BUILDINGS || []) c.fillRect(mapX + b.x0 * sx, mapY + b.y0 * sy, Math.max(1.2, (b.x1 - b.x0) * sx), Math.max(1, (b.y1 - b.y0) * sy));
+    // 北街老地标（仍沿用原坐标）
+    [['出租屋', 170, 430], ['派出所', 790, 430], ['科技馆', 1165, 430], ['片场', 1545, 430], ['21号院', 1910, 430], ['福利院', 2330, 430]].forEach(p => {
+      const px = mapX + p[1] * sx, py = mapY + p[2] * sy; ellipse(c, px, py, 2.2, 2.2, 'rgba(255,228,178,.85)');
+    });
+    if (state.map === 'realworld') {
+      const px = mapX + Math.max(0, Math.min(6000, state.player.x)) * sx, py = mapY + Math.max(0, Math.min(3000, state.player.y)) * sy;
+      ellipse(c, px, py, 4.8, 4.8, '#fff3d4', '#5c3d1d', 1.6);
+    }
+    c.restore();
+    txt(c, '五片区：老城核心 · 住宅邻里 · 商业服务 · 公共文化 · 产业城郊', rx, mapY + mapH + 16, { size: 9, color: 'rgba(185,202,204,.62)', align: 'left' });
+    txt(c, '步行与驾驶共用同一 6000×3000 3D 路网；白色圆点为当前位置', rx, mapY + mapH + 29, { size: 8.6, color: 'rgba(170,192,196,.46)', align: 'left' });
     // 调查进度
-    txt(c, '现实调查 · 三段真相', rx, 182, { size: 12, color: '#7fd0c0', align: 'left', spacing: 2 });
+    txt(c, '现实调查 · 三段真相', rx, 238, { size: 12, color: '#7fd0c0', align: 'left', spacing: 2 });
     const rows = [
       ['孟诗的冰柜 → 厉雪', flags.case_meng, flags.case_meng ? '已查明' : (flags.meng_truth ? '待报告' : '未发现')],
       ['八号的短歌 → 厉雪', flags.case_forest, flags.case_forest ? '已查明' : (flags.eight_song ? '待报告' : '未发现')],
       ['应月的发偶 → 厉雪', flags.case_yingyue, flags.case_yingyue ? '已查明' : (flags.ying_clues ? '待报告' : '未发现')],
       ['收网 · 双生花', flags.real_truth, flags.real_truth ? '已收网' : (flags.case_meng && flags.case_forest && flags.case_yingyue ? '待收网' : '未完成')]
     ];
-    rows.forEach((r, i) => { const y = 206 + i * 26; ellipse(c, rx + 6, y, 3.5, 3.5, r[1] ? '#7fd0c0' : 'rgba(170,190,195,.3)'); txt(c, r[0], rx + 18, y, { size: 11.5, color: r[1] ? '#dcecea' : 'rgba(200,214,216,.65)', align: 'left' }); txt(c, r[2], rx + rw - 6, y, { size: 10, color: r[1] ? '#7fd0c0' : 'rgba(225,185,130,.65)', align: 'right' }); });
+    rows.forEach((r, i) => { const y = 262 + i * 25; ellipse(c, rx + 6, y, 3.5, 3.5, r[1] ? '#7fd0c0' : 'rgba(170,190,195,.3)'); txt(c, r[0], rx + 18, y, { size: 11.5, color: r[1] ? '#dcecea' : 'rgba(200,214,216,.65)', align: 'left' }); txt(c, r[2], rx + rw - 6, y, { size: 10, color: r[1] ? '#7fd0c0' : 'rgba(225,185,130,.65)', align: 'right' }); });
     // 进度统计
-    const ny = 314;
+    const ny = 365;
     txt(c, '这一夜', rx, ny, { size: 12, color: '#7fd0c0', align: 'left', spacing: 2 });
     const pn = D.PATCHES.filter(p => flags[p.flag]).length;
     const stats = [['等级', String(1 + ['tv_done', 'chenchen_saved', 'xq_friend', 'mirror_done', 'warden_done', 'family_restored'].filter(k => flags[k]).length)], ['拼图', pn + ' / 7'], ['香火', String(state.currency)], ['回响', state.echoes.length + ' / ' + D.ECHOES.length]];
     stats.forEach((s, i) => { const sx = rx + (i % 2) * 186, sy = ny + 22 + Math.floor(i / 2) * 38; fillRR(c, sx, sy, 174, 30, 3, 'rgba(255,255,255,.03)', 'rgba(255,255,255,.08)', 1); txt(c, s[0], sx + 12, sy + 15, { size: 10.5, color: 'rgba(185,205,208,.6)', align: 'left' }); txt(c, s[1], sx + 162, sy + 15, { size: 14, weight: 600, color: '#efd6a5', align: 'right', font: SERIF }); });
     if (flags.map_unlocked) {
-      fillRR(c, rx, 448, rw, 50, 3, 'rgba(120,38,38,.22)', 'rgba(220,120,110,.4)', 1);
-      txt(c, '手绘地图附注：益民私立学院（西侧，红圈）   ？出口？', rx + 12, 464, { size: 10.5, color: '#e8b6a6', align: 'left', spacing: 0.5 });
-      txt(c, '“每提升一级管理者，就能打开一层黑盒。”', rx + 12, 482, { size: 10, color: 'rgba(232,205,190,.6)', align: 'left' });
+      fillRR(c, rx, 470, rw, 50, 3, 'rgba(120,38,38,.22)', 'rgba(220,120,110,.4)', 1);
+      txt(c, '手绘地图附注：益民私立学院（公共文化片区，红圈）   ？出口？', rx + 12, 486, { size: 10.5, color: '#e8b6a6', align: 'left', spacing: 0.5 });
+      txt(c, '“每提升一级管理者，就能打开一层黑盒。”', rx + 12, 504, { size: 10, color: 'rgba(232,205,190,.6)', align: 'left' });
     } else {
-      txt(c, '手绘地图上的红圈与“出口？”，还藏在十楼 1101。', rx, 468, { size: 10, color: 'rgba(185,200,202,.45)', align: 'left' });
+      txt(c, '手绘地图上的红圈与“出口？”，还藏在十楼 1101。', rx, 488, { size: 10, color: 'rgba(185,200,202,.45)', align: 'left' });
     }
     txt(c, 'SECTOR 04 · 幸福小区一号公寓 · 夜 00:00—04:00', mw - 20, mh - 12, { size: 8.5, color: 'rgba(170,190,195,.4)', align: 'right', spacing: 1.2 });
     c.strokeStyle = 'rgba(223,181,115,.25)'; c.lineWidth = 1; c.strokeRect(0.5, 0.5, mw - 1, mh - 1);

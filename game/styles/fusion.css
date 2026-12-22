@@ -291,3 +291,31 @@
 #stage #modalCard.fusion-modal .tiny-btn { background: #f5ecdc; border: 1px solid rgba(105, 82, 58, .34); color: #45362a; box-shadow: none; padding: calc(var(--u) * 4) calc(var(--u) * 7); font-size: calc(var(--u) * 10); }
 #stage #modalCard.fusion-modal .tiny-btn:hover { background: #ead7b8; }
 #stage #modalCard.fusion-modal .modal-x { color: #fff7ec; background: #a54a36; border-radius: 50%; width: calc(var(--u) * 24); height: calc(var(--u) * 24); display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 17); line-height: 1; transform: rotate(3deg); border: 0; cursor: pointer; box-shadow: 0 2px 6px rgba(80, 35, 25, .25); text-shadow: none; }
+
+/* ---------- 3D 城区驾驶 HUD（直接叠在 #scene3d 上，不遮挡街道视野） ---------- */
+#stage.driving #hud .hud-location, #stage.driving #hud .hud-objective, #stage.driving #hud .hud-right,
+#stage.driving #hud .skill-bar, #stage.driving #hud .hud-controls, #stage.driving #weaponCard,
+#stage.driving #fpCrosshair, #stage.driving #fpPrompt, #stage.driving #fpMouseHint { display: none !important; }
+.drive-hud {
+  position: absolute; right: calc(var(--u) * 26); bottom: calc(var(--u) * 24); width: calc(var(--u) * 318);
+  background: linear-gradient(155deg, rgba(22, 28, 33, .92), rgba(12, 15, 18, .9));
+  border: 1px solid rgba(102, 214, 232, .36); border-left: 3px solid #56b9c8; border-radius: 4px;
+  padding: calc(var(--u) * 11) calc(var(--u) * 13); color: #e7eff1; font-family: "KaiTi", "STKaiti", serif;
+  box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 30) rgba(0, 0, 0, .42); z-index: 12; text-shadow: none;
+}
+.drive-hud .dh-top { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 8); margin-bottom: calc(var(--u) * 3); }
+.drive-hud .dh-kicker { font-size: calc(var(--u) * 10); color: #9edbe2; letter-spacing: .12em; }
+.drive-hud .dh-top .tiny-btn { background: rgba(213, 229, 232, .12); color: #e7eff1; border: 1px solid rgba(158, 219, 226, .35); border-radius: 3px; padding: calc(var(--u) * 3) calc(var(--u) * 7); font: 600 calc(var(--u) * 10)/1.2 "KaiTi", serif; cursor: pointer; }
+.drive-hud .dh-top .tiny-btn:hover { background: rgba(213, 229, 232, .24); }
+.drive-hud .dh-speed { display: flex; align-items: baseline; gap: calc(var(--u) * 6); margin: calc(var(--u) * 2) 0 calc(var(--u) * 5); }
+.drive-hud .dh-speed b { font: 700 calc(var(--u) * 42)/1 Consolas, "Microsoft YaHei", monospace; color: #fff3d7; letter-spacing: -.03em; text-shadow: 0 0 calc(var(--u) * 14) rgba(102, 214, 232, .35); }
+.drive-hud .dh-speed span { font: 500 calc(var(--u) * 12)/1 Consolas, monospace; color: #95b8bd; }
+.drive-hud .dh-row { display: flex; justify-content: space-between; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 11); color: rgba(222, 235, 236, .8); margin: calc(var(--u) * 3) 0; }
+.drive-hud .dh-row em { font-style: normal; color: #9edbe2; }
+.drive-hud .dh-row b { font-family: Consolas, monospace; color: #f4dfb5; font-weight: 600; }
+.drive-hud .dh-bar { height: calc(var(--u) * 4); background: rgba(255, 255, 255, .12); border-radius: 3px; overflow: hidden; margin: calc(var(--u) * 4) 0 calc(var(--u) * 7); }
+.drive-hud .dh-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4f98a4, #b6e0d8); }
+.drive-hud .dh-help { font-size: calc(var(--u) * 9.5); line-height: 1.7; color: rgba(213, 227, 228, .62); border-top: 1px solid rgba(158, 219, 226, .16); padding-top: calc(var(--u) * 6); }
+.drive-hud .dh-help kbd { display: inline-block; font-family: Consolas, monospace; font-size: calc(var(--u) * 9); color: #0e1a1f; background: #a8d8de; border-radius: 2px; padding: 0 calc(var(--u) * 4); margin: 0 calc(var(--u) * 1) 0 calc(var(--u) * 4); }
+.drive-hud .dh-notice { margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 10); color: #f0c58d; min-height: calc(var(--u) * 14); line-height: 1.35; }
+#stage.drive-hit::after { content: ''; position: absolute; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(ellipse at center, transparent 38%, rgba(255, 72, 54, .34)); }

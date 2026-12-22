@@ -6,8 +6,101 @@
 
   const W = 1280, H = 720;
   const APT_W = 1280, APT_H = 6020, FLOOR_H = 600;
-  const RW_W = 2600, RW_H = 720;
+  const RW_W = 6000, RW_H = 3000;
   const APT_SPAWN = { x: 300, y: 3810 };
+
+  // ============================================================
+  // 融合版 · 表世界五片区城区（像素坐标 6000×3000；1px = 0.04m）
+  // 老城北街核心保留原坐标；其余片区向东、向南铺开。
+  // ============================================================
+  const REAL_ROADS = [
+    { id: 'north', name: '北街', dir: 'h', x0: 2600, x1: 6000, y0: 435, y1: 765, pathX0: 0, pathX1: 6000, lanes: [72, -72], trafficSpeed: 360, trafficCount: 3 },
+    { id: 'neighborAve', name: '邻里大道', dir: 'h', x0: 140, x1: 6000, y0: 1290, y1: 1510, lanes: [55, -55], trafficSpeed: 300, trafficCount: 2 },
+    { id: 'cultureAve', name: '公共文化大道', dir: 'h', x0: 140, x1: 6000, y0: 1970, y1: 2210, lanes: [60, -60], trafficSpeed: 280, trafficCount: 2 },
+    { id: 'countryRing', name: '城郊环路', dir: 'h', x0: 3000, x1: 6000, y0: 2520, y1: 2820, lanes: [75, -75], trafficSpeed: 430, trafficCount: 2 },
+    { id: 'westRing', name: '西环街', dir: 'v', x0: 1400, x1: 1640, y0: 600, y1: 2970, lanes: [-60, 60], trafficSpeed: 300, trafficCount: 1 },
+    { id: 'axisRoad', name: '中轴路', dir: 'v', x0: 2740, x1: 3000, y0: 600, y1: 2970, lanes: [-65, 65], trafficSpeed: 310, trafficCount: 2 },
+    { id: 'eastRing', name: '东环大道', dir: 'v', x0: 3920, x1: 4200, y0: 600, y1: 2970, lanes: [-70, 70], trafficSpeed: 330, trafficCount: 1 },
+    { id: 'countryAve', name: '城郊大道', dir: 'v', x0: 5040, x1: 5340, y0: 600, y1: 2970, lanes: [-75, 75], trafficSpeed: 360, trafficCount: 1 }
+  ];
+  // 老城核心原有 3D 建筑的像素碰撞框（front 在 y≈352，保留门前交互区）
+  const REAL_OLD_COLLIDERS = [
+    { type: 'rect', x: 40, y: 80, w: 265, h: 272 },
+    { type: 'rect', x: 332, y: 136, w: 264, h: 217 },
+    { type: 'rect', x: 632, y: 88, w: 315, h: 265 },
+    { type: 'rect', x: 982, y: 80, w: 346, h: 273 },
+    { type: 'rect', x: 1362, y: 76, w: 366, h: 277 },
+    { type: 'rect', x: 1762, y: 72, w: 338, h: 281 },
+    { type: 'rect', x: 2152, y: 110, w: 370, h: 243 }
+  ];
+  // 新城区 3D 建筑：同一份数据同时驱动 Three.js 建模、碰撞与片区导览
+  const REAL_BUILDINGS = [
+    // —— 住宅与邻里片区 ——
+    { id: 'xfl_a', name: '幸福里居民楼 A', sub: '老式单元楼 · 晾晒与邻里', x0: 180, x1: 760, y0: 840, y1: 1220, height: 16, style: 'brick', door: true, district: 'residential', glow: 0xffc884 },
+    { id: 'xfl_b', name: '幸福里居民楼 B', sub: '出租屋与长住居民', x0: 850, x1: 1320, y0: 860, y1: 1210, height: 14, style: 'residential', door: true, district: 'residential', glow: 0xffd095 },
+    { id: 'old_villa', name: '老城独栋住宅', sub: '待售老宅 · 可承接旧时代记忆', x0: 1740, x1: 2290, y0: 830, y1: 1220, height: 8.5, style: 'oldhouse', door: true, district: 'residential', glow: 0xf0b573 },
+    { id: 'xfl_c', name: '幸福里居民楼 C', sub: '临中轴路的高层住宅', x0: 2350, x1: 2650, y0: 850, y1: 1220, height: 18, style: 'brick', door: true, district: 'residential', glow: 0xffc07b },
+    { id: 'teahouse', name: '春水茶馆', sub: '邻里茶叙 · 偶遇与情报', x0: 180, x1: 720, y0: 1540, y1: 1940, height: 6.5, style: 'wood', door: true, district: 'residential', glow: 0xffcf8c },
+    { id: 'clinic', name: '邻里社区诊所', sub: '伤情处置 · 现实精神恢复', x0: 1740, x1: 2300, y0: 1540, y1: 1940, height: 8, style: 'hospital', door: true, district: 'residential', glow: 0xd9ecff },
+    { id: 'bookstore', name: '街角旧书店', sub: '旧剧本 · 老杂志 · 二手卷宗', x0: 2360, x1: 2650, y0: 1550, y1: 1930, height: 9, style: 'residential', door: true, district: 'residential', glow: 0xffd1a0 },
+    // —— 商业服务片区 ——
+    { id: 'market', name: '古玩旧货市场', sub: '收购旧物书信 · 可掩护物证调查', x0: 3050, x1: 3520, y0: 830, y1: 1250, height: 7.5, style: 'market', door: true, district: 'commercial', glow: 0xffc07a },
+    { id: 'convenience', name: '24H 便利店', sub: '红烛 · 安神汤 · 日常补给', x0: 3580, x1: 3880, y0: 820, y1: 1020, height: 6, style: 'shop', door: true, district: 'commercial', glow: 0xaee8ff },
+    { id: 'pawnshop', name: '同福典当行', sub: '资产周旋 · 旧物估价', x0: 3580, x1: 3880, y0: 1070, y1: 1250, height: 8, style: 'civic', door: true, district: 'commercial', glow: 0xffd39a },
+    { id: 'garage', name: '幸福车行 · 汽修', sub: '购车 · 改装 · 保养', x0: 3050, x1: 3520, y0: 1540, y1: 1940, height: 7.5, style: 'garage', door: true, glow: 0xffc070, district: 'commercial' },
+    { id: 'night_snack', name: '老巷夜宵', sub: '热汤面 · 街坊闲谈', x0: 3580, x1: 3880, y0: 1540, y1: 1740, height: 6.5, style: 'shop', door: true, district: 'commercial', glow: 0xffb36b },
+    { id: 'barber', name: '新潮理发店', sub: '改头换面 · 降低公开露面可疑度', x0: 3580, x1: 3880, y0: 1790, y1: 1940, height: 5.5, style: 'residential', door: true, district: 'commercial', glow: 0xc6e6ff },
+    { id: 'goods_depot', name: '杂货旧货仓', sub: '铺面后仓 · 承接旧物寄存', x0: 3050, x1: 3520, y0: 2260, y1: 2490, height: 6, style: 'warehouse', door: true, district: 'commercial', glow: 0xe8b57d },
+    { id: 'small_bank', name: '社区储蓄所', sub: '银行 · 资金周转与抵押记录', x0: 3580, x1: 3880, y0: 2260, y1: 2490, height: 7, style: 'civic', door: true, district: 'commercial', glow: 0xd4e8ff },
+    // —— 公共文化片区 ——
+    { id: 'hospital', name: '新沪社区医院', sub: '伤情处置 · 现实休整', x0: 180, x1: 900, y0: 2270, y1: 2600, height: 11, style: 'hospital', door: true, district: 'public', glow: 0xcfe8ff },
+    { id: 'post_office', name: '幸福路邮局', sub: '信件档案 · 寄往旧地址的挂号信', x0: 1000, x1: 1340, y0: 2280, y1: 2590, height: 8, style: 'civic', door: true, district: 'public', glow: 0xffd39a },
+    { id: 'community_center', name: '社区文化中心', sub: '公告栏 · 社区走访与证词', x0: 1700, x1: 2350, y0: 2270, y1: 2620, height: 10, style: 'civic', door: true, district: 'public', glow: 0xffdfae },
+    { id: 'school_old', name: '益民私立学院（旧址）', sub: '红笔圈出的旧校舍 · 等待进一步调查', x0: 300, x1: 1200, y0: 2680, y1: 2910, height: 10, style: 'oldhouse', door: true, district: 'public', glow: 0xcbd5c7 },
+    { id: 'little_theater', name: '新沪小剧场', sub: '排练 · 小剧场演出 · 演员的落脚处', x0: 1700, x1: 2450, y0: 2700, y1: 2910, height: 9, style: 'loft', door: true, district: 'public', glow: 0xffb09a },
+    // —— 产业与城郊片区 ——
+    { id: 'acting_studio', name: '表演工作室', sub: '排练 · 录音 · 自主短片项目', x0: 4240, x1: 4600, y0: 830, y1: 1240, height: 10, style: 'loft', door: true, district: 'industry', glow: 0xffc08a },
+    { id: 'inquiry_office', name: '私家侦探事务所', sub: '公开档案调阅 · 委托与助理', x0: 4680, x1: 5000, y0: 820, y1: 1010, height: 14, style: 'office', door: true, district: 'industry', glow: 0xbcd8eb },
+    { id: 'small_lab', name: '改装工坊', sub: '器材改造 · 小型研发间', x0: 4680, x1: 5000, y0: 1060, y1: 1240, height: 10, style: 'garage', door: true, district: 'industry', glow: 0xffc47c },
+    { id: 'old_factory', name: '旧厂房仓库', sub: '厂区巷道 · 旧案物证寄存', x0: 4240, x1: 4700, y0: 1560, y1: 1930, height: 13, style: 'warehouse', door: true, district: 'industry', glow: 0xe8b070 },
+    { id: 'machine_shop', name: '机修工坊', sub: '金属加工 · 旧设备维修', x0: 4770, x1: 5000, y0: 1550, y1: 1760, height: 9, style: 'garage', door: true, district: 'industry', glow: 0xffc884 },
+    { id: 'logistics', name: '物流装卸仓', sub: '货物流转 · 物证转运', x0: 4240, x1: 4750, y0: 2260, y1: 2490, height: 10, style: 'warehouse', door: true, district: 'industry', glow: 0xe8b070 },
+    { id: 'power_shop', name: '配电工坊', sub: '城郊供电与旧管线', x0: 4820, x1: 5000, y0: 2260, y1: 2490, height: 8, style: 'industrial', door: true, district: 'industry', glow: 0xdbe6d2 },
+    { id: 'media_tower', name: '星空文化传媒大厦', sub: '演员事业 · 经纪与项目合作', x0: 5380, x1: 5840, y0: 850, y1: 1260, height: 24, style: 'glass', door: true, district: 'industry', glow: 0x9edcf0 },
+    { id: 'research_tower', name: '深空联合研发楼', sub: '四系科技研发 · 装备改造', x0: 5380, x1: 5880, y0: 1560, y1: 1930, height: 19, style: 'glass', door: true, district: 'industry', glow: 0x9edcf0 },
+    { id: 'suburb_depot', name: '城郊物流仓', sub: '远离城区的卡车与旧货', x0: 5380, x1: 5860, y0: 2260, y1: 2490, height: 11, style: 'warehouse', door: true, district: 'industry', glow: 0xe4b678 },
+    { id: 'bus_station', name: '城郊公交总站', sub: '开往远址的班车 · 城郊换乘', x0: 5400, x1: 5920, y0: 2850, y1: 2950, height: 4.2, style: 'canopy', door: false, district: 'industry', glow: 0xffd494 }
+  ];
+  function buildRealworldColliders() {
+    const out = REAL_OLD_COLLIDERS.map(c => Object.assign({}, c));
+    for (const b of REAL_BUILDINGS) out.push({ type: 'rect', x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 });
+    // 邻里公园的池塘（不可穿过水面）
+    out.push({ type: 'circle', x: 1040, y: 1740, r: 62 });
+    return out;
+  }
+  const REALWORLD_COLLIDERS = buildRealworldColliders();
+  const DRIVE_START = { x: 560, y: 724, heading: 0 };
+  // 新城区建筑门口可直接按 E 进入对应现实面板；其余店铺提供现场叙事
+  const REAL_BUILDING_PANELS = {
+    xfl_a: 'estate', xfl_b: 'estate', old_villa: 'estate', xfl_c: 'estate',
+    teahouse: 'dayplan', clinic: 'dayplan', bookstore: 'archive',
+    market: 'shop-store', pawnshop: 'shop-store', goods_depot: 'shop-store', small_bank: 'shop-store',
+    garage: 'vehicle', hospital: 'dayplan', post_office: 'archive', community_center: 'archive',
+    little_theater: 'career', acting_studio: 'career', media_tower: 'career',
+    inquiry_office: 'shop-store', small_lab: 'research', machine_shop: 'research', research_tower: 'research',
+    old_factory: 'shop-store', logistics: 'shop-store', power_shop: 'shop-store', suburb_depot: 'shop-store'
+  };
+  const REAL_BUILDING_NOTES = {
+    convenience: ['推开玻璃门，风铃响了一声。货架上的红烛、安神汤和玻璃瓶摆得很齐，店员却在柜台后打盹。', '便利店的收音机正播报着今晚的天气：老城区有雨，能见度偏低。'],
+    night_snack: ['热气混着葱花香从门里涌出来。老板娘头也不抬：“汤面还要等一会儿。”', '你注意到墙上贴着一张手写的寻人启事，纸边已经卷起。'],
+    barber: ['理发师拍掉围布上的碎发，盯着镜子里的人看了两秒：“换个人，还是换张脸？”', '今天店里没有别的客人，只有吹风机低低地转着。'],
+    school_old: ['铁门被链锁缠住，门牌上的“益民私立学院”被红笔圈了一道又一道。', '院墙里传来断断续续的读书声。铁门旁有人用粉笔写着一个歪歪扭扭的问号。'],
+    bus_station: ['站牌上的线路被雨水泡得发白，最远的一班写着“旧厂仓库 · 城郊环线”。', '候车棚下没有人，广播却忽然响了一声：“末班车，还有五分钟。”']
+  };
+  const CITY_DOORS = REAL_BUILDINGS.filter(b => b.style !== 'canopy' && b.id !== 'bus_station').map(b => ({
+    id: 'city_' + b.id, kind: 'city', buildingId: b.id, x: Math.round((b.x0 + b.x1) / 2), y: Math.min(2960, b.y1 + 24), r: 70,
+    label: (REAL_BUILDING_PANELS[b.id] ? '进入 · ' : '查看 · ') + b.name
+  }));
 
   // 楼层：10F 在最上方（y 小），1F 在最下方（y 大）
   const FLOOR_META = {
@@ -206,9 +299,9 @@
     },
     realworld: {
       id: 'realworld', name: '表世界 · 新沪老城区', w: RW_W, h: RW_H,
-      bounds: { x: 30, y: 368, w: 2540, h: 335 },
-      colliders: [], gates: [],
-      darkness: 0.22
+      bounds: { x: 20, y: 20, w: 5960, h: 2960 },
+      colliders: REALWORLD_COLLIDERS, gates: [],
+      darkness: 0.22, roads: REAL_ROADS, buildings: REAL_BUILDINGS
     }
   };
 
@@ -266,6 +359,7 @@
       { id: 'wei_grandpa', kind: 'npc', npc: 'wei', x: 1910, y: 435, r: 82, label: '和魏有福的父亲交谈' },
       { id: 'meng_changshou', kind: 'npc', npc: 'changshou', x: 2065, y: 468, r: 72, label: '和孟长寿交谈' },
       { id: 'welfare_sign', kind: 'object', dialog: 'welfare', x: 2330, y: 392, r: 78, label: '查看幸福福利院旧址' }
+      , ...CITY_DOORS
     ]
   };
 
@@ -563,12 +657,13 @@
     { id: 'feature', name: '长片 / 大型委托', base: 2600, nights: 3, cost: 600, desc: '周期三夜，高营收但占用资金' }
   ];
   const DISTRICTS = [
-    { id: 'oldcore', name: '老城核心 · 北街片区', chapter: 1, desc: '出租屋、片场、派出所、体验馆、街坊小店。开局活动区。' },
-    { id: 'residential', name: '住宅与邻里片区', chapter: 2, desc: '老公寓、独栋住宅、茶馆、小公园与走访住所。' },
-    { id: 'commercial', name: '商业服务片区', chapter: 2, desc: '古董店、旧货市场、车行汽修、餐馆夜宵与诊所。' },
-    { id: 'public', name: '公共文化片区', chapter: 3, desc: '社区医院、邮局、社区中心、学校与福利院旧址。' },
-    { id: 'industry', name: '产业与城郊片区', chapter: 4, desc: '事务所、工作室、公司办公楼、旧厂仓库与城郊公路。' }
+    { id: 'oldcore', name: '老城核心 · 北街片区', chapter: 1, x: 0, y: 0, w: 2740, h: 800, color: '#c4a076', desc: '出租屋、片场、派出所、体验馆、街坊小店。开局活动区。' },
+    { id: 'residential', name: '住宅与邻里片区', chapter: 2, x: 0, y: 800, w: 2740, h: 1410, color: '#b8a98f', desc: '老公寓、独栋住宅、茶馆、小公园与走访住所。' },
+    { id: 'commercial', name: '商业服务片区', chapter: 2, x: 3000, y: 800, w: 920, h: 1720, color: '#c2986f', desc: '古董店、旧货市场、车行汽修、餐馆夜宵与诊所。' },
+    { id: 'public', name: '公共文化片区', chapter: 3, x: 140, y: 2210, w: 2600, h: 750, color: '#9baeb2', desc: '社区医院、邮局、社区中心、学校与福利院旧址。' },
+    { id: 'industry', name: '产业与城郊片区', chapter: 4, x: 4200, y: 800, w: 1780, h: 2160, color: '#8e9b97', desc: '事务所、工作室、公司办公楼、旧厂仓库与城郊公路。' }
   ];
+  MAPS.realworld.districts = DISTRICTS;
   const SLAUGHTER_DOC_LABELS = {
     'evi:xuqin_kitchen': '徐琴的灶台与饭局证词',
     'evi:no_look': '不要回头事件的现场记录',
@@ -599,6 +694,8 @@
     WATCHERS, MAPS, INTERACTABLES, DIALOGUES,
     ITEMS, ATTRS, SKILLS, LEVELS, CHAT_444, AVATARS,
     WEAPONS, ENEMIES, ENEMY_MAP, RESEARCH, CAREER_ROLES, CAREER_EXPRESSIONS, FURNITURE, HOMES, VEHICLES, VEHICLE_MODS,
-    STORES, EMPLOYEES, COMPANY_LEVELS, DEPARTMENTS, PROJECTS, DISTRICTS, SLAUGHTER_DOC_LABELS, SLAUGHTER_ENDING, HISTORY_META
+    STORES, EMPLOYEES, COMPANY_LEVELS, DEPARTMENTS, PROJECTS, DISTRICTS, SLAUGHTER_DOC_LABELS, SLAUGHTER_ENDING, HISTORY_META,
+    REAL_ROADS, REAL_BUILDINGS, REAL_OLD_COLLIDERS, REALWORLD_COLLIDERS, DRIVE_START,
+    REAL_BUILDING_PANELS, REAL_BUILDING_NOTES, CITY_DOORS
   };
 })();

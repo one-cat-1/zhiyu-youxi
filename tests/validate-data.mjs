@@ -175,6 +175,8 @@ check(D.ENEMIES.length === 26 && D.ENEMIES.filter(e => e.category === 'specter')
 check(Array.isArray(D.RESEARCH) && D.RESEARCH.length >= 14 && D.RESEARCH.every(r => r.prereq === null || D.RESEARCH.some(p => p.id === r.prereq)), '融合版研发树节点完整且前置引用有效');
 check(['bare', 'cudgel', 'resentment_knife', 'gluttony_knives', 'warden_coat', 'soul_cleaver'].every(id => D.WEAPONS[id]) && Object.values(D.WEAPONS).some(w => w.tier === 'orange' && w.legacy), '融合版徒手 / 白 / 蓝 / 紫 / 橙武器与传世遗物定义完整');
 check(D.CAREER_ROLES.length === 4 && D.STORES.length === 3 && D.VEHICLES.length === 3 && D.HOMES.commodity && D.HOMES.oldhouse, '融合版事业 / 店铺 / 车辆 / 两种购房方案配置完整');
+check(D.RW_W === 6000 && D.RW_H === 3000 && D.DISTRICTS.length === 5 && D.REAL_ROADS.length === 8 && D.REAL_BUILDINGS.length >= 30, '表世界已扩为 6000×3000 五片区 3D 城区（8 条道路、30+ 栋建筑）');
+check(D.MAPS.realworld.colliders.length >= D.REAL_BUILDINGS.length + 6 && D.DRIVE_START && D.MAPS.realworld.bounds.w >= 5900 && D.MAPS.realworld.bounds.h >= 2900, '五片区建筑碰撞、扩大后的步行边界与 3D 驾驶起点配置完整');
 check(['core/progression.js', 'core/fusion-rules.js', 'core/state.js', 'features/fusion.js', 'features/combat.js', 'features/driving.js', 'core/game.js'].map(f => html.indexOf('game/code/' + f)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])), '融合版脚本顺序：progression → fusion-rules → state → fusion → combat → driving → game');
 check(html.includes('game/styles/fusion.css') && html.indexOf('game/styles/fusion.css') > html.indexOf('game/styles/ui-theme.css'), '融合版样式 fusion.css 在 main.css / ui-theme.css 之后加载');
 for (const rel of ['game/code/core/fusion-rules.js', 'game/code/features/fusion.js', 'game/code/features/combat.js', 'game/code/features/driving.js']) {

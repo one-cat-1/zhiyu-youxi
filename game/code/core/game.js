@@ -275,7 +275,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     requestPointerLock();
   }
   function updatePointerHud() {
-    const playing = use3D && (ui.screen === 'playing' || ui.screen === 'dialog') && !modalBlocksWorld();
+    const driveOn = !!(driving && driving.isActive && driving.isActive());
+    const playing = use3D && !driveOn && (ui.screen === 'playing' || ui.screen === 'dialog') && !modalBlocksWorld();
     if (fpCrosshair) fpCrosshair.classList.toggle('hidden', !(playing && runtime.viewMode !== 'third'));
     if (fpPrompt) {
       const show = playing && runtime.nearest && runtime.nearest.promptLabel;
@@ -287,6 +288,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function applyMouseLook(dx, dy, kx, ky) {
     if ((ui.screen !== 'playing' && ui.screen !== 'dialog') || modalBlocksWorld() || !use3D) return;
+    if (driving && driving.isActive && driving.isActive()) return;
     const p = state.player;
     const s = lookSens;
     p.yaw = (Number(p.yaw) || 0) - (Number(dx) || 0) * (kx || .0022) * s;
@@ -402,6 +404,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   const fusionHost = {
     getState: () => state, getRuntime: () => runtime, getUi: () => ui,
+    is3D: () => use3D, getRealDynamics: () => (window.Game3D && window.Game3D.getRealDynamics ? window.Game3D.getRealDynamics() : null),
+    releasePointerLock, updateCamera, dismissDialog,
     toast: showToast, audio: A, save: saveGame, updateHUD, renderModal, closeModal, openModal, modalHead,
     getObjective, patchesCount, teleport,
     damageSanity, healSanity, maxSanity, effectiveAttr, skillLevel, buffActive, lightOn, collidesAt, hasLOS, stageShake,
@@ -921,6 +925,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       const fev = fusion.tick(dt, time, state, runtime);
       if (fev && fev.purge) { triggerBlackboxPurge(); return; }
       if (ui.modal && !isDockedModal(ui.modal)) return;
+    }
+    if (driving && driving.isActive && driving.isActive()) {
+      driving.update(dt);
+      runtime.hudT -= dt;
+      if (runtime.hudT <= 0) { runtime.hudT = 0.1; updateHUD(); }
+      return;
     }
     // 第一人称移动：W/S 沿视线前进后退，A/D 相对镜头横移；转向由鼠标（或 look API）完成
     const kk = night.hidden ? {} : ui.keys;
@@ -1785,7 +1795,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>先运行「开始联机.bat」。打开标题界面「联机模式 · 双人」会自动搜索同一局域网里运行本游戏的附近设备：一方点「让附近设备找到我」，另一方在「附近设备」列表点「⚡ 一键匹配」即直接配对并一起进入游戏；也可仍用「4 位房间号」手动创建/加入（手动创建的房间也会出现在附近设备的「一键加入」里）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：全量台词由 MiMo 语音合成预先配音、随仓库离线打包（每个角色有专属音色与情绪表演，听得出是谁在说、也听得出他在怕还是在疼）；<b>旁白（叙述文字）只显示不出声</b>，只给人物要说的话配音（整句都是引号对白的人物原话仍会播）。台词表以外的句子回退到浏览器内置中文语音合成，再没有就降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-fusion"><h4>融合版 · 战斗 / 管理 / 昼夜</h4><p><b>近战：</b>装备武器后，锁定鼠标时左键轻击、右键重击、鼠标侧键/中键格挡、Shift 短按闪避；体力不足会拒绝动作。蹲行未被察觉时从背后偷袭伤害 ×2。怪物不显示血条，只有精英与 BOSS 会出现「执念护盾」条；攻击悲剧亡魂会永久毁坏对应物证并锁死真结局，并走屠戮专属结局。武器耐久耗尽碎裂，普通武器可在 1044 工具台（N）用零件修复。</p><p><b>现实经营（Y）：</b>按 Y 打开今日待办，进入演员事业、置业装修、车库、店铺与公司、四系研发、档案墙与怪物图鉴。白昼休整期可试镜、买家具/房产/车辆、开店、雇人、立项与研发；从里世界带回的温情碎片/怨念残响决定戏路。手动归档每份证据可提高完整度与洞察，不满不自动整理。</p><p><b>昼夜与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，白昼 06:00–23:59 经营准备，午夜 00:00–04:00 黑盒窗口开启（按 Y → 休整至 23:55，等窗口开启后戴头盔）；里世界 HUD 显示撤离倒计时，04:00 仍滞留将触发黑盒抹杀。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉，残念守护与研发「灵魂锚定」可减轻损失。驾驶：购车后从车库亲自驾驶，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-fusion"><h4>融合版 · 战斗 / 管理 / 昼夜</h4><p><b>近战：</b>装备武器后，锁定鼠标时左键轻击、右键重击、鼠标侧键/中键格挡、Shift 短按闪避；体力不足会拒绝动作。蹲行未被察觉时从背后偷袭伤害 ×2。怪物不显示血条，只有精英与 BOSS 会出现「执念护盾」条；攻击悲剧亡魂会永久毁坏对应物证并锁死真结局，并走屠戮专属结局。武器耐久耗尽碎裂，普通武器可在 1044 工具台（N）用零件修复。</p><p><b>现实经营（Y）：</b>按 Y 打开今日待办，进入演员事业、置业装修、车库、店铺与公司、四系研发、档案墙与怪物图鉴。白昼休整期可试镜、买家具/房产/车辆、开店、雇人、立项与研发；从里世界带回的温情碎片/怨念残响决定戏路。手动归档每份证据可提高完整度与洞察，不满不自动整理。</p><p><b>昼夜与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，白昼 06:00–23:59 经营准备，午夜 00:00–04:00 黑盒窗口开启（按 Y → 休整至 23:55，等窗口开启后戴头盔）；里世界 HUD 显示撤离倒计时，04:00 仍滞留将触发黑盒抹杀。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉，残念守护与研发「灵魂锚定」可减轻损失。五片区 3D 城区（老城核心 / 住宅邻里 / 商业服务 / 公共文化 / 产业城郊，8 条道路与 30+ 建筑）可步行并按 E 进入对应面板；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
@@ -1917,7 +1927,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     return modalHead('手记 · 韩非', '一号公寓住户记录', `${state.map === 'apartment' ? '里世界' : '表世界'} · ${formatTime(state.playTime)} · 自动存档`, true) + `<div class="journal-layout"><div class="journal-nav">${tabs.map(t => `<button class="journal-tab ${tab === t[0] ? 'active' : ''}" data-action="journal-tab" data-tab="${t[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}<div class="journal-nav-foot">每个门牌背后，<br>都住着一个回不来的人。<br><br>Tab / J 合上</div></div><div class="journal-content">${body}</div></div>`;
   }
   function mapHTML() {
-    return modalHead('手绘地图', state.flags.map_unlocked ? '已探索区域 · 幸福小区一号公寓' : '楼道草图', state.flags.map_unlocked ? '1101 墙上的手绘地图已经记在你脑子里' : '尚未找到 1101 的手绘地图，红圈与问号仍藏在十楼', true) + `<div class="modal-body"><div class="map-frame"><canvas id="mapCanvas" width="880" height="560"></canvas></div><p class="save-line" style="margin-top:10px"><span class="save-dot"></span><span>左侧为里世界十层公寓，右侧为表世界老城区北街。发光圆点是当前所在位置，右侧色块标出未完成事项。</span></p></div>`;
+    return modalHead('手绘地图', state.flags.map_unlocked ? '已探索区域 · 幸福小区一号公寓' : '楼道草图', state.flags.map_unlocked ? '1101 墙上的手绘地图已经记在你脑子里' : '尚未找到 1101 的手绘地图，红圈与问号仍藏在十楼', true) + `<div class="modal-body"><div class="map-frame"><canvas id="mapCanvas" width="880" height="560"></canvas></div><p class="save-line" style="margin-top:10px"><span class="save-dot"></span><span>左侧为里世界十层公寓，右侧为表世界五片区 3D 城区总图（老城核心 / 住宅邻里 / 商业服务 / 公共文化 / 产业城郊）。发光圆点是当前所在位置，街道与建筑轮廓与 3D 世界共用同一坐标。</span></p></div>`;
   }
   function shopHTML() {
     const items = D.SHOP_ITEMS.map(it => { const price = shopPrice(it); const disc = price < it.price; return `<div class="shop-item"><div class="shop-art">${it.glyph}</div><div class="shop-name">${esc(it.name)}</div><div class="shop-desc">${esc(D.ITEMS[it.id] ? D.ITEMS[it.id].effect : it.desc)}</div><div class="shop-price">香火 ${price}${disc ? ` <s style="opacity:.5;font-size:11px">${it.price}</s>` : ''}</div><button class="ghost-btn" data-action="buy-item" data-item="${it.id}" ${state.currency < price ? 'disabled' : ''}>${
@@ -2638,6 +2648,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function handleInteract(it) {
     const f = state.flags;
     switch (it.kind) {
+      case 'city': {
+        const b = (D.REAL_BUILDINGS || []).find(x => x.id === it.buildingId); if (!b) break;
+        const panel = D.REAL_BUILDING_PANELS && D.REAL_BUILDING_PANELS[b.id];
+        if (panel) { try { A.ui('open'); } catch (e) { /* ignore */ } openModal({ type: panel }); }
+        else startDialog(b.name, (D.REAL_BUILDING_NOTES && D.REAL_BUILDING_NOTES[b.id]) || [b.sub + '。']);
+        break;
+      }
       case 'object': {
         const d = D.DIALOGUES[it.dialog]; if (!d) break;
         startDialog(d.speaker, d.lines); break;
@@ -3328,6 +3345,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (ui.screen !== 'playing') return;
     ui.keys[code] = true;
     if (e.repeat) return;
+    if (driving && driving.isActive && driving.isActive()) { driving.key(e); return; }
     if (['KeyG', 'KeyH', 'KeyZ'].includes(code)) { night.action(state, code); return; }
     if (night.hidden && code !== 'Escape') return;
     if ((code === 'KeyK' || code === 'KeyO') && night.canVisit(state)) {
@@ -3424,6 +3442,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'restore-choice': restoreChoice(); break;
       case 'open-dayplan': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); break;
       case 'open-last-loss': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'deathLoss', loss: state.fusion.lastLoss }); break;
+      case 'drive-exit': if (driving) driving.tryExit(); break;
       case 'open-backpack': openBackpack(); break;
       case 'use-skill': useSkillSlot(Number(btn.dataset.slot)); break;
       case 'toggle-voice': toggleVoiceFromButton(); break;

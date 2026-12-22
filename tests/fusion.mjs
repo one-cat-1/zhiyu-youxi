@@ -136,17 +136,21 @@ try {
   log('\n=== 5. 驾驶 / 屠戮结局 ===');
   await ev(`(()=>{const w=__WMRS__,s=w.state; s.map='realworld'; s.player.x=235; s.player.y=500; s.vehicle.owned='commuter'; s.vehicle.fuel=100; s.vehicle.condition=100; s.career.cash=30000; w.runtime.invulnT=9999;})()`);
   await ev('window.__WMRS__.driving.start()'); await sleep(220);
-  let drv0 = await ev(`(()=>{const w=__WMRS__,d=w.driving.getSession(); return {modal:w.ui.modal&&w.ui.modal.type, canvas:!!document.getElementById('driveCanvas'), active:w.driving.isActive(), x:d&&d.x, y:d&&d.y, speed:d&&d.speed};})()`);
-  check(drv0.modal === 'driving' && drv0.canvas && drv0.active, '车库「亲自驾驶」打开本地 Canvas 驾驶面板', drv0);
-  await ev('window.__WMRS__.ui.keys.KeyW=true'); await sleep(700);
+  let drv0 = await ev(`(()=>{const w=__WMRS__,d=w.driving.getSession(); return {modal:w.ui.modal&&w.ui.modal.type, hud:document.getElementById('driveHud').classList.contains('hidden')===false, stageDriving:document.getElementById('stage').classList.contains('driving'), active:w.driving.isActive(), mode:d&&d.mode, x:d&&d.x, y:d&&d.y, speed:d&&d.speed, cam:Game3D.engine.camera.position.toArray()};})()`);
+  check(drv0.modal === null && drv0.hud && drv0.stageDriving && drv0.active && drv0.mode === '3d', '车库「亲自驾驶」不再打开 2D 面板，而是在同一 3D 城区中进入驾驶模式', drv0);
+  await ev('window.__WMRS__.ui.keys.KeyW=true'); await sleep(800);
   let drvMid = await ev(`(()=>{const s=__WMRS__.driving.getSession(); return {x:s.x,y:s.y,speed:s.speed,elapsed:s.elapsed,fuel:s.fuel,condition:s.condition,collisions:s.collisions};})()`);
+  let camMid = await ev('Game3D.engine.camera.position.toArray()');
   await ev('window.__WMRS__.ui.keys.KeyW=false; window.__WMRS__.ui.keys.Space=true;'); await sleep(300); await ev('window.__WMRS__.ui.keys.Space=false;');
   let drv1 = await ev(`(()=>{const s=__WMRS__.driving.getSession(); return {x:s.x,y:s.y,speed:s.speed,elapsed:s.elapsed,fuel:s.fuel,condition:s.condition,drifting:s.drifting};})()`);
-  check(drvMid.elapsed > 0.5 && drvMid.speed > 20 && Math.abs(drvMid.y - drv0.y) > 2 && drvMid.fuel < 100, 'W 油门驱动车辆移动、时间推进并消耗燃油', {drv0, drvMid});
-  check(drv1.elapsed > 0.9 && drv1.fuel <= drvMid.fuel, '空格手刹让车辆进入滑移/减速状态', drv1);
+  check(drvMid.elapsed > 0.5 && drvMid.speed > 20 && Math.abs(drvMid.x - drv0.x) > 2 && drvMid.fuel < 100, 'W 油门驱动 3D 车辆在城区道路前进、时间推进并消耗燃油', {drv0, drvMid});
+  check(camMid && Math.hypot(camMid[0] - drv0.cam[0], camMid[2] - drv0.cam[2]) > 1, '3D 追尾相机随车辆在城区中真实移动', {cam0: drv0.cam, camMid});
+  check(drv1.elapsed > 0.9 && drv1.fuel <= drvMid.fuel && drv1.speed < drvMid.speed, '空格手刹让车辆进入滑移/减速状态', {drvMid, drv1});
+  await page.press('KeyC', 'c'); await sleep(160);
+  check(await ev(`(()=>{const s=__WMRS__.driving.getSession(); return s.camMode==='cockpit' && document.getElementById('driveMode').textContent.includes('车内');})()`), '驾驶中按 C 可在 3D 车外追尾与车内视角间切换');
   await ev('(()=>{const s=__WMRS__.driving.getSession(); if(s) s.speed=0; window.__WMRS__.driving.tryExit();})()'); await sleep(220);
-  let exited = await ev('({modal:__WMRS__.ui.modal, active:__WMRS__.driving.isActive(), fuel:__WMRS__.state.vehicle.fuel, mins:__WMRS__.state.worldMinutes})');
-  check(exited.active === false && exited.modal === null && exited.fuel < 100, '低速 H / 下车按钮退出驾驶，燃油与游戏时间写回存档', exited);
+  let exited = await ev('({modal:__WMRS__.ui.modal, active:__WMRS__.driving.isActive(), fuel:__WMRS__.state.vehicle.fuel, mins:__WMRS__.state.worldMinutes, stageDriving:document.getElementById("stage").classList.contains("driving"), hud:document.getElementById("driveHud").classList.contains("hidden")})');
+  check(exited.active === false && exited.modal === null && exited.fuel < 100 && exited.stageDriving === false && exited.hud === true, '低速 H / 下车按钮退出 3D 驾驶，燃油与车辆状态写回存档并恢复步行 HUD', exited);
   // 屠戮结局：记录小八击杀后直接打开专属结局并检查图鉴双轨
   await ev(`(()=>{const w=__WMRS__,s=w.state; s.flags.warden_done=true; s.flags.patch_p1=s.flags.patch_p2=s.flags.patch_p3=s.flags.patch_p4=s.flags.patch_p5=s.flags.patch_p6=s.flags.patch_p7=true; s.destroyedEvidence=[]; s.slaughterPath={active:false,completed:false,pathOfSlaughter:false,killedBosses:[]}; w.closeModal(true); w.rules.recordKill(s,GameData.ENEMY_MAP.xiaoba,{uid:'test:xiaoba:'+Date.now(),rng:()=>0.3}); if(w.ui.dialog){w.dismissDialog();} w.ui.screen='playing'; w.showEnding('slaughter');})()`); await sleep(260);
   let end = await ev(`(()=>{const w=__WMRS__,s=w.state,m=w.ui.modal; return {type:m&&m.type, ending:w.ui.ending, title:document.querySelector('.ending-title')?.textContent||'', meta:w.meta.endings.includes('slaughter'), completed:s.slaughterPath.completed, destroyed:s.destroyedEvidence.includes('doc:truth'), cleaver:s.weapons.some(x=>x.id==='soul_cleaver')};})()`);

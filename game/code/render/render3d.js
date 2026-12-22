@@ -444,6 +444,7 @@
     const markers = [];
     for (const it of D.INTERACTABLES[mapId] || []) {
       if (it.kind === 'npc' || it.kind === 'npcspecial') continue;
+      if (mapId === 'realworld' && it.kind === 'city') continue; // 城区建筑由门头招牌与 #fpPrompt 指引，避免几十个浮标遮挡街景
       const g = makeMarker(it.kind === 'patch' ? 0xe6b35e : it.kind === 'blackbox' ? 0xe6cfa0 : 0xe6bf7c);
       let pos;
       if (mapId === 'apartment') pos = apos(it.x, it.y, it.kind === 'patch' ? .8 : 1.72);
@@ -732,12 +733,7 @@
     [[-39.5, -1.55, 4.6, 1], [-15.9, -1.6, 4.2, 2], [2.2, -1.55, 4.8, 3], [18.2, -1.6, 4.4, 4], [33.7, -1.6, 4.5, 5], [50.5, -1.5, 5.2, 6]].forEach(t => tree(t[0], t[1], t[2], t[3]));
     [[-51.5, 15.4, 4.5], [-36.5, 15.9, 5.2], [-19.2, 15.5, 4.8], [-2.5, 16, 5], [15.4, 15.5, 4.8], [35.6, 15.9, 5.4], [51.4, 15.4, 4.6]].forEach((t, i) => tree(t[0], t[1], t[2], i + 20));
 
-    // 南侧远景楼群（增加大世界纵深）
-    for (let i = 0; i < 15; i++) {
-      const bw = 5.5 + hash(i, 31) * 6, bh = 8 + hash(i, 32) * 17, bx = -57 + i * 8.1 + hash(i, 33) * 1.6, bz = 26 + hash(i, 34) * 7;
-      box(g, bw, bh, 7, lam(i % 2 ? 0x111b26 : 0x151d27), bx, bh / 2, bz);
-      for (let k = 0; k < 8; k++) { if (hash(i * 7 + k, 35) < .42) continue; box(g, .55, .8, .04, bas(hash(i + k, 36) > .78 ? 0x94c7c7 : 0xdab27c, { transparent: true, opacity: .55 }), bx - bw * .35 + (k % 4) * bw * .23, 2.6 + Math.floor(k / 4) * 2.1, bz - 3.53); }
-    }
+    // 融合版 3D 城区在下方辅助函数与样式表初始化完成后调用 buildFusionCity()
 
     // 街道家具：长椅、路灯、垃圾桶、路牌、出租车
     function bench(x, z, ry) {
@@ -764,6 +760,233 @@
     const car = new THREE.Group(); car.position.set(-14.5, .02, 9.6); car.rotation.y = Math.PI / 2;
     box(car, 3.9, .5, 1.72, lam(0x8a7434), 0, .62, 0); box(car, 2.1, .56, 1.54, lam(0x2c3438), -.15, 1.12, 0); box(car, 1.9, .38, 1.58, lam(0x121a20), -.15, 1.1, 0); for (const wx of [-1.35, 1.28]) for (const wz of [-.86, .86]) { const wh = cyl(car, .34, .34, .22, lam(0x0e1114), wx, .35, wz, 16); wh.rotation.x = Math.PI / 2; cyl(car, .17, .17, .24, lam(0x7b858a), wx, .35, wz, 10).rotation.x = Math.PI / 2; }
     box(car, .6, .16, .34, lam(0x323a3d), -.1, 1.48, 0); box(car, .45, .08, .28, bas(0xd7c57b), -.1, 1.59, 0); box(car, .08, .2, 1.5, bas(0xffe7b0), 1.96, .63, 0); box(car, .08, .2, 1.5, bas(0xc75a55), -1.96, .63, 0); g.add(car);
+
+    // ============================================================
+    // 融合版 3D 城区：道路、建筑、公园、路灯、车流、行人与可驾驶车辆
+    // 所有新片区共享同一张 6000×3000 像素坐标地图（1px=0.04m）
+    // ============================================================
+    const facadeStyles = {
+      brick: { base: '#765d4e', trim: '#332722', win: '#ffd59a', rows: 6, cols: 5, roof: 0x22272d },
+      residential: { base: '#887d73', trim: '#3b3531', win: '#ffd8a2', rows: 5, cols: 4, roof: 0x2b2f34 },
+      oldhouse: { base: '#554335', trim: '#231a15', win: '#ffd08a', rows: 2, cols: 4, roof: 0x201a18 },
+      wood: { base: '#523b2b', trim: '#291d15', win: '#ffc37a', rows: 2, cols: 5, roof: 0x261d18 },
+      market: { base: '#664533', trim: '#2b1c15', win: '#ffb36a', rows: 2, cols: 6, roof: 0x2d211d },
+      shop: { base: '#6f6960', trim: '#302b27', win: '#ffe0aa', rows: 2, cols: 5, roof: 0x24292d },
+      civic: { base: '#88867c', trim: '#44413c', win: '#ffe3ad', rows: 4, cols: 6, roof: 0x2c3034 },
+      hospital: { base: '#aab5b3', trim: '#4d5f65', win: '#d4f0ff', rows: 5, cols: 6, roof: 0x313c42 },
+      glass: { base: '#294553', trim: '#162a34', win: '#a4dcf0', rows: 9, cols: 6, roof: 0x18262e },
+      office: { base: '#364a58', trim: '#182730', win: '#b5dcef', rows: 7, cols: 5, roof: 0x17242c },
+      loft: { base: '#6d4d3f', trim: '#2d211b', win: '#ffc38b', rows: 4, cols: 6, roof: 0x292727 },
+      industrial: { base: '#535a5b', trim: '#282e30', win: '#a7cdd0', rows: 4, cols: 5, roof: 0x2a3032 },
+      warehouse: { base: '#5e574f', trim: '#2d2925', win: '#e6b276', rows: 3, cols: 6, roof: 0x2a2e31 }
+    };
+    const facadeMatCache = new Map();
+    function facadeMaterial(styleName, seedText) {
+      const style = facadeStyles[styleName] || facadeStyles.residential;
+      let seed = 0; for (const ch of String(seedText)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+      const variant = seed % 3, key = styleName + ':' + variant;
+      if (facadeMatCache.has(key)) return facadeMatCache.get(key);
+      const r = mulberry(700 + variant * 131 + seed % 911);
+      const tex = canvasTex(256, 256, (c, w, h) => {
+        const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, style.base); gr.addColorStop(1, '#252a2e'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 80; i++) { c.fillStyle = r() > .5 ? `rgba(255,255,255,${.015 + r() * .04})` : `rgba(0,0,0,${.025 + r() * .06})`; c.fillRect(r() * w, r() * h, 4 + r() * 52, 1 + r() * 3); }
+        const corrugated = ['industrial', 'warehouse'].includes(styleName);
+        const timber = ['wood', 'oldhouse', 'market', 'loft'].includes(styleName);
+        if (corrugated) for (let x = 0; x < w; x += 11) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x, 0, 2, h); c.fillStyle = 'rgba(255,255,255,.045)'; c.fillRect(x + 2, 0, 2, h); }
+        if (timber) { for (let y = 0; y < h; y += 20) { c.fillStyle = 'rgba(21,14,10,.3)'; c.fillRect(0, y, w, 2); } for (let x = 0; x < w; x += 44) { c.fillStyle = 'rgba(24,16,12,.25)'; c.fillRect(x, 0, 3, h); } }
+        const rows = style.rows, cols = style.cols, cw = w / cols, ch = h / rows;
+        for (let row = 0; row < rows; row++) {
+          c.fillStyle = style.trim; c.fillRect(0, row * ch, w, Math.max(1.5, ch * .045));
+          for (let col = 0; col < cols; col++) {
+            if (corrugated && (col % 2 === 0 || row > 0)) { if (r() < .35) { c.fillStyle = 'rgba(12,16,18,.36)'; c.fillRect(col * cw + 8, row * ch + 10, cw - 16, 3); } continue; }
+            if (styleName === 'glass' || styleName === 'office') {
+              const lit = r() < .25;
+              c.fillStyle = lit ? style.win : (row % 2 ? 'rgba(44,80,98,.94)' : 'rgba(53,93,112,.94)');
+              c.fillRect(col * cw + 2, row * ch + 4, cw - 4, ch - 8);
+              c.strokeStyle = 'rgba(170,224,240,.25)'; c.lineWidth = 1; c.strokeRect(col * cw + 2, row * ch + 4, cw - 4, ch - 8);
+            } else if (row === rows - 1) {
+              c.fillStyle = r() < .62 ? style.win : 'rgba(23,39,50,.92)';
+              c.fillRect(col * cw + 3, row * ch + 7, cw - 6, ch - 15);
+              c.fillStyle = 'rgba(8,12,15,.58)'; c.fillRect(col * cw + cw / 2 - 1, row * ch + 7, 2, ch - 15);
+            } else {
+              const lit = r() < .4;
+              c.fillStyle = lit ? style.win : 'rgba(20,34,46,.92)';
+              c.fillRect(col * cw + 5, row * ch + 6, cw - 10, ch - 11);
+              c.fillStyle = 'rgba(8,12,16,.55)'; c.fillRect(col * cw + cw / 2 - 1, row * ch + 6, 2, ch - 11); c.fillRect(col * cw + 5, row * ch + ch * .52, cw - 10, 2);
+            }
+          }
+        }
+        if (styleName === 'brick') { c.strokeStyle = 'rgba(30,22,19,.2)'; c.lineWidth = 1; for (let y = 8; y < h; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } }
+      });
+      const mat = new THREE.MeshLambertMaterial({ map: tex, emissive: 0x211a14, emissiveIntensity: .28 });
+      facadeMatCache.set(key, mat); return mat;
+    }
+    function makeCarModel(colorHex, opts) {
+      opts = opts || {}; const cg = new THREE.Group(); const len = opts.len || 3.9, wid = opts.wid || 1.72;
+      const bodyMat = lam(colorHex), dark = lam(0x10151a), glass = lam(0x1d3442);
+      box(cg, len, .52, wid, bodyMat, 0, .63, 0);
+      box(cg, len * .54, .5, wid * .86, bodyMat, -.2, 1.06, 0);
+      box(cg, len * .5, .3, wid * .87, glass, -.2, 1.14, 0);
+      box(cg, len * .22, .07, wid * .9, bodyMat, -.2, 1.36, 0);
+      const wheels = [];
+      for (const wx of [-len * .31, len * .3]) for (const wz of [-wid * .48, wid * .48]) {
+        const wh = cyl(cg, .34, .34, .22, dark, wx, .35, wz, 14); wh.rotation.x = Math.PI / 2; wheels.push(wh);
+      }
+      box(cg, .06, .2, wid * .6, bas(0xffe7b4), len / 2 + .02, .67, 0); box(cg, .06, .17, wid * .52, bas(0xd45b4f), -len / 2 - .02, .67, 0);
+      box(cg, .35, .12, wid * .72, lam(0x2b343a), len / 2 - .4, .39, 0);
+      cg.userData.wheels = wheels; cg.userData.bodyMat = bodyMat;
+      return cg;
+    }
+    function makePedestrian(color, pantsColor, seed) {
+      const pg = new THREE.Group(); const skin = lam(0xd2ad90);
+      const legL = box(pg, .14, .58, .16, lam(pantsColor), -.1, .31, 0); const legR = box(pg, .14, .58, .16, lam(pantsColor), .1, .31, 0);
+      box(pg, .4, .6, .25, lam(color), 0, .9, 0); box(pg, .12, .46, .13, lam(color), -.28, .9, .02); box(pg, .12, .46, .13, lam(color), .28, .9, .02);
+      sph(pg, .16, skin, 0, 1.37, .01, 1, .96, 1); sph(pg, .164, lam(seed % 3 ? 0x1e1a19 : 0x4f3c2e), 0, 1.43, -.01, 1, .65, 1);
+      pg.userData.legs = [legL, legR]; return pg;
+    }
+    function addFusionLamp(px, py, ry) {
+      const lg = new THREE.Group(); lg.position.set(rwX(px), 0, rwZ(py)); lg.rotation.y = ry || 0;
+      cyl(lg, .07, .11, 5.4, lam(0x394551), 0, 2.7, 0, 7);
+      box(lg, .11, .11, 1.5, lam(0x394551), 0, 5.35, .62);
+      box(lg, .42, .14, .74, lam(0x222d38), 0, 5.31, 1.33); box(lg, .32, .045, .56, bas(0xffe2aa), 0, 5.22, 1.33);
+      const sp = glowSprite(0xffc984, 4.6, .5); sp.position.set(0, 5.17, 1.33); lg.add(sp);
+      dyn.glows.push({ sp, base: .5, ph: dyn.glows.length * 1.37, size: 4.6 }); g.add(lg);
+    }
+    function buildFusionCity() {
+      // 1. 地基与片区色块
+      floorPlane(g, 260, 140, lam(0x4b5650), rwX(3000), -0.08, rwZ(1500));
+      (D.DISTRICTS || []).forEach((d, i) => {
+        const w = d.w * RW_S, dep = d.h * RW_S;
+        floorPlane(g, w, dep, lam(new THREE.Color(d.color).multiplyScalar(.42).getHex()), rwX(d.x + d.w / 2), -0.066, rwZ(d.y + d.h / 2));
+      });
+      // 2. 道路：沥青、车道线、人行道与路缘
+      const dashItems = [];
+      for (const road of D.REAL_ROADS) {
+        const x0 = road.x0, x1 = road.x1, y0 = road.y0, y1 = road.y1;
+        const cx = rwX((x0 + x1) / 2), cz = rwZ((y0 + y1) / 2), w = (x1 - x0) * RW_S, d = (y1 - y0) * RW_S;
+        if (road.dir === 'h') {
+          floorPlane(g, w, d, floorMat('asphalt', w, d, 3.2), cx, 0.002, cz);
+          floorPlane(g, w, 1.65, floorMat('sidewalk', w, 1.65, 2.2), cx, 0.013, cz - d / 2 - .82);
+          floorPlane(g, w, 1.65, floorMat('sidewalk', w, 1.65, 2.2), cx, 0.013, cz + d / 2 + .82);
+          box(g, w, .2, .26, lam(0x202930), cx, .02, cz - d / 2 - .03); box(g, w, .2, .26, lam(0x202930), cx, .02, cz + d / 2 + .03);
+          for (let px = x0 + 180; px < x1 - 120; px += 260) dashItems.push([rwX(px), .009, rwZ((y0 + y1) / 2), 2.3, .013, .13]);
+        } else {
+          floorPlane(g, w, d, floorMat('asphalt', w, d, 3.2), cx, 0.002, cz);
+          floorPlane(g, 1.65, d, floorMat('sidewalk', 1.65, d, 2.2), cx - w / 2 - .82, 0.013, cz);
+          floorPlane(g, 1.65, d, floorMat('sidewalk', 1.65, d, 2.2), cx + w / 2 + .82, 0.013, cz);
+          box(g, .26, .2, d, lam(0x202930), cx - w / 2 - .03, .02, cz); box(g, .26, .2, d, lam(0x202930), cx + w / 2 + .03, .02, cz);
+          for (let py = y0 + 180; py < y1 - 120; py += 260) dashItems.push([rwX((x0 + x1) / 2), .009, rwZ(py), .13, .013, 2.3]);
+        }
+      }
+      if (dashItems.length) {
+        const dashMesh = new THREE.InstancedMesh(boxGeo(1, 1, 1), bas(0xcdbb87, { transparent: true, opacity: .46 }), dashItems.length);
+        dashItems.forEach((d, i) => dashMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(d[3], d[4], d[5]).setPosition(d[0], d[1], d[2])));
+        g.add(dashMesh);
+      }
+      // 3. 片区建筑
+      for (const b of D.REAL_BUILDINGS) {
+        const cx = rwX((b.x0 + b.x1) / 2), cz = rwZ((b.y0 + b.y1) / 2), w = (b.x1 - b.x0) * RW_S, d = (b.y1 - b.y0) * RW_S, h = b.height, frontZ = rwZ(b.y1) + .02;
+        const style = facadeStyles[b.style] || facadeStyles.residential;
+        if (b.style === 'canopy') {
+          // 公交总站：顶棚、立柱、站牌与候车椅
+          for (const sx of [-w * .4, 0, w * .4]) for (const sz of [-d * .32, d * .32]) cyl(g, .09, .11, h, lam(0x3a444a), cx + sx, h / 2, cz + sz, 7);
+          box(g, w + .8, .28, d + 1.2, lam(0x303b43), cx, h + .12, cz);
+          box(g, w + .5, .08, d + .9, bas(0xc5d8dd, { transparent: true, opacity: .35 }), cx, h + .32, cz);
+          box(g, w * .7, .85, .12, lam(0x1f2b34), cx, 2.2, frontZ + .2); signBoard('城郊公交总站', cx, 2.22, frontZ + .28, Math.min(6, w * .6), .52, { w: 520, h: 80, bg: 'rgba(8,18,26,.94)', border: 'rgba(155,205,218,.55)', lines: [{ text: '城郊公交总站', size: 55, color: '#cde7ef' }] });
+          for (const sx of [-w * .26, 0, w * .26]) bench(cx + sx, cz + d * .12, 0);
+          continue;
+        }
+        const mat = facadeMaterial(b.style, b.id);
+        const shell = new THREE.Mesh(boxGeo(w, h, d), mat); shell.position.set(cx, h / 2, cz); g.add(shell);
+        box(g, w + .55, .32, d + .55, lam(style.roof), cx, h + .16, cz);
+        if (h > 7) {
+          box(g, w * .3, 1.0, d * .26, lam(0x2b3035), cx - w * .2, h + .8, cz + d * .08);
+          box(g, w * .2, .65, d * .2, lam(0x394146), cx + w * .25, h + .65, cz - d * .1);
+          if (b.style === 'glass' || b.style === 'office') {
+            const beacon = glowSprite(0xe6665a, 1.8, .65); beacon.position.set(cx, h + 2.2, cz); g.add(beacon);
+            cyl(g, .05, .05, h * .13, lam(0x273238), cx, h + 1.45, cz, 6);
+          }
+        }
+        for (let by = 3.3; by < h - .8; by += 3.3) box(g, w + .14, .12, d + .14, lam(0x293136), cx, by, cz);
+        if (b.door) {
+          const dx = cx + (((b.x0 + b.x1) % 5) - 2) * .4;
+          box(g, 2.5, 2.75, .14, lam(0x171d22), dx, 1.4, frontZ + .02);
+          box(g, 2.1, 2.5, .09, lam(b.style === 'hospital' ? 0x345463 : b.style === 'market' ? 0x553524 : 0x2f2722), dx, 1.28, frontZ + .09);
+          box(g, .08, 1.8, .06, bas(0x9ab7c1), dx + .25, 1.35, frontZ + .15);
+          box(g, 3.1, .14, 1.35, lam(b.style === 'market' ? 0x7d3430 : b.style === 'hospital' ? 0x3b6e83 : 0x2e373d), dx, 2.95, frontZ + .58);
+          if (b.style === 'garage') for (const gx of [-w * .24, w * .24]) { box(g, 3.8, 2.9, .16, lam(0x1c2328), cx + gx, 1.46, frontZ + .02); for (let k = 0; k < 5; k++) box(g, 3.6, .06, .05, lam(0x444f55), cx + gx, .45 + k * .55, frontZ + .12); }
+          if (b.style === 'loft' || b.style === 'market') for (let k = 0; k < 4; k++) { const lx = cx - w * .28 + k * w * .19; const ls = sph(g, .16, bas(0xff8f59), lx, 2.6, frontZ + .75, 1.15, .9, 1); const lsp = glowSprite(0xff8f59, 1.2, .28); lsp.position.set(lx, 2.6, frontZ + .8); g.add(lsp); }
+        }
+        const signY = Math.max(3.3, Math.min(4.6, h - .9));
+        const sw = Math.min(w * .58, 8.8), sh = sw * .14;
+        const sText = b.name.length > 10 ? 44 : b.name.length > 7 ? 52 : 60;
+        signBoard(b.name, cx, signY, frontZ + .18, sw, Math.max(.52, sh), { w: 720, h: 96, bg: b.style === 'glass' || b.style === 'office' ? 'rgba(7,22,32,.95)' : b.style === 'hospital' ? 'rgba(12,36,48,.95)' : 'rgba(10,10,12,.94)', border: b.style === 'glass' || b.style === 'office' ? 'rgba(120,210,235,.65)' : 'rgba(223,181,115,.55)', lines: [{ text: b.name, size: sText, color: b.style === 'glass' || b.style === 'office' || b.style === 'hospital' ? '#d5edf4' : '#f0ddbd', glow: true }] });
+        if (b.glow) { const sp = glowSprite(b.glow, h > 14 ? 6.5 : 3.2, .25); sp.position.set(cx, Math.min(h * .55, 6.5), frontZ + .65); g.add(sp); }
+        if (b.style === 'hospital') { box(g, 1.1, .28, .1, bas(0xe55e55), cx + w * .25, h - 1.1, frontZ + .08); box(g, .3, 1.0, .1, bas(0xe55e55), cx + w * .25, h - 1.1, frontZ + .08); }
+        if (b.style === 'warehouse' && h > 10) { // 旧厂房烟囱与爬梯
+          cyl(g, .34, .52, h * .75, lam(0x4b4742), cx + w * .32, h + h * .3, cz - d * .2, 10);
+          const smoke = glowSprite(0x7b7f7c, 2.6, .12); smoke.position.set(cx + w * .32, h + h * .72, cz - d * .2); g.add(smoke);
+          for (let k = 0; k < 6; k++) box(g, .34, .05, .12, lam(0x1c2124), cx - w * .36, 1 + k * .8, frontZ + .07);
+        }
+      }
+      // 4. 邻里公园、广场与景观
+      floorPlane(g, 20.8, 16, lam(0x3a5942), rwX(1040), 0.004, rwZ(1740));
+      const pond = new THREE.Mesh(new THREE.CircleGeometry(2.48, 28), new THREE.MeshPhongMaterial({ color: 0x254b58, specular: 0xa8d6e0, shininess: 120, transparent: true, opacity: .8 }));
+      pond.rotation.x = -Math.PI / 2; pond.position.set(rwX(1040), .022, rwZ(1740)); g.add(pond);
+      cyl(g, .16, .24, .8, lam(0x6a716d), rwX(1040), .4, rwZ(1740), 10); cyl(g, .48, .56, .14, lam(0x6e7976), rwX(1040), .1, rwZ(1740), 12);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; sph(g, .2 + (i % 3) * .06, lam(i % 2 ? 0x5c6460 : 0x6f7772), rwX(1040 + Math.cos(a) * 96), .12, rwZ(1740 + Math.sin(a) * 70), 1.3, .6, 1); }
+      bench(rwX(955), rwZ(1650), 0); bench(rwX(1135), rwZ(1650), 0); bench(rwX(885), rwZ(1760), Math.PI / 2); bench(rwX(1210), rwZ(1790), -Math.PI / 2);
+      // 小片绿地
+      [[320,2620,56,24],[600,1540,32,16],[2650,1510,22,26],[4200,1250,26,22],[4200,2000,15,14]].forEach(p => floorPlane(g, p[2] * RW_S, p[3] * RW_S, lam(0x3c5642), rwX(p[0]), .005, rwZ(p[1])));
+      // 5. 新城区树木
+      const cityTrees = [[760,1540,5.2,11],[1330,1540,4.8,12],[790,1940,4.6,13],[1335,1930,5,14],[1685,815,4.4,15],[2640,1530,4.5,17],[2700,1940,4.8,18],[3030,790,4.6,19],[3895,805,4.4,20],[4220,2010,4.6,22],[5420,2010,5.1,24],[1850,2660,5.2,26],[1360,2650,4.8,27],[2490,2650,5,28]];
+      cityTrees.forEach(t => tree(rwX(t[0]), rwZ(t[1]), t[2], t[3]));
+      [[3020,1272],[3020,1528],[3020,1954],[3020,2242],[5360,1272],[5360,1528],[5360,1954],[5360,2242]].forEach((p, i) => addFusionLamp(p[0], p[1], (i % 2) ? Math.PI / 2 : -Math.PI / 2));
+      addFusionLamp(3000, 800, Math.PI); addFusionLamp(4600, 800, Math.PI); addFusionLamp(5700, 800, Math.PI);
+      addFusionLamp(1800, 1280, 0); addFusionLamp(3500, 1280, 0); addFusionLamp(4700, 1280, 0);
+      addFusionLamp(1800, 2220, Math.PI); addFusionLamp(3500, 2220, Math.PI); addFusionLamp(4700, 2220, Math.PI);
+      // 6. 原点位不同风味的街道细节
+      // 车行停车位
+      for (let i = 0; i < 6; i++) box(g, .12, .012, 2.5, bas(0xd2cbb7, { transparent: true, opacity: .4 }), rwX(4790 + i * 36), .02, rwZ(1860));
+      // 商业区集市棚
+      for (let i = 0; i < 4; i++) {
+        const px = 3100 + i * 102, pz = 1272;
+        box(g, 2.0, .08, 1.5, lam(i % 2 ? 0x7c3d32 : 0x7a6a3c), rwX(px), 2.35, rwZ(pz));
+        for (const sx of [-.85, .85]) cyl(g, .035, .04, 2.3, lam(0x3a2a21), rwX(px + sx * 25), 1.15, rwZ(pz), 6);
+        box(g, 1.7, .7, .8, lam(0x5d4838), rwX(px), .4, rwZ(pz));
+      }
+      // 公交站旁候车椅与路牌（已在 canopy 中放椅）
+      // 7. 3D 车流与行人（本地动态；驾车碰撞读取同一组位置）
+      const trafficColors = [0xb3483d, 0x4d7081, 0xc49b55, 0x637b69, 0x8d737a, 0xc9c1ae, 0x99624b, 0x486b7a];
+      const traffic = [], peds = [];
+      let carSeq = 0, pedSeq = 0;
+      for (const road of D.REAL_ROADS) {
+        const count = road.trafficCount || 1;
+        for (let i = 0; i < count; i++) {
+          const laneIdx = i % 2, dir = laneIdx === 0 ? 1 : -1;
+          const off = road.dir === 'h' ? (laneIdx === 0 ? Math.abs(road.lanes[0]) : -Math.abs(road.lanes[1])) : (laneIdx === 0 ? -Math.abs(road.lanes[0]) : Math.abs(road.lanes[1]));
+          const mesh = makeCarModel(trafficColors[carSeq % trafficColors.length]);
+          g.add(mesh);
+          traffic.push({ mesh, road, axis: road.dir, laneOffset: off, dir, speed: (road.trafficSpeed || 300) * (.82 + .08 * (carSeq % 4)), phase: (carSeq * 317 + 140) % 9000, x: 0, y: 0, length: 98, width: 43, wheelSpin: 0 }); carSeq++;
+        }
+        for (const side of [-1, 1]) {
+          const color = [0x8b5d52, 0x4a6572, 0x7b7259, 0x806272, 0x5d7b6d, 0x9a8976][pedSeq % 6];
+          const pants = [0x262d36, 0x30323a, 0x403a35, 0x2c3e45][pedSeq % 4];
+          const mesh = makePedestrian(color, pants, pedSeq); g.add(mesh);
+          peds.push({ mesh, road, axis: road.dir, side, speed: 44 + (pedSeq * 7) % 30, phase: (pedSeq * 191 + 80) % 2800, x: 0, y: 0, dirSign: 1, phaseAge: pedSeq * 1.3 }); pedSeq++;
+        }
+      }
+      // 8. 玩家车辆模型（未驾车时停放在北街；驾车时由 runtime.drive 驱动）
+      const playerCars = [];
+      [['commuter', 0xb79a68], ['safe', 0x3f5e68], ['performance', 0xb3483d]].forEach(([id, color]) => {
+        const mesh = makeCarModel(color, { len: id === 'performance' ? 4.15 : 3.9, wid: id === 'performance' ? 1.82 : 1.72 });
+        mesh.visible = false; g.add(mesh); playerCars.push({ id, mesh });
+      });
+      dyn.city = { traffic, peds, playerCars, pond, cityTrees };
+      dyn.dynamicDirty = false;
+    }
+    // 构建五片区 3D 城区（此处 facadeStyles / 辅助函数均已初始化）
+    buildFusionCity();
     // 长椅、树下暖灯
     [[-36.9, .5], [25.4, .5]].forEach(p => { const pl = new THREE.PointLight(0xffb87a, .45, 8, 2); pl.position.set(p[0], 2.4, p[1]); g.add(pl); });
 
@@ -784,25 +1007,99 @@
     const amb = new THREE.AmbientLight(0x7f8ca3, .14); g.add(amb);
     const moonLight = new THREE.DirectionalLight(0xffc89b, .38); moonLight.position.set(-30, 42, 22); g.add(moonLight);
 
-    function update(state, time, runtime) {
+    dyn.sky = sky; dyn.lights = { hemi, amb, moon: moonLight };
+    function update(state, time, runtime, engine) {
+      // —— 游戏内昼夜驱动表世界光色：白昼提亮，黄昏偏暖，夜晚回到夜访氛围 ——
+      const mins = (((Number(state.worldMinutes) || 0) % 1440) + 1440) % 1440, hour = mins / 60;
+      const day = hour >= 6 && hour < 18 ? Math.sin((hour - 6) / 12 * Math.PI) : 0;
+      const dusk = hour >= 17.5 && hour < 21 ? Math.max(0, 1 - Math.abs(hour - 19) / 2) : 0;
+      const night = 1 - Math.max(day, dusk);
+      const skyMul = .58 + day * .76 + dusk * .16;
+      if (sky.material) sky.material.color.setRGB(skyMul * (1 + dusk * .12), skyMul * (1 + day * .04), skyMul * (1 - dusk * .08));
+      hemi.intensity = .34 + day * .84 + dusk * .18; hemi.color.setHex(day > .25 ? 0xc6dcf2 : 0x8eaed0);
+      amb.intensity = .12 + day * .16;
+      moonLight.intensity = .24 + day * .5; moonLight.color.setHex(day > .2 ? 0xfff0d2 : 0xffc89b);
+      if (engine && engine.scene) {
+        const bgHex = day > .15 ? 0x6f93b4 : dusk > .25 ? 0x594c55 : 0x16212c;
+        const fogHex = day > .15 ? 0x8ba7bd : dusk > .25 ? 0x6b5b61 : 0x182430;
+        if (engine.scene.background && engine.scene.background.setHex) engine.scene.background.setHex(bgHex);
+        if (engine.scene.fog) { engine.scene.fog.color.setHex(fogHex); engine.scene.fog.density = .0049 + (1 - Math.max(day, dusk)) * .0033; }
+      }
+      const lampLevel = .28 + night * .72;
       // LED 屏呼吸 / 片场灯闪烁 / 路灯呼吸
       if (dyn.ledMat) dyn.ledMat.color.setScalar(.9 + .1 * Math.sin(time * 2.3));
       if (dyn.ledGlow) dyn.ledGlow.material.opacity = .22 + .07 * Math.sin(time * 2.1);
       if (dyn.holo) { dyn.holo.rotation.y = time * .6; dyn.holo.position.y = 2.05 + Math.sin(time * 1.2) * .1; }
       if (dyn.holoRing) { dyn.holoRing.rotation.z = time * .9; }
-      dyn.filmGlows.forEach(f => { const p = .78 + .22 * Math.sin(time * 2.2 + f.ph); f.sp.material.opacity = f.base * p; f.disc.material.color.setScalar(.82 + .18 * p); });
-      dyn.glows.forEach(l => { const p = .85 + .15 * Math.sin(time * 1.7 + l.ph); l.sp.material.opacity = l.base * p; l.sp.scale.set(l.size * (1 + .05 * Math.sin(time * 2 + l.ph)), l.size, 1); });
+      dyn.filmGlows.forEach(f => { const p = .78 + .22 * Math.sin(time * 2.2 + f.ph); f.sp.material.opacity = f.base * p * (.45 + night * .55); f.disc.material.color.setScalar(.82 + .18 * p); });
+      dyn.glows.forEach(l => { const p = .85 + .15 * Math.sin(time * 1.7 + l.ph); l.sp.material.opacity = l.base * p * lampLevel; l.sp.scale.set(l.size * (1 + .05 * Math.sin(time * 2 + l.ph)), l.size, 1); });
       if (dyn.ember) dyn.ember.intensity = .62 + .25 * Math.sin(time * 3.1) + .12 * Math.sin(time * 7.3);
       if (dyn.policeGlow) { const p = .7 + .3 * Math.sin(time * 1.8); dyn.policeGlow.intensity = .8 * p; dyn.policeGlow.color.setHex(Math.sin(time * 1.8) > 0 ? 0x6eb1ef : 0x8ba9e8); }
-      if (dyn.ledMat) dyn.ledMat.color.setScalar(.9 + .1 * Math.sin(time * 2.3));
       // NPC 轻微呼吸/摆动
       Object.keys(dyn.npcs).forEach(k => { const n = dyn.npcs[k]; if (n.group.visible) n.group.position.y = n.baseY + Math.sin(time * 1.7 + n.phase) * .008; });
-      // 交互标记
+      // —— 3D 城区动态：车流 / 行人 / 玩家座驾 ——
+      if (dyn.city) {
+        for (const t of dyn.city.traffic) {
+          const road = t.road, axis = t.axis; let px, py;
+          if (axis === 'h') {
+            const sx = road.pathX0 !== undefined ? road.pathX0 : road.x0, ex = road.pathX1 !== undefined ? road.pathX1 : road.x1, span = ex - sx;
+            const dist = (((time * t.speed + t.phase) % span) + span) % span;
+            px = t.dir > 0 ? sx + dist : ex - dist; py = (road.y0 + road.y1) / 2 + t.laneOffset;
+            t.mesh.position.set(rwX(px), .07, rwZ(py)); t.mesh.rotation.y = t.dir > 0 ? 0 : Math.PI;
+          } else {
+            const sy = road.y0, ey = road.y1, span = ey - sy;
+            const dist = (((time * t.speed + t.phase) % span) + span) % span;
+            py = t.dir > 0 ? sy + dist : ey - dist; px = (road.x0 + road.x1) / 2 + t.laneOffset;
+            t.mesh.position.set(rwX(px), .07, rwZ(py)); t.mesh.rotation.y = t.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+          }
+          t.x = px; t.y = py;
+          const tw = t.mesh.userData.wheels; if (tw) { const spin = time * t.speed * .035; tw.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
+        }
+        for (const p of dyn.city.peds) {
+          const road = p.road; let px, py;
+          if (p.axis === 'h') {
+            const sx = road.pathX0 !== undefined ? road.pathX0 : road.x0 + 40, ex = road.pathX1 !== undefined ? road.pathX1 : road.x1 - 40, span = Math.max(120, ex - sx - 40);
+            const raw = (((time * p.speed + p.phase) % (span * 2)) + span * 2) % (span * 2), bounce = raw < span ? raw : span * 2 - raw;
+            px = sx + 20 + bounce; py = (road.y0 + road.y1) / 2 + p.side * ((road.y1 - road.y0) / 2 + 23);
+            p.dirSign = raw < span ? 1 : -1; p.mesh.position.set(rwX(px), .02, rwZ(py)); p.mesh.rotation.y = p.dirSign > 0 ? Math.PI / 2 : -Math.PI / 2;
+          } else {
+            const sy = road.y0 + 40, ey = road.y1 - 40, span = Math.max(120, ey - sy);
+            const raw = (((time * p.speed + p.phase) % (span * 2)) + span * 2) % (span * 2), bounce = raw < span ? raw : span * 2 - raw;
+            py = sy + bounce; px = (road.x0 + road.x1) / 2 + p.side * ((road.x1 - road.x0) / 2 + 23);
+            p.dirSign = raw < span ? 1 : -1; p.mesh.position.set(rwX(px), .02, rwZ(py)); p.mesh.rotation.y = p.dirSign > 0 ? 0 : Math.PI;
+          }
+          p.x = px; p.y = py;
+          const legs = p.mesh.userData.legs; if (legs) { const sw = Math.sin(time * 6.2 + p.phaseAge) * .5; legs[0].rotation.x = sw; legs[1].rotation.x = -sw; }
+          p.mesh.position.y = .02 + Math.abs(Math.sin(time * 6.2 + p.phaseAge)) * .02;
+        }
+        const drive = runtime && runtime.drive;
+        dyn.city.playerCars.forEach(c => { c.mesh.visible = false; });
+        if (drive && drive.active) {
+          const c = dyn.city.playerCars.find(pc => pc.id === state.vehicle.owned) || dyn.city.playerCars[0];
+          if (c) {
+            c.mesh.visible = drive.camMode !== 'cockpit';
+            const bob = Math.sin(time * 18) * Math.min(.018, Math.abs(drive.speed || 0) / 30000);
+            c.mesh.position.set(rwX(drive.x), .045 + bob, rwZ(drive.y)); c.mesh.rotation.y = -(drive.heading || 0);
+            const wheels = c.mesh.userData.wheels; if (wheels) { const spin = (drive.speed || 0) * time * .025; wheels.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
+          }
+        } else if (state.vehicle && state.vehicle.owned) {
+          const c = dyn.city.playerCars.find(pc => pc.id === state.vehicle.owned);
+          if (c) { const st = D.DRIVE_START || { x: 560, y: 724, heading: 0 }; c.mesh.visible = true; c.mesh.position.set(rwX(st.x), .045, rwZ(st.y)); c.mesh.rotation.y = -st.heading; }
+        }
+      }
+      // 交互标记 / 回响
       const activeApi = window.__WMRS__ && window.__WMRS__.isInteractableActive;
       dyn.markers.forEach((m, i) => { m.visible = activeApi ? !!activeApi(m.userData.itId) : false; if (m.visible) { m.position.y = m.userData.baseY + Math.sin(time * 2.4 + i * 1.3) * .06; m.rotation.y = time * 1.2; } });
       dyn.echoes.forEach((m, i) => { const on = !state.echoes.includes(m.userData.echoId); const lit = state.flashlight && state.battery > 0; m.visible = on && lit; if (m.visible) { m.position.y = m.userData.baseY + Math.sin(time * 2.1 + i) * .05; m.rotation.y = -time * .8; } });
     }
-    return { id: 'realworld', group: g, update };
+    function getDynamics() {
+      const c = dyn.city; if (!c) return { traffic: [], peds: [] };
+      return {
+        traffic: c.traffic.map(t => ({ x: t.x, y: t.y, axis: t.axis, len: t.length, wid: t.width })),
+        peds: c.peds.map(p => ({ x: p.x, y: p.y }))
+      };
+    }
+    return { id: 'realworld', group: g, update, getDynamics, dyn };
   };
 
   // ============================================================
@@ -875,10 +1172,36 @@
     const p = state.player, mapId = state.map, cam = engine.camera;
     engine.runtime = runtime;
     const hole = mapId === 'apartment' && runtime?.peep;
-    const third = !!(!hole && runtime && runtime.viewMode === 'third' && runtime.cam3p);
+    const drive = mapId === 'realworld' && runtime && runtime.drive && runtime.drive.active ? runtime.drive : null;
+    const third = !!(!hole && !drive && runtime && runtime.viewMode === 'third' && runtime.cam3p);
     engine.thirdPerson = third;
-    const wantFov = hole ? 108 : third ? 62 : 72;
+    const wantFov = hole ? 108 : drive ? 70 : third ? 62 : 72;
     if (cam.fov !== wantFov) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
+    if (drive) {
+      // 3D 驾驶：相机直接跟随同一世界中的车辆；追尾臂沿后退方向避让建筑
+      const wz = rwZ(p.y), wx = rwX(p.x);
+      const fx = -Math.sin(Number(p.yaw) || 0), fz = -Math.cos(Number(p.yaw) || 0);
+      engine.floorBase = 0; engine.baseEye = drive.camMode === 'cockpit' ? 1.48 : 3.55;
+      if (drive.camMode === 'cockpit') {
+        cam.position.set(wx + fx * .22, 1.48, wz + fz * .22);
+        cam.rotation.set(-.025, Number(p.yaw) || 0, 0);
+        cam.updateMatrixWorld(true);
+        return;
+      }
+      let allow = 0;
+      if (window.GameWorld) {
+        for (let d = 18; d <= 220; d += 18) {
+          const cx = p.x - fx * d, cy = p.y - fz * d;
+          if (window.GameWorld.collidesAt(cx, cy, 20, 'realworld', state)) break;
+          allow = d;
+        }
+      }
+      const arm = Math.max(.75, allow * RW_S);
+      cam.position.set(wx - fx * arm + .0, 3.55, wz - fz * arm);
+      cam.up.set(0, 1, 0); cam.lookAt(wx + fx * 7.2, 1.12, wz + fz * 7.2);
+      cam.updateMatrixWorld(true);
+      return;
+    }
     if (third) {
       // 第三人称：游戏逻辑在主循环里算好带墙体/家具避障与天花/地面高度限制的相机位姿，这里直接应用并看向角色上身
       // 仍需维护当前楼层/基座等引擎状态（公寓按 engine.currentFloor 只渲染当前层 ±1，漏掉会让整栋楼被剔除成黑屏）
@@ -1101,7 +1424,7 @@
   // ---------- 第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 ----------
   function updateSelfLayer(state, runtime, sec, dt) {
     if (!engine.selfLayer) return;
-    const third = !!(runtime && runtime.viewMode === 'third' && runtime.cam3p && state && state.player);
+    const third = !!(runtime && !(runtime.drive && runtime.drive.active) && runtime.viewMode === 'third' && runtime.cam3p && state && state.player);
     if (!third) { selfGroup.visible = false; return; }
     const avatars = window.GameData.AVATARS || [];
     const avatarId = (state.avatar && avatars.some(a => a.id === state.avatar)) ? state.avatar : ((avatars[0] && avatars[0].id) || 'nv1');
@@ -1187,8 +1510,9 @@
       // 1044 / 1031 / 1034 / 1052 关键暖光点
       if (f === 4) { const tv = aptZone(p.x, p.y); }
     } else {
-      const near = Math.round((state.player.x - 600) / 400) * 400;
-      glow = { x: rwX(near + 200), y: 3.2, z: rwZ(560), color: 0xffb97d, intensity: .35, dist: 16 };
+      const pHour = ((((Number(state.worldMinutes) || 0) % 1440) + 1440) % 1440) / 60;
+      const pDay = pHour >= 6 && pHour < 18 ? Math.sin((pHour - 6) / 12 * Math.PI) : 0;
+      glow = { x: rwX(state.player.x), y: 2.5, z: rwZ(state.player.y), color: 0xffb97d, intensity: .05 + (1 - pDay) * .26, dist: 15 };
     }
     if (glow) { engine.localGlow.color.setHex(glow.color || 0xffc986); engine.localGlow.intensity = (map === 'apartment' ? 2.15 : 1.0) * glow.intensity; engine.localGlow.distance = (glow.dist || 9) * 1.25; engine.localGlow.position.set(glow.x, glow.y, glow.z); } else engine.localGlow.intensity = 0;
     // NPC/怪物/家族等动态实体的统一层可见性
@@ -1209,7 +1533,8 @@
 
   function worldPos(map, x, y, h) { return map === 'apartment' ? apos(x, y, h) : rpos(x, y, h); }
 
-  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar,
+  function getRealDynamics() { try { const b = engine.built && engine.built.realworld; return b && b.getDynamics ? b.getDynamics() : { traffic: [], peds: [] }; } catch (e) { return { traffic: [], peds: [] }; } }
+  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics,
     get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible) }; } };
 
   // 供公寓生成器使用的工具箱

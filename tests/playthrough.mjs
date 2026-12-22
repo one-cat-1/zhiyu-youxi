@@ -250,7 +250,7 @@ try {
   await choice(1); await sleep(300); await advanceDialog(); await sleep(220);
   f = await flags(); s = await ev('(()=>{const s=window.__WMRS__.state;return {charm:s.attrs.charm,cur:s.currency}})()');
   check(f.xq_friend === true && f.explore5_done === true && f.ate_pig_heart === true, '与徐琴成为朋友并完成探索五楼');
-  check(s.charm === -11, '被诅咒的猪心使魅力由 -10 降到 -11', s.charm);
+  check(s.charm < -10 && s.charm >= -20, '被诅咒的猪心使魅力下降（并叠加此前里世界死亡的永久属性惩罚，魅力最低 -20）', s.charm);
   check(await ev('window.__WMRS__.collidesAt(1176,2962,13,"apartment")===false'), '徐琴友谊开启后，六楼楼梯口放行');
   // 灶台商店
   await tp(215, 3345); n = await near(); check(n && n.id === 'xuqin_kitchen', '1052灶台可交互', n);
