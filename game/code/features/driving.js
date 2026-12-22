@@ -93,6 +93,7 @@
       if (!left && !right) session.steer *= Math.pow(0.03, dt);
       session.drifting = !!hand && Math.abs(session.speed) > 140 && Math.abs(session.steer) > 0.08;
       const turnRate = (Math.abs(session.speed) / max) * (session.drifting ? 3.6 : 2.45) * (session.speed >= 0 ? 1 : -1);
+      const oldHeading=session.heading;
       session.heading += session.steer * Math.min(1, Math.abs(session.speed) / 75) * turnRate * dt;
       let vx = Math.cos(session.heading) * session.speed, vy = Math.sin(session.heading) * session.speed;
       if (session.drifting) {
@@ -101,28 +102,40 @@
         session.speed *= Math.pow(0.74, dt); session.skid = Math.min(1, session.skid + dt * 3);
       } else session.skid = Math.max(0, session.skid - dt * 2);
       session.prevX = session.x; session.prevY = session.y;
-      let nx = session.x + vx * dt, ny = session.y + vy * dt;
-      // 建筑 / 地图边界：用车辆前后两段采样的圆碰撞；碰撞时回弹并结算事故
-      const cosH = Math.cos(session.heading), sinH = Math.sin(session.heading);
-      const hitBuild = host.collidesAt(nx, ny, 18, 'realworld') || host.collidesAt(nx + cosH * 40, ny + sinH * 40, 16, 'realworld');
-      if (hitBuild) {
-        if (Math.abs(session.speed) > 55) registerCollision(s, '建筑', 0.3);
-        session.speed *= -0.18; nx = session.x; ny = session.y;
+      const dyn=host.getRealDynamics?.() || {};
+      const cosH=Math.cos(session.heading), sinH=Math.sin(session.heading);
+      session.braking=false;
+      for (const p of (dyn.peds || []).concat(dyn.npcs || [])) {
+        const dx=p.x-session.x, dy=p.y-session.y;
+        const ahead=(dx*cosH+dy*sinH)*Math.sign(session.speed);
+        if (ahead<=0 || Math.abs(dx*sinH-dy*cosH)>39) continue;
+        const gap=Math.max(0,ahead-72);
+        const limit=Math.min(gap/dt,Math.sqrt(900*gap));
+        if (Math.abs(session.speed)>limit) {
+          session.braking=true;
+          session.speed=Math.sign(session.speed)*limit;
+          vx=cosH*session.speed; vy=sinH*session.speed;
+        }
       }
-      // 3D 城区动态车流 / 行人碰撞（与渲染层共享同一组实时位置）
-      const dyn = host.getRealDynamics ? host.getRealDynamics() : null;
-      if (dyn) {
-        for (const c of dyn.traffic || []) {
-          const halfW = c.axis === 'h' ? c.len / 2 : c.wid / 2, halfH = c.axis === 'h' ? c.wid / 2 : c.len / 2;
-          if (Math.abs(nx - c.x) < halfW + 42 && Math.abs(ny - c.y) < halfH + 24) {
-            if (session.collisionCd <= 0) { registerCollision(s, '社会车辆', 0.2); session.speed *= -0.22; nx = session.x; ny = session.y; }
-          }
+      let nx=session.x+vx*dt, ny=session.y+vy*dt;
+      const cars=[...(dyn.traffic || [])];
+      if (rt.taxi?.active && rt.taxi.vehicle) {
+        const v=rt.taxi.vehicle;
+        cars.push({...v,axis:Math.abs(Math.cos(v.heading))>.7?'h':'v',len:104,wid:46});
+      }
+      // Sweep the whole chassis, including rear corners when reversing.
+      const steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)*dt/7));
+      let hit='';
+      for (let i=1;i<=steps && !hit;i++) {
+        for (const offset of [-34,-17,0,17,34]) {
+          const x=session.x+vx*dt*i/steps+cosH*offset,y=session.y+vy*dt*i/steps+sinH*offset;
+          if (host.collidesAt(x,y,24,'realworld')) { hit='建筑'; break; }
+          if (cars.some(c=>Math.abs(x-c.x)<24+(c.axis==='h'?c.len:c.wid)/2 && Math.abs(y-c.y)<24+(c.axis==='h'?c.wid:c.len)/2)) { hit='社会车辆'; break; }
         }
-        for (const p of dyn.peds || []) {
-          if (Math.abs(nx - p.x) < 25 && Math.abs(ny - p.y) < 25 && Math.abs(session.speed) > 45 && session.collisionCd <= 0) {
-            registerCollision(s, '行人', 0.4); session.speed *= 0.42;
-          }
-        }
+      }
+      if (hit) {
+        if (Math.abs(session.speed)>55 && session.collisionCd<=0) registerCollision(s,hit,.3);
+        session.speed=0; session.heading=oldHeading; nx=session.x; ny=session.y;
       }
       session.x = clamp(nx, 22, MAP_W - 22); session.y = clamp(ny, 22, MAP_H - 22);
       // 燃油消耗
@@ -204,7 +217,7 @@
       const vn = el('driveVehicle'); if (vn) vn.textContent = currentVehicle(s).name;
       const md = el('driveMode'); if (md) md.textContent = session.camMode === 'cockpit' ? '车内视角' : '车外追尾';
       const ff = el('driveFuelFill'); if (ff) ff.style.width = clamp(fuel, 0, 100) + '%';
-      const notice = el('driveNotice'); if (notice) notice.textContent = session.lastEvent || (session.drifting ? '手刹漂移中' : '行驶在五片区城区 · 注意行人与社会车辆');
+      const notice = el('driveNotice'); if (notice) notice.textContent = session.braking ? "行人优先 · 自动制动" : session.lastEvent || (session.drifting ? '手刹漂移中' : '行驶在五片区城区 · 注意行人与社会车辆');
       const snd = document.getElementById('stage'); if (snd) snd.classList.toggle('drive-hit', session.hitFlash > 0);
     }
     function RW_KMH() { return 0.04 * 3.6; } // 1px = 0.04m，秒速换算 km/h

@@ -89,13 +89,20 @@
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function fmtMoney(n) { return Math.floor(Number(n) || 0).toLocaleString('zh-CN'); }
   function routeHeading(route, leg) { if (!route || !route.length) return 0; const a = route[Math.max(0, Math.min(route.length - 2, leg || 0))] || route[0], b = route[Math.max(1, Math.min(route.length - 1, (leg || 0) + 1))] || route[0]; return Math.atan2(b.y - a.y, b.x - a.x); }
-  function stepVehicle(o, distance) {
+  function stepVehicle(o, distance, people) {
     const r = o.route; if (!r || r.length < 2) return true;
     let left = Math.max(0, distance), guard = 0;
     while (left > 1e-6 && o.leg < r.length - 1 && guard++ < 30) {
       const cur = r[o.leg], next = r[o.leg + 1], dx = next.x - cur.x, dy = next.y - cur.y, seg = Math.hypot(dx, dy);
       if (seg < .5) { o.leg++; continue; }
-      const step = Math.min(left, seg - (o.segT || 0)); o.heading = Math.atan2(dy, dx);
+      let step = Math.min(left, seg - (o.segT || 0));
+      o.vehicle.heading = o.heading = Math.atan2(dy, dx);
+      for (const p of people) {
+        const x=p.x-o.vehicle.x, y=p.y-o.vehicle.y;
+        const ahead=(x*dx+y*dy)/seg;
+        if (ahead>0 && Math.abs(x*dy-y*dx)/seg<39) step=Math.min(step,Math.max(0,ahead-73));
+      }
+      if (step<=0) { o.speed=0; return false; }
       o.vehicle.x += (dx / seg) * step; o.vehicle.y += (dy / seg) * step; o.segT = (o.segT || 0) + step; left -= step;
       if (o.segT >= seg - .5) { o.segT = 0; o.leg++; }
     }
@@ -186,6 +193,9 @@
     function tick(dt, time) {
       const s = state(); if (!s) return; const rt = host.getRuntime(); const o = s.phone.taxi;
       if (!o || !o.active || !o.route || !o.vehicle || !o.pickup || !o.destination) { if (rt) rt.taxi = null; return; }
+      const dyn=window.Game3D?.getRealDynamics?.() || {};
+      const people=(dyn.peds || []).concat(dyn.npcs || []);
+      if (s.map==='realworld' && o.phase!=='riding') people.push(s.player);
       o.speed = TAXI_SPEED; if (rt) rt.taxi = o;
       const gm = Math.max(0, dt || 0) * 1.15;
       if (o.phase === 'scheduled') {
@@ -195,15 +205,21 @@
       }
       if (o.phase === 'toPickup') {
         o.pickupInMin = Math.max(0, (o.pickupInMin || 0) - gm);
-        const done = stepVehicle(o, TAXI_SPEED * Math.max(0, dt || 0));
+        const done = stepVehicle(o, TAXI_SPEED * Math.max(0, dt || 0), people);
         if (done) { o.phase = 'waiting'; o.vehicle.x = o.pickup.x; o.vehicle.y = o.pickup.y; o.pickupInMin = 0; if (host.toast) host.toast('出租车已到达约定上车点', 'gold', `已到「${o.pickupName}」等你——走到出租车旁按 E（或在手机里点上车）。`); host.audio && host.audio.ui && host.audio.ui('chime'); host.renderModal(); host.updateHUD(true); host.save(false); }
       } else if (o.phase === 'riding') {
-        const done = stepVehicle(o, TAXI_SPEED * Math.max(0, dt || 0));
+        const done = stepVehicle(o, TAXI_SPEED * Math.max(0, dt || 0), people);
         s.player.x = o.vehicle.x; s.player.y = o.vehicle.y; s.player.dirX = Math.cos(o.vehicle.heading); s.player.dirY = Math.sin(o.vehicle.heading); s.player.yaw = -o.vehicle.heading - Math.PI / 2; s.player.moving = false;
         if (done) finishRide(s, o);
       }
     }
-    function open() { const s = state(); ensureView(s); host.openModal({ type: 'phone', app: view.app }); }
+    function open(taxi=false) { const s = state(); ensureView(s);
+      if (taxi) {
+        Object.assign(view,{app:'nav',mode:'taxi',step:'book',search:'',when:0,pickupId:nearestStop(s).id});
+        if (view.destId===view.pickupId) view.destId=view.pickupId==='market'?'convenience':'market';
+        view.area=STOP[view.destId].area;
+      }
+      host.openModal({ type: 'phone', app: view.app }); }
     function updateHUD(s) {
       const o = s && s.phone && s.phone.taxi, badge = document.getElementById('phoneBadge'), hud = document.getElementById('taxiHud');
       if (badge) { badge.textContent = o && o.active ? (o.phase === 'waiting' ? '到' : o.phase === 'riding' ? '行' : '约') : ''; badge.classList.toggle('hidden', !(o && o.active)); }

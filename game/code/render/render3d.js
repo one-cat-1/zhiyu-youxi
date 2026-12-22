@@ -916,19 +916,40 @@
       const mat = new THREE.MeshLambertMaterial({ map: tex, emissive: 0x211a14, emissiveIntensity: .28 });
       facadeMatCache.set(key, mat); return mat;
     }
+    function rollCar(mesh,x,y,heading,steer=0) {
+      const u=mesh.userData;
+      const travel=(x-u.lastX)*Math.cos(heading)+(y-u.lastY)*Math.sin(heading);
+      u.lastX=x; u.lastY=y;
+      if (Math.abs(travel)<150) u.roll=(u.roll||0)-travel*RW_S/.34;
+      for (const hub of u.wheels) hub.rotation.set(0,hub.position.x>0 ? -steer*.37 : 0,u.roll||0);
+    }
     function makeCarModel(colorHex, opts) {
       opts = opts || {}; const cg = new THREE.Group(); const len = opts.len || 3.9, wid = opts.wid || 1.72;
       const bodyMat = lam(colorHex), dark = lam(0x10151a), glass = lam(0x1d3442);
-      box(cg, len, .52, wid, bodyMat, 0, .63, 0);
-      box(cg, len * .54, .5, wid * .86, bodyMat, -.2, 1.06, 0);
-      box(cg, len * .5, .3, wid * .87, glass, -.2, 1.14, 0);
-      box(cg, len * .22, .07, wid * .9, bodyMat, -.2, 1.36, 0);
-      const wheels = [];
-      for (const wx of [-len * .31, len * .3]) for (const wz of [-wid * .48, wid * .48]) {
-        const wh = cyl(cg, .34, .34, .22, dark, wx, .35, wz, 14); wh.rotation.x = Math.PI / 2; wheels.push(wh);
+      const alloy = lam(0xbac6ca), half = len / 2;
+      // Front faces +X. Sloping windscreens meet the inset roof.
+      box(cg,len,.48,wid,bodyMat,0,.64,0);
+      box(cg,len-.18,.13,wid-.09,bodyMat,0,.92,0);
+      box(cg,len-.12,.11,wid-.04,dark,0,.36,0);
+      box(cg,len*.39,.43,wid*.85,glass,-.16,1.18,0);
+      box(cg,len*.41,.085,wid*.88,bodyMat,-.16,1.42,0);
+      for (const side of [-1,1]) {
+        box(cg,.55,.09,wid*.85,glass,-.16+side*(len*.195+.13),1.18,0).rotation.z=-side*.87;
+        box(cg,.09,.43,.03,dark,-.22,1.18,side*wid*.425);
+        box(cg,.18,.11,.16,bodyMat,.7,1.07,side*wid*.53);
+        box(cg,.05,.14,.42,bas(0xffedca),half,.78,side*wid*.34);
+        box(cg,.05,.15,.47,bas(0xe74635),-half,.78,side*wid*.33);
+        box(cg,.06,.15,.7,dark,side*half,.53,0);
+        box(cg,.04,.11,.39,alloy,side*(half+.035),.55,0);
       }
-      box(cg, .06, .2, wid * .6, bas(0xffe7b4), len / 2 + .02, .67, 0); box(cg, .06, .17, wid * .52, bas(0xd45b4f), -len / 2 - .02, .67, 0);
-      box(cg, .35, .12, wid * .72, lam(0x2b343a), len / 2 - .4, .39, 0);
+      const wheels = [];
+      for (const wx of [-len*.31,len*.3]) for (const side of [-1,1]) {
+        const hub = new THREE.Group(); cg.add(hub); wheels.push(hub);
+        hub.position.set(wx,.34,side*wid*.48);
+        cyl(hub,.34,.34,.23,dark,0,0,0,20).rotation.x=Math.PI/2;
+        cyl(hub,.215,.215,.025,alloy,0,0,side*.12,16).rotation.x=Math.PI/2;
+        for (let i=0;i<3;i++) box(hub,.37,.045,.02,dark,0,0,side*.135).rotation.z=i*Math.PI/3;
+      }
       cg.userData.wheels = wheels; cg.userData.bodyMat = bodyMat;
       return cg;
     }
@@ -1539,22 +1560,6 @@
       Object.keys(dyn.npcs).forEach(k => { const n = dyn.npcs[k]; if (n.group.visible) n.group.position.y = n.baseY + Math.sin(time * 1.7 + n.phase) * .008; });
       // —— 3D 城区动态：车流 / 行人 / 玩家座驾 ——
       if (dyn.city) {
-        for (const t of dyn.city.traffic) {
-          const road = t.road, axis = t.axis; let px, py;
-          if (axis === 'h') {
-            const sx = road.pathX0 !== undefined ? road.pathX0 : road.x0, ex = road.pathX1 !== undefined ? road.pathX1 : road.x1, span = ex - sx;
-            const dist = (((time * t.speed + t.phase) % span) + span) % span;
-            px = t.dir > 0 ? sx + dist : ex - dist; py = (road.y0 + road.y1) / 2 + t.laneOffset;
-            t.mesh.position.set(rwX(px), .07, rwZ(py)); t.mesh.rotation.y = t.dir > 0 ? 0 : Math.PI;
-          } else {
-            const sy = road.y0, ey = road.y1, span = ey - sy;
-            const dist = (((time * t.speed + t.phase) % span) + span) % span;
-            py = t.dir > 0 ? sy + dist : ey - dist; px = (road.x0 + road.x1) / 2 + t.laneOffset;
-            t.mesh.position.set(rwX(px), .07, rwZ(py)); t.mesh.rotation.y = t.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-          }
-          t.x = px; t.y = py;
-          const tw = t.mesh.userData.wheels; if (tw) { const spin = time * t.speed * .035; tw.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
-        }
         for (const p of dyn.city.peds) {
           const pedVisible = p.nightOnly ? nightLife > p.need : ((mins >= 300 && mins < 1080) || nightLife > (p.needBase || 0));
           p.mesh.visible = pedVisible; if (!pedVisible) continue;
@@ -1574,6 +1579,35 @@
           const legs = p.mesh.userData.legs, arms = p.mesh.userData.arms; if (legs) { const sw = Math.sin(time * 6.2 + p.phaseAge) * .5; legs[0].rotation.x = sw; legs[1].rotation.x = -sw; if (arms) { arms[0].rotation.x = -sw * .72; arms[1].rotation.x = sw * .72; } }
           p.mesh.position.y = .02 + Math.abs(Math.sin(time * 6.2 + p.phaseAge)) * .02;
         }
+        const city=dyn.city, dt=Math.max(0,Math.min(.1,time-(city.lastTime ?? time)));
+        city.lastTime=time;
+        const snapshot=getDynamics(), people=snapshot.peds.concat(snapshot.npcs);
+        const ride=runtime && runtime.taxi;
+        const driver=runtime && runtime.drive;
+        if (!(driver && driver.active) && !(ride && ride.phase==='riding')) people.push(state.player);
+        const obstacles=city.traffic.filter(t=>t.ready);
+        if (driver && driver.active) obstacles.push(driver);
+        if (ride && ride.active && ride.vehicle) obstacles.push(ride.vehicle);
+        for (const t of city.traffic) {
+          const r=t.road,h=t.axis==='h',d=t.dir;
+          const start=h ? (r.pathX0 ?? r.x0) : r.y0, end=h ? (r.pathX1 ?? r.x1) : r.y1;
+          const lane=(h ? r.y0+r.y1 : r.x0+r.x1)/2+t.laneOffset;
+          if (!t.ready) t.pos=d>0 ? start+t.phase%(end-start) : end-t.phase%(end-start);
+          let gap=Infinity;
+          function check(p,length,width) {
+            const ahead=((h?p.x:p.y)-t.pos)*d;
+            if (ahead>=0 && Math.abs((h?p.y:p.x)-lane)<width) gap=Math.min(gap,ahead-length);
+          }
+          for (const p of people) check(p,72,39);
+          for (const car of obstacles) if (car!==t) check(car,108,car.axis===t.axis?46:76);
+          t.velocity=Math.min(t.speed,(t.velocity??t.speed)+260*dt,Math.sqrt(1200*Math.max(0,gap)));
+          t.pos+=d*Math.min(t.velocity*dt,Math.max(0,gap));
+          if (t.pos>end || t.pos<start) t.pos=d>0?start:end;
+          t.x=h?t.pos:lane; t.y=h?lane:t.pos; t.ready=true;
+          t.mesh.position.set(rwX(t.x),.045,rwZ(t.y));
+          t.mesh.rotation.y=h?(d>0?0:Math.PI):-d*Math.PI/2;
+          rollCar(t.mesh,t.x,t.y,-t.mesh.rotation.y);
+        }
         const drive = runtime && runtime.drive;
         dyn.city.playerCars.forEach(c => { c.mesh.visible = false; });
         if (drive && drive.active) {
@@ -1582,7 +1616,7 @@
             c.mesh.visible = drive.camMode !== 'cockpit';
             const bob = Math.sin(time * 18) * Math.min(.018, Math.abs(drive.speed || 0) / 30000);
             c.mesh.position.set(rwX(drive.x), .045 + bob, rwZ(drive.y)); c.mesh.rotation.y = -(drive.heading || 0);
-            const wheels = c.mesh.userData.wheels; if (wheels) { const spin = (drive.speed || 0) * time * .025; wheels.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
+            rollCar(c.mesh,drive.x,drive.y,drive.heading,drive.steer);
           }
         } else if (state.vehicle && state.vehicle.owned) {
           const c = dyn.city.playerCars.find(pc => pc.id === state.vehicle.owned);
@@ -1594,7 +1628,7 @@
           if (taxiOrder && taxiOrder.vehicle) {
             taxiMesh.visible = true; const bob = Math.sin(time * 20) * .008;
             taxiMesh.position.set(rwX(taxiOrder.vehicle.x), .045 + bob, rwZ(taxiOrder.vehicle.y)); taxiMesh.rotation.y = -(Number(taxiOrder.vehicle.heading) || 0);
-            const wheels = taxiMesh.userData.wheels; if (wheels) { const spin = time * 9; wheels.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
+            rollCar(taxiMesh,taxiOrder.vehicle.x,taxiOrder.vehicle.y,taxiOrder.vehicle.heading);
           } else taxiMesh.visible = false;
         }
       }
@@ -1607,7 +1641,8 @@
       const c = dyn.city; if (!c) return { traffic: [], peds: [] };
       return {
         traffic: c.traffic.map(t => ({ x: t.x, y: t.y, axis: t.axis, len: t.length, wid: t.width })),
-        peds: c.peds.filter(p => p.mesh.visible).map(p => ({ x: p.x, y: p.y }))
+        peds: c.peds.filter(p => p.mesh.visible).map(p => ({ x: p.x, y: p.y })),
+        npcs: Object.values(dyn.npcs).filter(n=>n.group.visible).map(n=>({x:n.x,y:n.z}))
       };
     }
     return { id: 'realworld', group: g, update, getDynamics, dyn };
