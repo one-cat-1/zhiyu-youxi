@@ -34,6 +34,15 @@
     return { id, name, lane: laneId, along, x: l.kind === 'h' ? along : l.c, y: l.kind === 'v' ? along : l.c, shops };
   });
   const STOP = {}; STOPS.forEach(s => { STOP[s.id] = s; });
+  const STOP_AREA = { home: 'oldcore', market: 'commercial', convenience: 'commercial', teahouse: 'residential', clinic: 'residential', hospital: 'public', civic: 'public', school: 'public', media: 'industry', lab: 'industry', logistics: 'industry', station: 'industry' };
+  const AREA_ORDER = ['oldcore', 'residential', 'commercial', 'public', 'industry'];
+  const AREA_SHORT = { oldcore: '老城核心', residential: '住宅邻里', commercial: '商业服务', public: '公共文化', industry: '产业城郊' };
+  const STOP_ALIASES = {
+    home: '出租屋 回家 派出所 警局 北街 深空科技体验馆 片场 老城 商业街', market: '古玩 旧货市场 市场 古董 购物 车行 汽修 典当 当铺', convenience: '便利店 超市 夜宵 宵夜 吃饭 理发 杂货 购物',
+    teahouse: '茶馆 喝茶 茶楼 老宅 居民楼 住宅', clinic: '诊所 看病 医院门诊 旧书店 书店 买书', hospital: '医院 看病 挂号 邮政 邮局 寄信', civic: '文化中心 小剧场 剧场 演出 学校 学院',
+    school: '学校 学院 旧校舍 旧址 私立学院 教室', media: '传媒 事务所 侦探 改装 工坊', lab: '研发楼 研发 实验室 旧厂房 工厂 机修', logistics: '物流 仓库 装卸 配电 电工', station: '公交 总站 车站 汽车站 郊区 城郊'
+  };
+  STOPS.forEach(st => { st.area = STOP_AREA[st.id] || 'oldcore'; });
   const DEPOTS = [
     { x: 560, y: 600, lane: 'north' }, { x: 2870, y: 1400, lane: 'neighborAve' }, { x: 2870, y: 2090, lane: 'cultureAve' },
     { x: 4060, y: 1400, lane: 'eastRing' }, { x: 5190, y: 1400, lane: 'countryAve' }, { x: 4060, y: 2670, lane: 'countryRing' }, { x: 5190, y: 2670, lane: 'countryAve' }
@@ -98,14 +107,19 @@
   }
 
   function create(host) {
-    const view = { app: 'taxi', pickupId: null, destId: null, when: 0 };
+    const view = { app: 'nav', pickupId: null, destId: null, when: 0, step: 'explore', area: null, mode: 'taxi', search: '' };
     const PHASE = { scheduled: '已预约 · 待发车', toPickup: '司机已出发 · 赶来接你', waiting: '车辆已到达 · 等候上车', riding: '行程中 · 前往目的地' };
     function state() { return host.getState(); }
     function ensureView(s) {
       if (!view.pickupId || !STOP[view.pickupId]) { let best = STOPS[0], bd = Infinity; STOPS.forEach(st => { const d = Math.hypot(st.x - s.player.x, st.y - s.player.y); if (d < bd) { bd = d; best = st; } }); view.pickupId = best.id; }
-      if (!view.destId || !STOP[view.destId] || view.destId === view.pickupId) view.destId = view.pickupId === 'market' ? 'convenience' : 'market';
+      if (!view.destId || !STOP[view.destId]) view.destId = view.pickupId === 'market' ? 'convenience' : 'market';
+      if (!view.area || !AREA_ORDER.includes(view.area)) view.area = STOP[view.destId].area;
+      if (view.mode !== 'drive' && view.mode !== 'walk' && view.mode !== 'taxi') view.mode = 'taxi';
+      if (view.step !== 'book' && view.step !== 'explore') view.step = 'explore';
+      view.search = String(view.search || '');
       view.when = Math.max(0, Math.min(90, Number(view.when) || 0));
     }
+    function nearestStop(s) { let best = STOPS[0], bd = Infinity; STOPS.forEach(st => { const d = Math.hypot(st.x - s.player.x, st.y - s.player.y); if (d < bd) { bd = d; best = st; } }); return best; }
     function quote(pickupId, destId, whenMin) {
       const p = STOP[pickupId] || STOPS[0], d = STOP[destId] || STOP.market; const tripRoute = buildRoute(p, d), lenPx = routeLength(tripRoute), meters = Math.round(lenPx * .04);
       const fare = pickupId === destId ? 0 : calcFare(meters), etaReal = lenPx / TAXI_SPEED, etaMin = etaReal * 1.15, delay = Math.max(0, Number(whenMin) || 0);
@@ -206,10 +220,81 @@
     function pickupPrompt() { const s = state(), o = s.phone.taxi; if (!o || !o.active || o.phase !== 'waiting' || s.map !== 'realworld') return ''; const d = Math.hypot(s.player.x - o.pickup.x, s.player.y - o.pickup.y); return d <= BOARD_RADIUS ? '按 E 上出租车 · 前往 ' + o.destinationName : ''; }
     function target() { const s = state(), o = s.phone.taxi; if (!o || !o.active) return ''; if (o.phase === 'riding') return '前往 ' + o.destinationName; if (o.phase === 'waiting') return '出租车在「' + o.pickupName + '」等候 · 按 E 上车'; if (o.phase === 'scheduled') return '出租车已预约 · 将在 ' + o.scheduledClock + ' 到达「' + o.pickupName + '」'; return '出租车正赶来「' + o.pickupName + '」'; }
 
+    // ============ 畅通导航：搜索 / 区域地图 / 路线 / 打车入口 ============
+    function searchStops(query) {
+      const q = String(query || '').trim().toLowerCase(), terms = q.split(/\s+/).filter(Boolean);
+      let list = STOPS.map(st => { const hay = (st.name + ' ' + st.shops + ' ' + (STOP_ALIASES[st.id] || '') + ' ' + (AREA_SHORT[st.area] || '')).toLowerCase(); let score = 0; if (q && hay.includes(q)) score += 10; terms.forEach(t => { if (hay.includes(t)) score += 3; if (st.name.toLowerCase().includes(t)) score += 4; }); return { st, score }; });
+      if (q) list = list.filter(x => x.score > 0).sort((a, b) => b.score - a.score); else list = list.filter(x => ['market', 'hospital', 'civic', 'lab', 'home', 'station'].includes(x.st.id)).map((x, i) => ({ st: x.st, score: 10 - i }));
+      return list.slice(0, 7).map(x => x.st);
+    }
+    function suggestHTML(query) {
+      const q = String(query || '').trim(); if (!q) return '';
+      const found = searchStops(q); if (!found.length) return `<div class="nav-no-result">没有找到“${esc(q)}”<small>试试：医院、市场、书店、小剧场、研发楼、车站、便利店、出租屋</small></div>`;
+      return found.map(st => `<button class="nav-suggest" data-action="phone" data-op="nav-dest" data-id="${st.id}"><b>${esc(st.name)}</b><span>${esc(st.shops)}</span><em>${esc(AREA_SHORT[st.area] || '')}</em></button>`).join('');
+    }
+    function mapPoint(x, y) { return [(10 + x * 0.095).toFixed(1), (14 + y * 0.094).toFixed(1)]; }
+    function navMapSVG(s, q) {
+      const districts = (D.DISTRICTS || []), lines = LANES.map(l => {
+        const [x1, y1] = l.kind === 'h' ? mapPoint(l.min, l.c) : mapPoint(l.c, l.min), [x2, y2] = l.kind === 'h' ? mapPoint(l.max, l.c) : mapPoint(l.c, l.max);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="nav-road"/>`;
+      }).join('');
+      const dBlocks = districts.map(d => {
+        const [x1, y1] = mapPoint(d.x, d.y), [x2, y2] = mapPoint(d.x + d.w, d.y + d.h), w = (x2 - x1), h = (y2 - y1), active = view.area === d.id;
+        return `<g class="nav-district ${active ? 'active' : ''}" data-action="phone" data-op="nav-area" data-area="${d.id}"><rect x="${x1}" y="${y1}" width="${w}" height="${h}" rx="5" fill="${d.color}" fill-opacity="${active ? '.5' : '.28'}" stroke="${active ? '#ffe0a0' : 'rgba(235,210,170,.42)'}" stroke-width="${active ? 1.8 : 1}"/><text x="${(+x1 + +w / 2).toFixed(1)}" y="${(+y1 + +h / 2 + 4).toFixed(1)}" text-anchor="middle" class="nav-district-name">${esc(AREA_SHORT[d.id] || d.name)}</text></g>`;
+      }).join('');
+      const routePts = (q && q.route || []).map(p => mapPoint(p.x, p.y));
+      const routeLine = routePts.length >= 2 ? `<polyline points="${routePts.map(p => p.join(',')).join(' ')}" class="nav-route-line"/><polyline points="${routePts.map(p => p.join(',')).join(' ')}" class="nav-route-dash"/>` : '';
+      const stopDots = STOPS.map(st => { const [cx, cy] = mapPoint(st.x, st.y), on = st.id === view.destId, org = st.id === view.pickupId; return `<g class="nav-map-stop ${on ? 'dest' : ''} ${org ? 'origin' : ''}" data-action="phone" data-op="nav-dest" data-id="${st.id}"><circle cx="${cx}" cy="${cy}" r="${on || org ? 4.3 : 2.7}" fill="${on ? '#ffd27a' : org ? '#8fe3c8' : 'rgba(250,241,218,.72)'}" stroke="#1a1614" stroke-width="1"/><title>${esc(st.name)}</title></g>`; }).join('');
+      const [ox, oy] = q ? mapPoint(q.pickup.x, q.pickup.y) : ['0', '0'], [dx, dy] = q ? mapPoint(q.dest.x, q.dest.y) : ['0', '0'];
+      const markers = q ? `<circle cx="${ox}" cy="${oy}" r="5.5" fill="none" stroke="#8fe3c8" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="5.5" fill="none" stroke="#ffd27a" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="2" fill="#ffd27a"/>` : '';
+      return `<svg class="nav-map" viewBox="0 0 600 315" role="img" aria-label="五片区导航地图：可点击区域或站点选择目的地"><defs><filter id="navGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="0" y="0" width="600" height="315" rx="12" fill="#121922"/>${dBlocks}${lines}${routeLine}${stopDots}${markers}</svg>`;
+    }
+    function routeSummary(q) {
+      const driveMin = Math.max(1, Math.ceil(q.meters / 0.35 / 20)), walkMin = Math.max(1, Math.ceil(q.meters / 1.35));
+      return { taxi: Math.max(1, Math.ceil(q.etaMin)) + ' 游戏分钟', drive: '约 ' + driveMin + ' 分钟 · 路况畅通', walk: '步行约 ' + walkMin + ' 分钟' };
+    }
+    function navExploreHTML(s, cash, task) {
+      const q = quote(view.pickupId, view.destId, view.when), same = view.pickupId === view.destId, mode = view.mode, sums = routeSummary(q);
+      const areaStops = STOPS.filter(st => st.area === view.area), areaDist = (D.DISTRICTS || []).find(d => d.id === view.area) || {};
+      const quick = '<div class="nav-hot"><span>热门目的地</span><button data-action="phone" data-op="nav-dest" data-id="market">古玩市场</button><button data-action="phone" data-op="nav-dest" data-id="hospital">社区医院</button><button data-action="phone" data-op="nav-dest" data-id="civic">小剧场</button><button data-action="phone" data-op="nav-dest" data-id="lab">研发楼</button></div>';
+      const areaCard = `<div class="nav-area-card"><div><b>${esc(AREA_SHORT[view.area] || '')}片区</b><small>${esc(areaDist.desc || '点击地图上的区域切换')}</small></div><div class="nav-area-stops">${areaStops.map(st => `<button class="nav-area-stop ${st.id === view.destId ? 'active' : ''}" data-action="phone" data-op="nav-dest" data-id="${st.id}">${esc(st.name.split(' · ').pop())}</button>`).join('')}</div></div>`;
+      const modeBar = `<div class="nav-modebar"><button class="nav-mode ${mode === 'drive' ? 'active' : ''}" data-action="phone" data-op="nav-mode" data-mode="drive"><span>🚗</span>驾车<small>${sums.drive.split(' · ')[0]}</small></button><button class="nav-mode ${mode === 'taxi' ? 'active' : ''}" data-action="phone" data-op="nav-mode" data-mode="taxi"><span>🚕</span>打车<small>¥${q.fare}</small></button><button class="nav-mode ${mode === 'walk' ? 'active' : ''}" data-action="phone" data-op="nav-mode" data-mode="walk"><span>🚶</span>步行<small>${sums.walk.replace('步行', '')}</small></button></div>`;
+      let detail = '';
+      if (mode === 'taxi') {
+        detail = `<div class="nav-route-card taxi"><div class="nav-route-head"><b>打车去 ${esc(q.dest.name)}</b><span>${same ? '请更换目的地' : sums.taxi}</span></div><p>${esc(q.dest.shops)}</p><div class="nav-fareline"><span>道路里程 <b>${q.meters} m</b></span><span>预估车费 <b>¥${q.fare}</b></span><span>最早到达 <b>${q.arrivalClock}</b></span></div><div class="nav-route-btns"><button class="phone-btn primary wide" data-action="phone" data-op="nav-book-open" ${same ? 'disabled' : ''}>🚕 打车前往 · 预约上车时间</button></div></div>`;
+      } else if (mode === 'drive') {
+        detail = `<div class="nav-route-card"><div class="nav-route-head"><b>驾车前往 ${esc(q.dest.name)}</b><span>${sums.drive}</span></div><p>${esc(q.dest.shops)}</p><div class="nav-fareline"><span>推荐路线 <b>沿主路 ${q.meters} m</b></span><span>路口 <b>${Math.max(0, q.route.length - 2)} 个</b></span><span>预估 <b>${q.etaMin.toFixed(1)} 分钟</b></span></div><div class="nav-route-btns"><button class="phone-btn ghost" data-action="phone" data-op="nav-mode" data-mode="taxi">改叫出租车 · ¥${q.fare}</button></div></div>`;
+      } else {
+        detail = `<div class="nav-route-card"><div class="nav-route-head"><b>步行前往 ${esc(q.dest.name)}</b><span>${sums.walk}</span></div><p>${esc(q.dest.shops)}</p><div class="nav-fareline"><span>道路里程 <b>${q.meters} m</b></span><span>预计 <b>${sums.walk.replace('步行约 ', '')}</b></span></div><div class="nav-route-btns"><button class="phone-btn ghost" data-action="phone" data-op="nav-mode" data-mode="taxi">不想走？叫车 · ¥${q.fare}</button></div></div>`;
+      }
+      return `${task}<div class="nav-head"><div class="nav-title"><span>畅通导航</span><em>高德风格 · 实时路况</em></div><button class="nav-mypos" data-action="phone" data-op="nearest" title="把出发点定位到离我最近的路口">◎ 我的位置</button></div>
+        <div class="nav-search"><span>🔍</span><input id="phoneNavSearch" autocomplete="off" placeholder="搜索地点、店铺或区域名，如：医院 / 古玩市场 / 研发楼" value="${esc(view.search)}"><button data-action="phone" data-op="nav-search-clear" aria-label="清空搜索">×</button></div>
+        <div id="navSuggest" class="nav-suggest-box ${view.search ? '' : 'hidden'}">${suggestHTML(view.search)}</div>
+        ${navMapSVG(s, q)}
+        <div class="nav-map-legend"><span><i class="origin"></i>起点 ${esc(q.pickup.name.split(' · ').pop())}</span><span><i class="dest"></i>终点 ${esc(q.dest.name.split(' · ').pop())}</span><em>点地图区域切换</em></div>
+        ${areaCard}${modeBar}${detail}
+        <div class="nav-origin-row"><span>出发点：<b>${esc(q.pickup.name)}</b></span><button class="phone-btn ghost small" data-action="phone" data-op="nav-book-open" ${same ? 'disabled' : ''}>打车/改上车点</button></div>
+        ${quick}`;
+    }
+
+    function navBookHTML(s, cash, task) {
+      ensureView(s);
+      const q = quote(view.pickupId, view.destId, view.when), same = view.pickupId === view.destId, enough = cash >= q.fare, whenOpts = [[0, '现在（立即叫车）'], [5, '5 分钟后'], [10, '10 分钟后'], [15, '15 分钟后'], [30, '30 分钟后'], [45, '45 分钟后'], [60, '60 分钟后']];
+      return `${task}<div class="nav-book-head"><button class="phone-btn ghost small" data-action="phone" data-op="nav-back">← 返回导航</button><h3>打车 · 确认上车信息</h3></div>
+        <div class="nav-book-dest"><small>从畅通导航选择的目的地</small><b>${esc(q.dest.name)}</b><span>${esc(q.dest.shops)}</span></div>
+        <label class="phone-field"><span>约定上车位置</span><select id="phoneTaxiPickup">${STOPS.map(st => `<option value="${st.id}" ${st.id === view.pickupId ? 'selected' : ''}>${esc(st.name)}</option>`).join('')}</select></label>
+        <label class="phone-field"><span>目的地区域 / 店铺</span><select id="phoneTaxiDest">${STOPS.map(st => `<option value="${st.id}" ${st.id === view.destId ? 'selected' : ''}>${esc(st.name)}</option>`).join('')}</select></label>
+        <label class="phone-field"><span>约定打车时间（游戏时钟）</span><select id="phoneTaxiWhen">${whenOpts.map(([v, t]) => `<option value="${v}" ${Number(view.when) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="phone-quote ${same ? 'warn' : ''}"><div class="phone-quote-main"><span>预估车费</span><b>¥${q.fare}</b></div><div class="phone-quote-sub">${same ? '上车点和目的地相同，请更换目的地区域。' : `道路里程 ${q.meters} 米 · 起步 ¥${BASE_FARE} + ¥${PER_METER.toFixed(2)}/米（越远越贵）· 车程约 ${Math.ceil(q.etaMin)} 游戏分钟`}</div><div class="phone-quote-note">${same ? '' : esc(q.note)}</div></div>
+        <div class="phone-payline">支付通余额 <b>¥${fmtMoney(cash)}</b>${enough ? '' : '<em>余额不足</em>'}</div>
+        <button class="phone-btn primary wide" data-action="phone" data-op="book" ${same || !enough ? 'disabled' : ''}>确认叫车 · 支付 ¥${q.fare}</button>
+        <div class="phone-quickrow"><button class="phone-btn ghost small" data-action="phone" data-op="nearest">上车点定位到我的位置</button><span class="phone-tip">叫车成功会立即从支付通扣款；上车前可全额取消退款。</span></div>`;
+    }
+
     function taxiAppHTML() {
       const s = state(), cash = Math.floor(s.career.cash || 0), o = s.phone.taxi;
-      let body = '';
       const task = `<div class="phone-task"><span>出行任务 · 打车前往任意店铺区域</span><b class="${s.phone.taskDone ? 'done' : ''}">${s.phone.taskDone ? '已完成' : '进行中'}</b></div>`;
+      ensureView(s);
       if (o && o.active) {
         const phaseText = PHASE[o.phase] || o.phase, remainingMin = Math.max(0, o.pickupInMin || 0), distPx = Math.hypot(s.player.x - o.pickup.x, s.player.y - o.pickup.y), near = o.phase === 'waiting' && s.map === 'realworld' && distPx <= BOARD_RADIUS;
         const expected = fmtClock(((s.worldMinutes + remainingMin) % 1440 + 1440) % 1440);
@@ -218,26 +303,14 @@
         else if (o.phase === 'toPickup') status = `司机已出发，距上车点约 ${Math.round(remainingRouteMeters(o) * .04)} 米，预计 ${expected} 到达。`;
         else if (o.phase === 'waiting') status = s.map === 'realworld' ? `出租车已停在「${o.pickupName}」等你，距你约 ${Math.round(distPx * .04)} 米。` : '出租车已在表世界约定地点等你；请先回到表世界路面。';
         else if (o.phase === 'riding') status = `车辆正沿道路前往「${o.destinationName}」，剩余约 ${Math.round(remainingRouteMeters(o) * .04)} 米，到站自动下车。`;
-        body = `${task}<div class="phone-order-head"><h3>我的打车订单</h3><span class="phone-phase ${o.phase}">${esc(phaseText)}</span></div>
+        return `${task}<div class="phone-order-head"><h3>畅通导航 · 我的打车订单</h3><span class="phone-phase ${o.phase}">${esc(phaseText)}</span></div>
           <div class="phone-ticket"><div class="phone-ticket-row"><span>上车点</span><b>${esc(o.pickupName)}</b></div><div class="phone-ticket-row"><span>目的地</span><b>${esc(o.destinationName)}</b></div><div class="phone-ticket-grid"><div><small>约定到达</small><b>${esc(o.scheduledClock || expected)}</b></div><div><small>车费（已支付）</small><b>¥${o.fare}</b></div><div><small>道路里程</small><b>${o.meters} m</b></div></div></div>
           <p class="phone-note">${esc(status)}</p>
           <div class="phone-actions">${o.phase !== 'riding' ? `<button class="phone-btn ghost" data-action="phone" data-op="cancel">取消订单 · 全额退款 ¥${o.fare}</button>` : ''}${o.phase === 'waiting' ? `<button class="phone-btn primary" data-action="phone" data-op="board" ${near ? '' : 'disabled'}>${near ? '上出租车（E）' : '走到出租车旁上车'}</button>` : ''}${o.phase === 'riding' ? '<span class="phone-riding-pill">行程中 · 到达后自动下车</span>' : ''}</div>
           <div class="phone-payline">支付通余额 <b>¥${fmtMoney(cash)}</b></div>`;
-      } else {
-        ensureView(s);
-        const q = quote(view.pickupId, view.destId, view.when), same = view.pickupId === view.destId, enough = cash >= q.fare, etaReal = Math.ceil(q.etaMin), whenOpts = [[0, '现在（立即叫车）'], [5, '5 分钟后'], [10, '10 分钟后'], [15, '15 分钟后'], [30, '30 分钟后'], [45, '45 分钟后'], [60, '60 分钟后']];
-        const last = s.phone.lastRide ? `<p class="phone-last">上次行程：${esc(s.phone.lastRide.pickupName)} → ${esc(s.phone.lastRide.destinationName)} · ${s.phone.lastRide.meters} m · ¥${s.phone.lastRide.fare}</p>` : '';
-        body = `${task}<div class="phone-app-head"><h3>打车 · 预约一辆出租车</h3><span class="phone-app-tag">真实道路行驶</span></div>
-          <label class="phone-field"><span>约定上车位置</span><select id="phoneTaxiPickup">${STOPS.map(st => `<option value="${st.id}" ${st.id === view.pickupId ? 'selected' : ''}>${esc(st.name)}</option>`).join('')}</select></label>
-          <label class="phone-field"><span>目的地区域 / 店铺</span><select id="phoneTaxiDest">${STOPS.map(st => `<option value="${st.id}" ${st.id === view.destId ? 'selected' : ''}>${esc(st.name)}</option>`).join('')}</select></label>
-          <div class="phone-dest-hint">${esc(q.dest.shops)}</div>
-          <label class="phone-field"><span>约定打车时间（游戏时钟）</span><select id="phoneTaxiWhen">${whenOpts.map(([v, t]) => `<option value="${v}" ${Number(view.when) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-          <div class="phone-quote ${same ? 'warn' : ''}"><div class="phone-quote-main"><span>预估车费</span><b>¥${q.fare}</b></div><div class="phone-quote-sub">${same ? '上车点和目的地相同，请更换目的地区域。' : `道路里程 ${q.meters} 米 · 起步 ¥${BASE_FARE} + ¥${PER_METER.toFixed(2)}/米（越远越贵）· 车程约 ${etaReal} 游戏分钟`}</div><div class="phone-quote-note">${same ? '' : esc(q.note)}</div></div>
-          <div class="phone-payline">支付通余额 <b>¥${fmtMoney(cash)}</b>${enough ? '' : '<em>余额不足</em>'}</div>
-          <button class="phone-btn primary wide" data-action="phone" data-op="book" ${same || !enough ? 'disabled' : ''}>确认叫车 · 支付 ¥${q.fare}</button>
-          <div class="phone-quickrow"><button class="phone-btn ghost small" data-action="phone" data-op="nearest">上车点定位到我的位置</button><span class="phone-tip">叫车成功会立即从支付通扣款；上车前可全额取消退款。</span></div>${last}`;
       }
-      return body;
+      if (view.step === 'book') return navBookHTML(s, cash, task);
+      return navExploreHTML(s, cash, task);
     }
     function payAppHTML() {
       const s = state(), cash = Math.floor(s.career.cash || 0), ledger = (s.phone.ledger || []).slice().reverse();
@@ -248,19 +321,25 @@
     }
     function html(m) {
       const s = state(); ensureView(s);
-      if (m && m.app) view.app = m.app === 'pay' ? 'pay' : 'taxi';
-      if (!m || !m.app) { const o = s.phone.taxi; if (o && o.active) view.app = 'taxi'; }
-      const app = view.app === 'pay' ? 'pay' : 'taxi', cash = Math.floor(s.career.cash || 0), o = s.phone.taxi;
-      return `<div class="phone-shell ${app}"><div class="phone-notch"></div>
-        <div class="phone-status"><span>${fmtClock(s.worldMinutes)}</span><span>${o && o.active ? '打车 · ' + (PHASE[o.phase] || '') : app === 'pay' ? '支付通' : '信号满格 · 5G'}</span><span>▮▮▮▮</span></div>
+      if (m && m.app) view.app = m.app === 'pay' ? 'pay' : 'nav';
+      if (!m || !m.app) { const o = s.phone.taxi; if (o && o.active) view.app = 'nav'; }
+      const app = view.app === 'pay' ? 'pay' : 'nav', o = s.phone.taxi;
+      return `<div class="phone-shell nav-phone ${app}"><div class="phone-notch"></div>
+        <div class="phone-status"><span>${fmtClock(s.worldMinutes)}</span><span>${o && o.active ? '畅通导航 · ' + (PHASE[o.phase] || '') : app === 'pay' ? '支付通' : '畅通导航 · 5G'}</span><span>▮▮▮▮</span></div>
         <div class="phone-screen">${app === 'pay' ? payAppHTML() : taxiAppHTML()}</div>
-        <div class="phone-tabbar"><button class="phone-tab ${app === 'taxi' ? 'active' : ''}" data-action="phone" data-op="app" data-app="taxi"><span>🚕</span>打车</button><button class="phone-tab ${app === 'pay' ? 'active' : ''}" data-action="phone" data-op="app" data-app="pay"><span>💳</span>支付通</button><button class="phone-tab phone-home-tab" data-action="phone" data-op="close"><span>⌂</span>收起</button></div></div>`;
+        <div class="phone-tabbar"><button class="phone-tab ${app === 'nav' ? 'active' : ''}" data-action="phone" data-op="app" data-app="nav"><span>🧭</span>畅通导航</button><button class="phone-tab ${app === 'pay' ? 'active' : ''}" data-action="phone" data-op="app" data-app="pay"><span>💳</span>支付通</button><button class="phone-tab phone-home-tab" data-action="phone" data-op="close"><span>⌂</span>收起</button></div></div>`;
     }
     function handleAction(btn, m) {
       const op = btn.dataset.op || '', s = state(); ensureView(s);
       if (op === 'close') { host.closeModal(); return; }
-      if (op === 'app') { view.app = btn.dataset.app === 'pay' ? 'pay' : 'taxi'; if (m) m.app = view.app; host.renderModal(); return; }
-      if (op === 'nearest') { let best = STOPS[0], bd = Infinity; STOPS.forEach(st => { const d = Math.hypot(st.x - s.player.x, st.y - s.player.y); if (d < bd) { bd = d; best = st; } }); view.pickupId = best.id; if (view.destId === best.id) view.destId = best.id === 'market' ? 'convenience' : 'market'; host.renderModal(); return; }
+      if (op === 'app') { view.app = btn.dataset.app === 'pay' ? 'pay' : 'nav'; view.search = ''; if (m) m.app = view.app; host.renderModal(); return; }
+      if (op === 'nav-search-clear') { view.search = ''; host.renderModal(); return; }
+      if (op === 'nav-dest') { const id = btn.dataset.id; if (STOP[id]) { view.destId = id; view.area = STOP[id].area; view.step = 'explore'; view.search = ''; host.renderModal(); } return; }
+      if (op === 'nav-area') { const area = btn.dataset.area; if (AREA_ORDER.includes(area)) { const list = STOPS.filter(st => st.area === area), pick = list.find(st => st.id !== view.pickupId) || list[0]; if (pick.id === view.pickupId) { if (host.toast) host.toast('你已经在「' + AREA_SHORT[area] + '」附近', 'teal', '点地点名称可设为目的地，或先点「我的位置」重新定位出发点。'); return; } view.area = area; view.destId = pick.id; view.step = 'explore'; view.search = ''; host.renderModal(); } return; }
+      if (op === 'nav-mode') { view.mode = ['drive', 'taxi', 'walk'].includes(btn.dataset.mode) ? btn.dataset.mode : 'taxi'; host.renderModal(); return; }
+      if (op === 'nav-book-open') { view.step = 'book'; view.mode = 'taxi'; host.renderModal(); return; }
+      if (op === 'nav-back') { view.step = 'explore'; host.renderModal(); return; }
+      if (op === 'nearest') { const near = nearestStop(s); view.pickupId = near.id; if (view.destId === near.id) view.destId = near.id === 'market' ? 'convenience' : 'market'; view.area = STOP[view.destId].area; host.renderModal(); return; }
       if (op === 'book') { book(); return; }
       if (op === 'cancel') { cancel(); return; }
       if (op === 'board') { tryBoard(true); return; }
@@ -270,9 +349,14 @@
       if (id === 'phoneTaxiPickup') { view.pickupId = e.target.value; if (view.destId === view.pickupId) view.destId = view.pickupId === 'market' ? 'convenience' : 'market'; }
       else if (id === 'phoneTaxiDest') view.destId = e.target.value;
       else if (id === 'phoneTaxiWhen') view.when = Number(e.target.value) || 0;
+      if (view.destId && STOP[view.destId]) view.area = STOP[view.destId].area;
       host.renderModal();
     }
-    return { html, handleAction, handleChange, tick, tryBoard, pickupPrompt, target, isRiding: () => { const o = state() && state().phone.taxi; return !!(o && o.active && o.phase === 'riding'); }, updateHUD, open, quote, book, cancel, ensureView, view, stops: STOPS, phaseText: PHASE };
+    function handleInput(e) {
+      const ui = host.getUi(); if (!ui || !ui.modal || ui.modal.type !== 'phone' || !e.target || e.target.id !== 'phoneNavSearch') return;
+      view.search = e.target.value; const box = document.getElementById('navSuggest'); if (box) { box.classList.toggle('hidden', !view.search.trim()); box.innerHTML = suggestHTML(view.search); }
+    }
+    return { html, handleAction, handleChange, handleInput, tick, tryBoard, pickupPrompt, target, isRiding: () => { const o = state() && state().phone.taxi; return !!(o && o.active && o.phase === 'riding'); }, updateHUD, open, quote, book, cancel, ensureView, view, stops: STOPS, areas: AREA_SHORT, phaseText: PHASE };
   }
   window.GamePhone = { create, STOPS, TAXI_SPEED, BOARD_RADIUS, BASE_FARE, PER_METER, buildRoute, routeLength, calcFare, LANES };
 })();

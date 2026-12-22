@@ -7,24 +7,58 @@ const log = (...a) => console.log(a.join(' '));
 function check(c, m, x) { if (c) { pass++; log('  ✓ ' + m); } else { fail++; log('  ✗ ' + m + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 1400) : '')); } }
 const ev = e => page.eval(e);
 async function waitFor(expr, timeout = 5000, interval = 70) { const t = Date.now(); while (Date.now() - t < timeout) { if (await ev(expr)) return true; await sleep(interval); } return false; }
-async function clickJS(sel) { return ev(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.click(); return true;})()`); }
+async function clickJS(sel) { return ev(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})); return true;})()`); }
 async function setSelect(id, value) { return ev(`(()=>{const el=document.getElementById(${JSON.stringify(id)}); if(!el) return false; el.value=${JSON.stringify(value)}; el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`); }
 try {
   await page.goto(url); await ev('localStorage.clear()'); await page.goto(url); await sleep(500); await waitFor('!!window.__WMRS__ && !!window.GamePhone');
   await page.clickAction('start-new'); await sleep(150); await page.clickAction('avatar-confirm'); await sleep(150); await page.clickAction('intro-enter'); await sleep(500);
   await waitFor('Game3D.engine.debug.frames>1');
-  await ev(`(()=>{const w=__WMRS__,s=w.state; w.closeModal(true); if(w.ui.dialog)w.dismissDialog(); s.map='realworld'; s.player.x=235; s.player.y=560; s.career.cash=500; s.phone={taxi:null,ledger:[],lastRide:null}; s.worldMinutes=10*60; w.updateHUD(true);})()`); await sleep(180);
+  await ev(`(()=>{const w=__WMRS__,s=w.state; w.closeModal(true); if(w.ui.dialog)w.dismissDialog(); s.map='realworld'; s.player.x=235; s.player.y=560; s.career.cash=500; s.phone={taxi:null,ledger:[],lastRide:null,taskDone:false}; s.worldMinutes=10*60; w.updateHUD(true);})()`); await sleep(180);
 
   log('=== 1. 手机入口与支付通余额 ===');
   await page.press('KeyP', 'p'); await sleep(180);
   const phone0 = await ev(`(()=>{const w=__WMRS__; return {type:w.ui.modal&&w.ui.modal.type,shell:!!document.querySelector('.phone-shell'),tabs:[...document.querySelectorAll('.phone-tab')].map(b=>b.textContent),badge:document.getElementById('phoneBadge').classList.contains('hidden'),hud:document.getElementById('phoneBadge').parentElement.textContent};})()`);
-  check(phone0.type === 'phone' && phone0.shell && phone0.tabs.some(t => t.includes('打车')) && phone0.tabs.some(t => t.includes('支付通')) && phone0.tabs.some(t => t.includes('收起')), '按 P 打开手机：有屏保外壳、打车 / 支付通 / 收起三个底部按钮', phone0);
+  check(phone0.type === 'phone' && phone0.shell && phone0.tabs.some(t => t.includes('畅通导航')) && phone0.tabs.some(t => t.includes('支付通')) && phone0.tabs.some(t => t.includes('收起')), '按 P 打开手机：底部应用为畅通导航 / 支付通 / 收起，打车已收进畅通导航', phone0);
   await clickJS('[data-action="phone"][data-op="app"][data-app="pay"]'); await sleep(100);
   const pay0 = await ev(`(()=>{const w=__WMRS__; return {balance:document.querySelector('.phone-balance')?.textContent,sub:document.querySelector('.phone-balance-sub')?.textContent,empty:document.querySelector('.phone-empty')?.textContent||'',app:w.phone.view.app};})()`);
   check(pay0.balance.includes('500') && pay0.sub.includes('与游戏现金钱包同步') && pay0.empty.includes('暂无支付记录'), '支付通显示可用现金余额 ¥500，并说明与游戏现金钱包实时同步', pay0);
 
-  log('\n=== 2. 打车应用：约定上车点、目的地、时间与按距离计价 ===');
-  await clickJS('[data-action="phone"][data-op="app"][data-app="taxi"]'); await sleep(100);
+  log('\n=== 2. 畅通导航：搜索目的地 / 点击地图区域 / 路线与模式切换 ===');
+  await clickJS('[data-action="phone"][data-op="app"][data-app="nav"]'); await sleep(120);
+  const nav0 = await ev(`(()=>{const w=__WMRS__; return {app:w.phone.view.app,title:document.querySelector('.nav-title')?.textContent||'',search:!!document.getElementById('phoneNavSearch'),map:!!document.querySelector('.nav-map'),districts:[...document.querySelectorAll('.nav-district')].map(g=>g.dataset.area),roads:document.querySelectorAll('.nav-road').length,stops:document.querySelectorAll('.nav-map-stop').length,modes:[...document.querySelectorAll('.nav-mode')].map(b=>b.textContent.trim()),route:!!document.querySelector('.nav-route-line'),origin:document.querySelector('.nav-map-legend')?.textContent||'',hot:[...document.querySelectorAll('.nav-hot button')].map(b=>b.textContent)};})()`);
+  check(nav0.app === 'nav' && nav0.title.includes('畅通导航') && nav0.search && nav0.map && nav0.districts.length === 5 && nav0.districts.includes('commercial') && nav0.districts.includes('public') && nav0.roads >= 8 && nav0.stops === 12 && nav0.route && nav0.modes.some(t => t.includes('驾车')) && nav0.modes.some(t => t.includes('打车')) && nav0.modes.some(t => t.includes('步行')), '畅通导航默认页：搜索框、五片区可点地图、8 条道路、12 个站点、路线高亮与「驾车/打车/步行」模式齐全', nav0);
+  // 输入目的地名称 → 实时联想 → 点击结果设为目的地并规划路线
+  const searchRes = await ev(`(()=>{const w=__WMRS__,inp=document.getElementById('phoneNavSearch'); inp.focus(); inp.value='医院'; inp.dispatchEvent(new Event('input',{bubbles:true})); const box=document.getElementById('navSuggest'); return {hidden:box.classList.contains('hidden'),items:[...box.querySelectorAll('.nav-suggest')].map(b=>({id:b.dataset.id,text:b.textContent})),focusStill:document.activeElement===inp};})()`);
+  check(searchRes.hidden === false && searchRes.items.length >= 1 && searchRes.items[0].id === 'hospital' && searchRes.items[0].text.includes('社区医院') && searchRes.focusStill, '在搜索框输入「医院」即时联想出「社区医院」等结果，输入过程不丢焦点', searchRes);
+  await clickJS('.nav-suggest[data-id="hospital"]'); await sleep(140);
+  const searched = await ev(`(()=>{const w=__WMRS__; return {dest:w.phone.view.destId,area:w.phone.view.area,value:document.getElementById('phoneNavSearch')?.value,card:document.querySelector('.nav-route-card')?.textContent||'',legs:document.querySelector('.nav-route-line')?.getAttribute('points')||'',legend:document.querySelector('.nav-map-legend')?.textContent||'',hot:document.querySelector('.nav-area-card')?.textContent||''};})()`);
+  check(searched.dest === 'hospital' && searched.area === 'public' && searched.value === '' && searched.card.includes('打车去') && searched.card.includes('社区医院') && searched.card.includes('打车前往') && searched.legs.split(' ').length >= 2 && searched.legend.includes('社区医院'), '点击搜索结果「社区医院」：设为目的地、路线重新规划，切换公共文化片区并显示打车入口/里程/车费', { dest: searched.dest, card: searched.card.slice(0, 220), pts: searched.legs.split(' ').length });
+  // 另一个关键词验证多别名：便利店 / 夜宵
+  const aliasSearch = await ev(`(()=>{const w=__WMRS__,inp=document.getElementById('phoneNavSearch'); inp.value='夜宵'; inp.dispatchEvent(new Event('input',{bubbles:true})); return [...document.querySelectorAll('#navSuggest .nav-suggest')].map(b=>b.dataset.id);})()`);
+  check(aliasSearch.includes('convenience'), '支持店铺/生活关键词联想（输入「夜宵」命中便利店夜宵街）', aliasSearch);
+  // 点击地图上的商业服务区域
+  const areaBefore = await ev(`__WMRS__.phone.view.destId`);
+  await clickJS('.nav-district[data-area="commercial"]'); await sleep(140);
+  const areaClick = await ev(`(()=>{const w=__WMRS__; return {area:w.phone.view.area,dest:w.phone.view.destId,active:document.querySelector('.nav-district.active')?.dataset.area||'',areaCard:document.querySelector('.nav-area-card')?.textContent||'',destCard:document.querySelector('.nav-route-card')?.textContent||'',legs:document.querySelector('.nav-route-line')?.getAttribute('points')||''};})()`);
+  check(areaClick.area === 'commercial' && ['market', 'convenience'].includes(areaClick.dest) && areaClick.active === 'commercial' && areaClick.areaCard.includes('商业服务') && areaClick.areaCard.includes('古玩旧货市场') && areaClick.areaCard.includes('便利店') && areaClick.destCard.includes('打车去') && areaClick.legs.split(' ').length >= 2, '直接点击地图上的「商业服务」区域：区域高亮并选中该片区店铺（古玩旧货市场/便利店夜宵街），路线和打车卡片同步更新', { areaBefore, ...areaClick, areaCard: areaClick.areaCard.slice(0, 180) });
+  // 点击区域卡片里的另一个站点，确认可切换目的地
+  await clickJS('.nav-area-stop[data-id="convenience"]'); await sleep(120);
+  const chipPick = await ev(`({dest:__WMRS__.phone.view.destId,card:document.querySelector('.nav-route-card')?.textContent||''})`);
+  check(chipPick.dest === 'convenience' && chipPick.card.includes('便利店夜宵街'), '区域卡片内列出的站点可直接点选切换目的地（如便利店夜宵街）', chipPick.dest);
+  // 三种出行模式切换
+  await clickJS('.nav-mode[data-mode="drive"]'); await sleep(100);
+  const driveMode = await ev(`({mode:__WMRS__.phone.view.mode,text:document.querySelector('.nav-route-card')?.textContent||'',active:document.querySelector('.nav-mode.active')?.dataset.mode})`);
+  await clickJS('.nav-mode[data-mode="walk"]'); await sleep(100);
+  const walkMode = await ev(`({mode:__WMRS__.phone.view.mode,text:document.querySelector('.nav-route-card')?.textContent||'',active:document.querySelector('.nav-mode.active')?.dataset.mode})`);
+  await clickJS('.nav-mode[data-mode="taxi"]'); await sleep(100);
+  const taxiMode = await ev(`({mode:__WMRS__.phone.view.mode,text:document.querySelector('.nav-route-card')?.textContent||'',active:document.querySelector('.nav-mode.active')?.dataset.mode,btn:!!document.querySelector('[data-op="nav-book-open"]')})`);
+  check(driveMode.mode === 'drive' && driveMode.text.includes('驾车前往') && driveMode.active === 'drive' && walkMode.mode === 'walk' && walkMode.text.includes('步行前往') && walkMode.active === 'walk' && taxiMode.mode === 'taxi' && taxiMode.text.includes('打车去') && taxiMode.active === 'taxi' && taxiMode.btn, '路线卡片可切换「驾车 / 打车 / 步行」：显示各自用时与路线说明，打车模式提供预约入口', { drive: driveMode.text.slice(0, 70), walk: walkMode.text.slice(0, 70), taxi: taxiMode.text.slice(0, 70) });
+  // 点「打车前往 · 预约上车时间」进入原来的一键叫车表单
+  await clickJS('[data-op="nav-book-open"]'); await sleep(140);
+  const bookVisible = await ev(`({step:__WMRS__.phone.view.step,hasPickup:!!document.getElementById('phoneTaxiPickup'),hasDest:!!document.getElementById('phoneTaxiDest'),hasWhen:!!document.getElementById('phoneTaxiWhen'),hasBack:!!document.querySelector('[data-op="nav-back"]'),destValue:document.getElementById('phoneTaxiDest')?.value||''})`);
+  check(bookVisible.step === 'book' && bookVisible.hasPickup && bookVisible.hasDest && bookVisible.hasWhen && bookVisible.hasBack && bookVisible.destValue === 'convenience', '从导航路线点「打车前往」进入预约表单：沿用已选目的地、约定上车点与 6 档时间，并可返回导航地图', bookVisible);
+
+  log('\n=== 3. 打车表单：约定上车点、目的地、时间与按距离计价 ===');
   await setSelect('phoneTaxiPickup', 'home'); await setSelect('phoneTaxiDest', 'teahouse'); await setSelect('phoneTaxiWhen', '0'); await sleep(100);
   const form = await ev(`(()=>{const w=__WMRS__,p=w.phone; const q=(d)=>p.quote('home',d,0); const near=q('teahouse'),mid=q('market'),far=q('station'); const onRoad=(pt)=>GamePhone.LANES.some(l=>l.kind==='h'?Math.abs(pt.y-l.c)<.6&&pt.x>=l.min-.6&&pt.x<=l.max+.6:Math.abs(pt.x-l.c)<.6&&pt.y>=l.min-.6&&pt.y<=l.max+.6); return {pickupOptions:document.querySelectorAll('#phoneTaxiPickup option').length,destOptions:document.querySelectorAll('#phoneTaxiDest option').length,whenOptions:[...document.querySelectorAll('#phoneTaxiWhen option')].map(o=>o.textContent),near:{m:near.meters,f:near.fare},mid:{m:mid.meters,f:mid.fare},far:{m:far.meters,f:far.fare},farRoute:far.route.every(onRoad),farRoutePts:far.route.length,note:far.note,quoteText:document.querySelector('.phone-quote')?.textContent||'',btn:document.querySelector('[data-op="book"]')?.textContent||'',disabled:document.querySelector('[data-op="book"]')?.disabled};})()`);
   check(form.pickupOptions >= 10 && form.destOptions >= 10 && form.whenOptions.length >= 6 && form.whenOptions.some(t => t.includes('15 分钟后')) && form.near.m < form.mid.m && form.mid.m < form.far.m && form.near.f < form.mid.f && form.mid.f < form.far.f && form.near.f >= 10, '打车表单提供 12 个约定上车点/店铺区域与 6 档预约时间；同一起点下距离越远里程与车费越高', { near: form.near, mid: form.mid, far: form.far, when: form.whenOptions });
@@ -40,7 +74,7 @@ try {
   await clickJS('[data-action="phone"][data-op="app"][data-app="pay"]'); await sleep(100);
   const pay1 = await ev(`({balance:document.querySelector('.phone-balance')?.textContent,ledger:document.querySelector('.phone-ledger')?.textContent||''})`);
   check(pay1.balance.includes(String(booked.cash)) && pay1.ledger.includes('打车') && pay1.ledger.includes('-¥' + beforeBook.fare) && pay1.ledger.includes('余额'), '支付通页面实时显示扣款后余额与打车账单（负数扣款、余额）', { balance: pay1.balance, ledger: pay1.ledger.slice(0, 160) });
-  await clickJS('[data-action="phone"][data-op="app"][data-app="taxi"]'); await sleep(100);
+  await clickJS('[data-action="phone"][data-op="app"][data-app="nav"]'); await sleep(100);
   const simWait = await ev(`(()=>{const w=__WMRS__,s=w.state; const snap=()=>{const o=s.phone.taxi; return {phase:o.phase,veh:{x:+o.vehicle.x.toFixed(1),y:+o.vehicle.y.toFixed(1)},wait:+o.pickupInMin.toFixed(2)};}; const before=snap(); for(let i=0;i<60;i++){s.worldMinutes=(s.worldMinutes+0.05*1.15)%1440; w.phone.tick(0.05,0);} const after3=snap(); let sim=3.0, arrivedAt=-1; for(let i=0;i<600;i++){s.worldMinutes=(s.worldMinutes+0.05*1.15)%1440; w.phone.tick(0.05,0); sim+=0.05; const o=s.phone.taxi; if(!o||o.phase==='waiting'){arrivedAt=sim; break;}} const end=s.phone.taxi?{phase:s.phone.taxi.phase,x:s.phone.taxi.vehicle.x,y:s.phone.taxi.vehicle.y,pickup:s.phone.taxi.pickup,depot:s.phone.taxi.depot}:null; return {before,after3,afterSim:sim,arrivedAt,end,domeText:document.querySelector('.phone-phase')?.textContent||''};})()`);
   check(simWait.before.phase === 'scheduled' && simWait.after3.phase === 'scheduled' && Math.abs(simWait.after3.veh.x - simWait.after3.veh.x) < 0.01 && simWait.after3.veh.x === simWait.before.veh.x, '预约等待期（模拟 3 秒 ≈3.45 游戏分钟）内车辆仍在待命点，不会提前出现在上车点', simWait.after3);
   check(simWait.end && simWait.end.phase === 'waiting' && Math.abs(simWait.end.x - simWait.end.pickup.x) < .5 && Math.abs(simWait.end.y - simWait.end.pickup.y) < .5 && simWait.arrivedAt >= 12.3 && simWait.arrivedAt <= 13.9 && simWait.domeText.includes('已到达'), '出租车在约定 15 游戏分钟（约 13.0 秒现实时间）到达约定上车点并停下等候，不会早到或瞬移', { arrivedAt: simWait.arrivedAt, end: simWait.end, dome: simWait.domeText });

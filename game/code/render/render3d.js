@@ -554,7 +554,7 @@
   // ============================================================
   Game3DBuilders.realworld = function () {
     const g = new THREE.Group(); g.name = 'realworld';
-    const dyn = { glows: [], signs: [], markers: [], echoes: [], npcs: {}, filmGlows: [], lampMaterials: [] };
+    const dyn = { glows: [], signs: [], markers: [], echoes: [], npcs: {}, filmGlows: [], lampMaterials: [], windowMats: [], lightPools: [], streetLights: [], nightStalls: [], poolTex: null };
     const rng = mulberry(20261231);
 
     // 天空：渐变 + 暮色云层 + 月亮
@@ -574,7 +574,7 @@
     });
     const daySky = new THREE.Mesh(new THREE.SphereGeometry(418, 32, 20), new THREE.MeshBasicMaterial({ map: daySkyTex, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, opacity: 0 })); daySky.renderOrder = -9; sky.renderOrder = -10; g.add(daySky); dyn.daySky = daySky;
     const sunGroup = new THREE.Group(); const sunOuter = glowSprite(0xffecb8, 120, .7), sunCore = glowSprite(0xfffbe8, 36, 1); sunCore.userData.baseOpacity = 1; sunOuter.userData.baseOpacity = .7; sunGroup.add(sunOuter); sunGroup.add(sunCore); sunGroup.visible = false; g.add(sunGroup); dyn.sunGroup = sunGroup;
-    const moonGroup = new THREE.Group(); const moonOuter = glowSprite(0xb9d4ff, 58, .35), moonCore = glowSprite(0xe8f0ff, 20, .95); moonOuter.userData.baseOpacity = .35; moonCore.userData.baseOpacity = .95; moonGroup.add(moonOuter); moonGroup.add(moonCore); moonGroup.visible = false; g.add(moonGroup); dyn.moonGroup = moonGroup;
+    const moonGroup = new THREE.Group(); const moonOuter = glowSprite(0xb9d4ff, 105, .5), moonCore = glowSprite(0xf2f6ff, 32, 1); moonOuter.userData.baseOpacity = .5; moonCore.userData.baseOpacity = 1; moonGroup.add(moonOuter); moonGroup.add(moonCore); moonGroup.visible = false; g.add(moonGroup); dyn.moonGroup = moonGroup;
 
     // 地面：道路、人行道、路缘、车道线、斑马线、水洼
     floorPlane(g, 116, 13.2, floorMat('asphalt', 116, 13.2, 3.2), 0, -0.012, 8.1);
@@ -944,8 +944,32 @@
       cyl(lg, .07, .11, 5.4, lam(0x394551), 0, 2.7, 0, 7);
       box(lg, .11, .11, 1.5, lam(0x394551), 0, 5.35, .62);
       box(lg, .42, .14, .74, lam(0x222d38), 0, 5.31, 1.33); box(lg, .32, .045, .56, bas(0xffe2aa), 0, 5.22, 1.33);
-      const sp = glowSprite(0xffc984, 4.6, .5); sp.position.set(0, 5.17, 1.33); lg.add(sp);
-      dyn.glows.push({ sp, base: .5, ph: dyn.glows.length * 1.37, size: 4.6 }); g.add(lg);
+      const sp = glowSprite(0xffcf8a, 5.8, .72); sp.position.set(0, 5.17, 1.33); lg.add(sp);
+      dyn.glows.push({ sp, base: .78, ph: dyn.glows.length * 1.37, size: 5.8 });
+      // 路面暖色光池：不增加灯光数也能让整条街在夜里亮起来
+      if (!dyn.poolTex) dyn.poolTex = canvasTex(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.38, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+      if (dyn.poolTex) {
+        const pool = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 7.4), new THREE.MeshBasicMaterial({ map: dyn.poolTex, color: 0xffb76c, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        pool.rotation.x = -Math.PI / 2; pool.position.set(0, .058, .38); pool.renderOrder = 2; lg.add(pool); dyn.lightPools.push({ mat: pool.material, base: .62 });
+      }
+      if (dyn.streetLights.length < 18) { const pl = new THREE.PointLight(0xffb96f, 0, 23, 2); pl.position.set(0, 4.95, .8); lg.add(pl); dyn.streetLights.push({ pl, base: 1.25, ph: dyn.streetLights.length * 1.9 }); }
+      g.add(lg);
+    }
+    function makeNightStall(px, py, accent, seed) {
+      const sg = new THREE.Group(); sg.position.set(rwX(px), .02, rwZ(py));
+      box(sg, 2.35, .09, 1.48, lam(accent), 0, 2.38, 0);
+      box(sg, .44, .095, 1.5, bas(0xfff0d1), -.82, 2.4, 0); box(sg, .26, .1, 1.5, bas(0xffe2b4), .86, 2.4, 0);
+      for (const sx of [-1.05, 1.05]) { cyl(sg, .035, .045, 2.35, lam(0x3b2a21), sx, 1.18, .58, 6); cyl(sg, .03, .04, 2.35, lam(0x3b2a21), sx, 1.18, -.58, 6); }
+      box(sg, 2.06, .74, .64, lam(0x5a3b29), 0, .43, 0);
+      box(sg, 2.22, .075, .78, lam(0x936640), 0, .86, 0);
+      // 摊位上的包子蒸笼、糖炒栗子/水果与暖色小灯
+      const steamColors = [0xf2d4a2, 0xf4e4c7, 0xe6a760, 0xdd7b58, 0xa7d0a0, 0xffcf79];
+      for (let i = 0; i < 4; i++) { const gx = -.74 + i * .47, col = steamColors[(i + seed) % steamColors.length]; if (i % 2 === 0) { cyl(sg, .18, .2, .16, lam(0xe2c59d), gx, .97, .05, 10); cyl(sg, .2, .2, .035, lam(0x8c603c), gx, 1.075, .05, 10); sph(sg, .075, lam(col), gx, 1.13, .05, 1, .8, 1); } else { box(sg, .25, .12, .26, lam(0x6c4c34), gx, .97, .04); sph(sg, .1, lam(col), gx, 1.06, .04, 1, .9, 1); } }
+      box(sg, .92, .38, .05, lam(0x2b201a), 0, 1.78, -.64); for (let i = 0; i < 3; i++) box(sg, .64, .035, .06, bas(i === 0 ? 0xffdf9e : 0xc79a6c), 0, 1.9 - i * .1, -.67);
+      const lantern = sph(sg, .085, bas(0xffd68c), 1.02, 1.96, .34, 1, 1, 1); const gl = glowSprite(0xffb765, 3.3, .62); gl.position.set(1.02, 1.96, .34); sg.add(gl);
+      const vendor = makePedestrian(accent, 0x262c36, seed + 3); vendor.position.set(-.32, 0, -.72); vendor.scale.setScalar(1.02); sg.add(vendor);
+      // 招揽客人的小动作由 update 统一驱动；初始隐藏，夜晚出摊时再显示
+      sg.visible = false; g.add(sg); return { group: sg, glow: gl, vendor };
     }
     function buildFusionCity() {
       // 1. 地基与片区色块
@@ -979,6 +1003,9 @@
         g.add(dashMesh);
       }
       // 3. 片区建筑
+      const winWarm = new THREE.MeshBasicMaterial({ color: 0xffcf83, transparent: true, opacity: 0, depthWrite: false });
+      const winCool = new THREE.MeshBasicMaterial({ color: 0xc5e0ff, transparent: true, opacity: 0, depthWrite: false });
+      dyn.windowMats = [{ mat: winWarm, base: .82, speed: 1.0 }, { mat: winCool, base: .58, speed: .65 }];
       for (const b of D.REAL_BUILDINGS) {
         const cx = rwX((b.x0 + b.x1) / 2), cz = rwZ((b.y0 + b.y1) / 2), w = (b.x1 - b.x0) * RW_S, d = (b.y1 - b.y0) * RW_S, h = b.height, frontZ = rwZ(b.y1) + .02;
         const style = facadeStyles[b.style] || facadeStyles.residential;
@@ -993,6 +1020,12 @@
         }
         const mat = facadeMaterial(b.style, b.id);
         const shell = new THREE.Mesh(boxGeo(w, h, d), mat); shell.position.set(cx, h / 2, cz); g.add(shell);
+        // 夜里住户/店铺楼上亮起的窗灯（错落开灯，部分冷白、部分暖黄；白天自动隐藏）
+        if (h >= 6.2 && b.style !== 'warehouse') {
+          const rows = []; for (let wy = 5.15; wy < h - .9 && rows.length < 5; wy += 2.75) rows.push(wy);
+          const cols = Math.max(3, Math.min(7, Math.round(w / 2.35))), s0 = (b.id.length + b.x0) % 7;
+          rows.forEach((wy, r) => { for (let col = 0; col < cols; col++) { if ((col * 3 + r * 5 + s0) % 8 === 0) continue; const wx = cx - w * .41 + (cols > 1 ? col * (w * .82 / (cols - 1)) : 0); const isCool = ((col + r * 2 + s0) % 5 === 0); box(g, 1.05, .88, .055, isCool ? winCool : winWarm, wx, wy, frontZ + .045); } });
+        }
         box(g, w + .55, .32, d + .55, lam(style.roof), cx, h + .16, cz);
         if (h > 7) {
           box(g, w * .3, 1.0, d * .26, lam(0x2b3035), cx - w * .2, h + .8, cz + d * .08);
@@ -1036,20 +1069,37 @@
       // 5. 新城区树木
       const cityTrees = [[760,1540,5.2,11],[1330,1540,4.8,12],[790,1940,4.6,13],[1335,1930,5,14],[1685,815,4.4,15],[2640,1530,4.5,17],[2700,1940,4.8,18],[3030,790,4.6,19],[3895,805,4.4,20],[4220,2010,4.6,22],[5420,2010,5.1,24],[1850,2660,5.2,26],[1360,2650,4.8,27],[2490,2650,5,28]];
       cityTrees.forEach(t => tree(rwX(t[0]), rwZ(t[1]), t[2], t[3]));
-      [[3020,1272],[3020,1528],[3020,1954],[3020,2242],[5360,1272],[5360,1528],[5360,1954],[5360,2242]].forEach((p, i) => addFusionLamp(p[0], p[1], (i % 2) ? Math.PI / 2 : -Math.PI / 2));
-      addFusionLamp(3000, 800, Math.PI); addFusionLamp(4600, 800, Math.PI); addFusionLamp(5700, 800, Math.PI);
-      addFusionLamp(1800, 1280, 0); addFusionLamp(3500, 1280, 0); addFusionLamp(4700, 1280, 0);
-      addFusionLamp(1800, 2220, Math.PI); addFusionLamp(3500, 2220, Math.PI); addFusionLamp(4700, 2220, Math.PI);
+      // 全城路灯：每条主路两侧交错布置，老城北街与商业街也全部点亮；18 盏真实点光源 + 全部灯杆暖色光池
+      const lampDefs = [];
+      [[420, 0], [1420, 0], [2420, 0], [3420, 0], [4420, 0], [5520, 0]].forEach(([x, ry]) => lampDefs.push([x, 410, ry]));
+      [[920, 0], [1920, 0], [2920, 0], [3920, 0], [4920, 0], [5780, 0]].forEach(([x, ry]) => lampDefs.push([x, 790, Math.PI]));
+      [[360, 0], [1320, 0], [2280, 0], [3240, 0], [4200, 0], [5160, 0], [5820, 0]].forEach(([x, ry]) => lampDefs.push([x, 1268, ry]));
+      [[760, 0], [1720, 0], [2680, 0], [3640, 0], [4600, 0], [5560, 0]].forEach(([x, ry]) => lampDefs.push([x, 1532, Math.PI]));
+      [[360, 0], [1360, 0], [2360, 0], [3360, 0], [4360, 0], [5360, 0]].forEach(([x, ry]) => lampDefs.push([x, 1948, ry]));
+      [[900, 0], [1900, 0], [2900, 0], [3900, 0], [4900, 0], [5720, 0]].forEach(([x, ry]) => lampDefs.push([x, 2232, Math.PI]));
+      [[3240, 0], [4260, 0], [5280, 0]].forEach(([x, ry]) => lampDefs.push([x, 2498, ry]));
+      [[3740, 0], [4760, 0], [5780, 0]].forEach(([x, ry]) => lampDefs.push([x, 2842, Math.PI]));
+      [[1378, 900, Math.PI / 2], [1378, 1780, Math.PI / 2], [1378, 2640, Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[1662, 1260, -Math.PI / 2], [1662, 2180, -Math.PI / 2], [1662, 2910, -Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[2718, 900, Math.PI / 2], [2718, 1780, Math.PI / 2], [2718, 2640, Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[3022, 1260, -Math.PI / 2], [3022, 2180, -Math.PI / 2], [3022, 2910, -Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[3898, 900, Math.PI / 2], [3898, 1780, Math.PI / 2], [3898, 2560, Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[4222, 1260, -Math.PI / 2], [4222, 2180, -Math.PI / 2], [4222, 2910, -Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[5018, 900, Math.PI / 2], [5018, 1780, Math.PI / 2], [5018, 2640, Math.PI / 2]].forEach(p => lampDefs.push(p));
+      [[5362, 1260, -Math.PI / 2], [5362, 2180, -Math.PI / 2], [5362, 2910, -Math.PI / 2]].forEach(p => lampDefs.push(p));
+      lampDefs.forEach(p => addFusionLamp(p[0], p[1], p[2]));
       // 6. 原点位不同风味的街道细节
       // 车行停车位
       for (let i = 0; i < 6; i++) box(g, .12, .012, 2.5, bas(0xd2cbb7, { transparent: true, opacity: .4 }), rwX(4790 + i * 36), .02, rwZ(1860));
-      // 商业区集市棚
-      for (let i = 0; i < 4; i++) {
-        const px = 3100 + i * 102, pz = 1272;
-        box(g, 2.0, .08, 1.5, lam(i % 2 ? 0x7c3d32 : 0x7a6a3c), rwX(px), 2.35, rwZ(pz));
-        for (const sx of [-.85, .85]) cyl(g, .035, .04, 2.3, lam(0x3a2a21), rwX(px + sx * 25), 1.15, rwZ(pz), 6);
-        box(g, 1.7, .7, .8, lam(0x5d4838), rwX(px), .4, rwZ(pz));
-      }
+      // 夜间摊市：老城北街 / 古玩市场街 / 文化中心街 / 夜宵街 / 公交总站，带摊主、货品与暖灯；按时间出摊、收摊
+      const stallDefs = [
+        [360, 802, 0xff8a5c], [470, 802, 0xffc36b], [590, 802, 0xe76f51], [710, 802, 0x74c0a0],
+        [3080, 1264, 0xff9d63], [3170, 1264, 0xffd286], [3260, 1264, 0xe7795b], [3350, 1264, 0x9fd7c2], [3440, 1264, 0xffb568],
+        [1880, 2240, 0xff9866], [2030, 2240, 0xffd082], [2180, 2240, 0xe77e6b], [2330, 2240, 0x9bd1c1],
+        [3620, 1534, 0xff7f56], [3740, 1534, 0xffcc7a], [3830, 1534, 0x9bd9c2],
+        [5480, 2842, 0xffb362], [5640, 2842, 0xffd186]
+      ];
+      stallDefs.forEach((p, i) => { const st = makeNightStall(p[0], p[1], p[2], i); dyn.nightStalls.push({ ...st, need: .04 + (i / Math.max(1, stallDefs.length - 1)) * .82, ph: i * 1.7 }); });
       // 公交站旁候车椅与路牌（已在 canopy 中放椅）
       // 7. 3D 车流与行人（本地动态；驾车碰撞读取同一组位置）
       const trafficColors = [0xb3483d, 0x4d7081, 0xc49b55, 0x637b69, 0x8d737a, 0xc9c1ae, 0x99624b, 0x486b7a];
@@ -1068,8 +1118,17 @@
           const color = [0x8b5d52, 0x4a6572, 0x7b7259, 0x806272, 0x5d7b6d, 0x9a8976][pedSeq % 6];
           const pants = [0x262d36, 0x30323a, 0x403a35, 0x2c3e45][pedSeq % 4];
           const mesh = makePedestrian(color, pants, pedSeq); g.add(mesh);
-          peds.push({ mesh, road, axis: road.dir, side, speed: 44 + (pedSeq * 7) % 30, phase: (pedSeq * 191 + 80) % 2800, x: 0, y: 0, dirSign: 1, phaseAge: pedSeq * 1.3 }); pedSeq++;
+          peds.push({ mesh, road, axis: road.dir, side, speed: 44 + (pedSeq * 7) % 30, phase: (pedSeq * 191 + 80) % 2800, x: 0, y: 0, dirSign: 1, phaseAge: pedSeq * 1.3, needBase: (pedSeq % 10) / 10 * .55 }); pedSeq++;
         }
+      }
+      // 夜间逛街人群：晚市热闹时段出现，22:00 后按热度逐渐散场；白天隐藏
+      const nightRoadIds = ['north', 'neighborAve', 'cultureAve', 'countryAve', 'neighborAve', 'north', 'cultureAve', 'countryRing', 'countryAve', 'neighborAve'];
+      const nightClothes = [0xd77b5c, 0xe7b266, 0x82b8ad, 0xb7829c, 0x6e9dc2, 0xd2c29b, 0xc66f70, 0x89a875];
+      for (let i = 0; i < 22; i++) {
+        const rid = nightRoadIds[i % nightRoadIds.length], road = D.REAL_ROADS.find(r => r.id === rid); if (!road) continue;
+        const mesh = makePedestrian(nightClothes[i % nightClothes.length], [0x242b37, 0x33323c, 0x3a302b][i % 3], i + 7); mesh.visible = false; g.add(mesh);
+        const nd = .03 + (i / 21) * .86, tgt = rid === 'north' ? (rid === 'north' && i % 2 ? 1200 : 360) : rid === 'neighborAve' ? 3100 : rid === 'cultureAve' ? 2000 : rid === 'countryAve' ? 1300 : 4400;
+        peds.push({ mesh, road, axis: road.dir, side: i % 2 ? 1 : -1, speed: 36 + (i * 9) % 34, phase: tgt + i * 47, x: 0, y: 0, dirSign: 1, phaseAge: i * 0.9, nightOnly: true, need: nd });
       }
       // 8. 玩家车辆模型（未驾车时停放在北街；驾车时由 runtime.drive 驱动）
       const playerCars = [];
@@ -1116,6 +1175,8 @@
       const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
       const day = smooth(-0.06, 0.26, sunAlt), night = 1 - day;
       const twilight = Math.max(0, 1 - Math.abs(sunAlt) / 0.34) * (1 - day * 0.25);
+      // 夜间人气：17:00–18:00 出摊，18:00–22:00 热闹峰值；22:00 后线性收摊/散场，24:00 完全安静
+      const nightLife = mins >= 1020 && mins < 1320 ? smooth(1020, 1080, mins) : (mins >= 1320 ? 1 - smooth(1320, 1440, mins) : 0);
       const lerp = (a, b, t) => a + (b - a) * t, mix3 = (a, b, c, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
       const R = 310, cam0 = engine && engine.camera;
       const sx = (cam0 ? cam0.position.x : 0) + Math.cos(angle) * R * .78, sy = Math.max(-100, sunAlt * R * .62 + 18), sz = (cam0 ? cam0.position.z : 0) - R * .4;
@@ -1126,21 +1187,21 @@
       const skyMul = .68 + day * .3 + twilight * .08;
       if (sky.material) sky.material.color.setRGB(skyMul * (1 + twilight * .14), skyMul * (1 + twilight * .04), skyMul * (1 - twilight * .06));
       if (dyn.daySky) { const op = smooth(-.02, .3, sunAlt); dyn.daySky.material.opacity = op * .96; dyn.daySky.visible = op > .008; }
-      const hemiCol = mix3([112, 136, 178], [216, 236, 255], day).map((v, i) => lerp(v, [255, 214, 185][i], twilight * .35));
-      hemi.intensity = .24 + day * .96 + twilight * .16; hemi.color.setRGB(hemiCol[0] / 255, hemiCol[1] / 255, hemiCol[2] / 255);
-      amb.intensity = .085 + day * .26 + twilight * .04;
+      const hemiCol = mix3([130, 160, 214], [216, 236, 255], day).map((v, i) => lerp(v, [255, 214, 185][i], twilight * .35));
+      hemi.intensity = .43 + day * .79 + twilight * .16; hemi.color.setRGB(hemiCol[0] / 255, hemiCol[1] / 255, hemiCol[2] / 255);
+      amb.intensity = .16 + day * .2 + twilight * .04;
       if (day > .04) {
         moonLight.position.set(sx, Math.max(4, sy), sz); moonLight.intensity = .45 + day * 1.02; moonLight.color.setRGB(1, lerp(.72, .96, day), lerp(.52, .88, day));
       } else {
-        moonLight.position.set(mx, Math.max(8, my), mz); moonLight.intensity = .16 + moonVis * .24; moonLight.color.setHex(0x9dbbe6);
+        moonLight.position.set(mx, Math.max(8, my), mz); moonLight.intensity = .58 + moonVis * .55; moonLight.color.setHex(0xc6dcff);
       }
       if (engine && engine.scene) {
-        const bg = mix3([22, 33, 44], [118, 164, 205], day).map((v, i) => lerp(v, [108, 77, 90][i], twilight * .52));
-        const fc = mix3([24, 36, 48], [164, 194, 216], day).map((v, i) => lerp(v, [122, 91, 102][i], twilight * .52));
+        const bg = mix3([21, 33, 58], [118, 164, 205], day).map((v, i) => lerp(v, [108, 77, 90][i], twilight * .52));
+        const fc = mix3([29, 44, 70], [164, 194, 216], day).map((v, i) => lerp(v, [122, 91, 102][i], twilight * .52));
         if (engine.scene.background && engine.scene.background.setRGB) engine.scene.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255);
-        if (engine.scene.fog) { engine.scene.fog.color.setRGB(fc[0] / 255, fc[1] / 255, fc[2] / 255); engine.scene.fog.density = lerp(.0088, .0030, day) + twilight * .0005; }
+        if (engine.scene.fog) { engine.scene.fog.color.setRGB(fc[0] / 255, fc[1] / 255, fc[2] / 255); engine.scene.fog.density = lerp(.0078, .0030, day) + twilight * .0004; }
       }
-      const lampLevel = .12 + night * .88;
+      const lampLevel = Math.min(1.16, .14 + night * 1.02 + twilight * .2);
       // LED 屏呼吸 / 片场灯闪烁 / 路灯呼吸
       if (dyn.ledMat) dyn.ledMat.color.setScalar(.9 + .1 * Math.sin(time * 2.3));
       if (dyn.ledGlow) dyn.ledGlow.material.opacity = .22 + .07 * Math.sin(time * 2.1);
@@ -1148,6 +1209,11 @@
       if (dyn.holoRing) { dyn.holoRing.rotation.z = time * .9; }
       dyn.filmGlows.forEach(f => { const p = .78 + .22 * Math.sin(time * 2.2 + f.ph); f.sp.material.opacity = f.base * p * (.45 + night * .55); f.disc.material.color.setScalar(.82 + .18 * p); });
       dyn.glows.forEach(l => { const p = .85 + .15 * Math.sin(time * 1.7 + l.ph); l.sp.material.opacity = l.base * p * lampLevel; l.sp.scale.set(l.size * (1 + .05 * Math.sin(time * 2 + l.ph)), l.size, 1); });
+      // 路灯地面光池 / 真实点光源 / 建筑窗灯 / 夜间摊市与摊主
+      if (dyn.lightPools) dyn.lightPools.forEach((p, i) => { p.mat.opacity = p.base * lampLevel * (.9 + .1 * Math.sin(time * 1.4 + i * 1.3)); });
+      if (dyn.streetLights) dyn.streetLights.forEach(s => { s.pl.intensity = s.base * lampLevel * (.93 + .07 * Math.sin(time * 2.1 + s.ph)); });
+      if (dyn.windowMats) dyn.windowMats.forEach(w => { w.mat.opacity = Math.max(0, Math.min(1, (night * .9 + twilight * .3) * w.base * (w.speed === 1 ? (.95 + .05 * Math.sin(time * .8)) : 1))); });
+      if (dyn.nightStalls) dyn.nightStalls.forEach(st => { const vis = nightLife > st.need; st.group.visible = vis; if (vis) { const k = Math.min(1, nightLife * 1.3); st.group.scale.setScalar(.86 + .14 * k); if (st.glow) st.glow.material.opacity = .62 * k * (.9 + .1 * Math.sin(time * 2.3 + st.ph)); if (st.vendor) st.vendor.position.x = -.32 + Math.sin(time * 1.8 + st.ph) * .035; } });
       if (dyn.ember) dyn.ember.intensity = .62 + .25 * Math.sin(time * 3.1) + .12 * Math.sin(time * 7.3);
       if (dyn.policeGlow) { const p = .7 + .3 * Math.sin(time * 1.8); dyn.policeGlow.intensity = .8 * p; dyn.policeGlow.color.setHex(Math.sin(time * 1.8) > 0 ? 0x6eb1ef : 0x8ba9e8); }
       // NPC 轻微呼吸/摆动
@@ -1171,6 +1237,8 @@
           const tw = t.mesh.userData.wheels; if (tw) { const spin = time * t.speed * .035; tw.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
         }
         for (const p of dyn.city.peds) {
+          const pedVisible = p.nightOnly ? nightLife > p.need : ((mins >= 300 && mins < 1080) || nightLife > (p.needBase || 0));
+          p.mesh.visible = pedVisible; if (!pedVisible) continue;
           const road = p.road; let px, py;
           if (p.axis === 'h') {
             const sx = road.pathX0 !== undefined ? road.pathX0 : road.x0 + 40, ex = road.pathX1 !== undefined ? road.pathX1 : road.x1 - 40, span = Math.max(120, ex - sx - 40);
@@ -1220,7 +1288,7 @@
       const c = dyn.city; if (!c) return { traffic: [], peds: [] };
       return {
         traffic: c.traffic.map(t => ({ x: t.x, y: t.y, axis: t.axis, len: t.length, wid: t.width })),
-        peds: c.peds.map(p => ({ x: p.x, y: p.y }))
+        peds: c.peds.filter(p => p.mesh.visible).map(p => ({ x: p.x, y: p.y }))
       };
     }
     return { id: 'realworld', group: g, update, getDynamics, dyn };
