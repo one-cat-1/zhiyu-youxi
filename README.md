@@ -155,6 +155,17 @@
   - **临街侧招牌**：非 y1 面补一块按法向旋转（n=π、e=π/2、w=−π/2）的发光 `signBoard`，从对应街道能看见楼名；y1 面主招仍由主循环绘制。
 - **性能与验收**：全部构件打 `userData.facade` 标签（frame/glass/lit/sill/base/awning/ac/pipe/balcony/blade/lamp/sign）；`city3d.mjs` 新增两条断言（精装构件总量与分角色数量），共 **23 项通过**；`night-streets`（亮窗 ≥120）与 `validate-data` 保持通过。CDP 截图核对：幸福里 B 北面（招牌/装饰门/空调/窗框）、古玩市场南面（橱窗/雨棚/灯泡/竖招）、夜晚亮窗均正确。
 
+### 14. 性能优化（BUILD 4.9）
+
+- **问题**：场景规模上来后帧时间偏高——表世界 ~1 万个对象、公寓 ~1.4 万个对象，每个对象每帧都要遍历矩阵与视锥裁剪；渲染器又一直开着 `preserveDrawingBuffer`（每帧整帧拷贝后备缓冲）、高分屏满像素比 + MSAA（填充率成倍放大），弱显存/核显机器容易「带不动」。
+- **自适应渲染分辨率**（`render3d.js` 的 `quality` / `tuneResolution()` / `applyResolution()`）：帧时间 EMA > 20ms（低于 ~50fps）连续 0.5s → 像素比降一档（×0.55–1.0，每档 −0.15），连续流畅 600 帧以上才慢慢升回；`cap` 记住「撑不住」的台阶，避免反复抖动；建图/切图后 2.5–4s 不参与统计（避免建图卡顿误判）。当前状态可在 `Game3D.info.quality`（`scale/cap/ema/ratio`）查看。无头 120Hz 模拟拖慢测试：`scale 1 → 0.85`（`ratio 1.125 → 0.956`），恢复后逐级回升到 `0.9` 并被 `cap 0.95` 限住。
+- **关闭 `preserveDrawingBuffer`**：省掉每帧整帧保留/拷贝；联机「求援实时画面」改用 `Game3D.captureShare(ctx, x, y, w, h)`（同一任务内同步渲染一帧再 `drawImage`，所以拿得到当前画面），拿不到时才回退直接 `drawImage`。
+- **隐藏场景不再参与遍历**：切地图时把非当前地图的整组从 `scene` 摘下（原先只设 `visible=false`，three 的 `updateMatrixWorld` 仍会递归全部隐藏子树）；公寓 `setFloorVisible` 也只把当前层 ±1 留在场景树里。实测公寓每帧矩阵遍历 **14,228 → 1,581 对象、3.4ms → 0.13ms**（单项加速 ~25×）。
+- **表世界静态变换冻结**：`freezeStaticTransforms(group, dynList)` 把 9000+ 个建筑/铺装/招牌网格的 `matrixAutoUpdate` 关掉，只为车流、行人、摊位（含摊主手臂）、日月、光环、标记/回响、NPC 等真正会动的对象保留（含其祖先链与子树）。同一探针验证：glow 矩阵、摊位手臂、NPC 呼吸、车流位置仍在变，静态整组矩阵不再变化。
+- **逐帧 DOM/内存瘦身**：怪物名牌首次创建时缓存子元素引用（原为每帧每只怪 4–5 次 `querySelector`），伤害跳字与名牌投影改用复用向量而不是每帧 `new Vector3`/`clone()`。
+- **MSAA 取舍**：`devicePixelRatio ≥ 1.5` 的高分屏关闭 `antialias`（像素密度本身已抗锯齿），普通屏保持开启。
+- **验收**：`city3d`、`overhaul`、`qol-overhaul`、`interior-detail`、`night-streets`、`city-people`、`phone-taxi`、`fusion`、`fusion-rules`、`core-rules`、`validate-data` 全部通过；`extra-avatars` 的「紫衣长发客行走迈步」1 项为改动前已存在的失败（`git stash` 对比同样失败）。
+
 ## 我的邻居们 · 原创便条支线
 
 自由探索时按 **N** 开关邻居面板。每次进入里世界随机选一名来客和一项委托，搜索或夜间异常后收到便条。点灯人、缝衣婆婆、收音师分别喜欢红烛、安神汤、玻璃瓶。每晚可送礼一次（偏爱 +20，否则 +5）、交付一次搜索委托（+20 和一个零件）。信任达到 20 后可向当晚来客求助一次，分别补电、恢复精神、获得诱饵。60 起显示伙伴。退出里世界显示当晚结算。

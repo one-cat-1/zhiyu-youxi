@@ -746,8 +746,15 @@
     // 补足远端灯的照明；近端沿用 zoneGlow，整栋楼只额外使用一个灯位。
     const farLamp = new T.PointLight(0xffd6a0, 0, 6, 2);
     g.add(farLamp);
-    // 楼层开关
-    function setFloorVisible(cur, state) { for (let k = 1; k <= 10; k++) floors[k].visible = Math.abs(k - cur) <= 1; outerEast.visible = true; }
+    // 楼层开关：只把当前层 ±1 留在场景树里（其余整层摧出，three 每帧不再递归/裁剪那 7 层的上千个对象）
+    function setFloorVisible(cur, state) {
+      for (let k = 1; k <= 10; k++) {
+        const fl = floors[k], show = Math.abs(k - cur) <= 1;
+        if (show) { if (fl.parent !== g) g.add(fl); fl.visible = true; }
+        else { fl.visible = false; if (fl.parent === g) g.remove(fl); }
+      }
+      outerEast.visible = true;
+    }
     // 场景暖光/关键局部光
     function zoneGlow(f, state, f2) {
       const p = state.player; const z = K.aptZone(p.x, p.y), base = baseOf(f);

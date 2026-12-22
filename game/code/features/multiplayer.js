@@ -496,7 +496,12 @@
       const sh = M.sharing; if (!sh || !online()) return;
       try {
         const g = sh.ctx; g.fillStyle = '#05070b'; g.fillRect(0, 0, 640, 360);
-        const sc = $('scene3d'); if (sc && !sc.classList.contains('hidden')) { try { g.drawImage(sc, 0, 0, 640, 360); } catch (e) { /* ignore */ } }
+        const sc = $('scene3d');
+        if (sc && !sc.classList.contains('hidden')) {
+          // 渲染器已关 preserveDrawingBuffer：优先让 3D 层同步渲染一帧再拷画布，拿不到才退回直接 drawImage
+          const cap = window.Game3D && window.Game3D.captureShare;
+          try { if (!(cap && cap(g, 0, 0, 640, 360))) g.drawImage(sc, 0, 0, 640, 360); } catch (e) { /* ignore */ }
+        }
         const a = api(); const ev = a && a.mpCurrentEvent ? a.mpCurrentEvent() : null;
         g.fillStyle = 'rgba(4,7,11,.72)'; g.fillRect(0, 288, 640, 72);
         g.fillStyle = '#dfb573'; g.font = '700 15px "Microsoft YaHei",sans-serif'; g.fillText((a && a.state && a.state.avatar ? '' : '') + '队友 ' + (M.profile.name || '') + ' 的实时画面 · ' + new Date().toLocaleTimeString(), 14, 311);

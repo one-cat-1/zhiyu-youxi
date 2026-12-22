@@ -1645,6 +1645,18 @@
         npcs: Object.values(dyn.npcs).filter(n=>n.group.visible).map(n=>({x:n.x,y:n.z}))
       };
     }
+    // 冻结城市里的静态变换（建筑/铺装/招牌/灯具 9000+ 个对象）；只给真正动的东西留 matrixAutoUpdate
+    const dynObjs = [dyn.sunGroup, dyn.moonGroup, dyn.holo, dyn.holoRing, dyn.lights && dyn.lights.moon];
+    dyn.glows.forEach(l => dynObjs.push(l.sp));
+    dyn.nightStalls.forEach(st => { dynObjs.push(st.group, st.vendor); });
+    Object.keys(dyn.npcs).forEach(k => dynObjs.push(dyn.npcs[k].group));
+    dyn.city.traffic.forEach(t => dynObjs.push(t.mesh));
+    dyn.city.peds.forEach(p => dynObjs.push(p.mesh));
+    dyn.city.playerCars.forEach(c => dynObjs.push(c.mesh));
+    dynObjs.push(dyn.city.taxiMesh);
+    (dyn.markers || []).forEach(m => dynObjs.push(m));
+    (dyn.echoes || []).forEach(m => dynObjs.push(m));
+    freezeStaticTransforms(g, dynObjs);
     return { id: 'realworld', group: g, update, getDynamics, dyn };
   };
 
@@ -1655,18 +1667,31 @@
   let worldGroup = null;
   const selfGroup = new THREE.Group();
 
+  // 自适应渲染分辨率：帧时间持续偏高就按台阶降像素比（3D 的开销主要在填充率，降分辨率最直接）；
+  // 连续很长时间都很流畅才逐级升回上限；scale 是当前画质系数（乘在基线像素比上），cap 是“撑不住”台阶的上限。
+  const quality = { scale: 1, cap: 1, min: .55, ema: 16.7, last: 0, holdUntil: 0, quietUntil: 0, slowN: 0, fastN: 0, apply: null };
+
   function ensureScene() {
     if (engine.scene) return;
     const canvas = engine.canvas;
-    engine.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-    // 标题阶段画布隐藏，按舞台实际显示宽度匹配物理像素，最高 2560×1440。
-    function syncResolution() {
-      const width = canvas.parentElement.getBoundingClientRect().width;
-      const ratio = clamp(Math.round(width * window.devicePixelRatio / 16) * 16 / W, 1, 2);
-      if (ratio !== engine.renderer.getPixelRatio()) engine.renderer.setPixelRatio(ratio);
+    // 高分屏（DPR ≥ 1.5）像素本身够密，关掉 MSAA 多重采样省掉每次解析的显存与带宽；普通屏保留抗锯齿。
+    // preserveDrawingBuffer 关闭：它会让浏览器每帧整帧拷贝/保留后备缓冲；求援画面共享改用 captureShare() 同步抓帧。
+    const hiDPI = (window.devicePixelRatio || 1) >= 1.5;
+    engine.renderer = new THREE.WebGLRenderer({ canvas, antialias: !hiDPI, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    // 标题阶段画布隐藏，按舞台实际显示宽度匹配物理像素，最高 2560×1440；再乘自适应画质系数。
+    function baseRatio() {
+      const host = canvas.parentElement || canvas;
+      const width = (host.getBoundingClientRect().width) || W;
+      return clamp(Math.round(width * (window.devicePixelRatio || 1) / 16) * 16 / W, 1, 2);
     }
-    syncResolution();
-    window.addEventListener('resize', syncResolution);
+    function applyResolution() {
+      const ratio = Math.max(.5, Math.min(2, baseRatio() * quality.scale));
+      if (Math.abs(ratio - engine.renderer.getPixelRatio()) > .002) engine.renderer.setPixelRatio(ratio);
+    }
+    quality.apply = applyResolution;
+    quality.apply();
+    quality.quietUntil = performance.now() + 4000;
+    window.addEventListener('resize', quality.apply);
     engine.renderer.setSize(W, H, false);
     engine.renderer.outputEncoding = THREE.sRGBEncoding;
     engine.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1700,6 +1725,47 @@
     engine.selfRig = makeHeldRig(0x4b3a35, false); engine.selfRig.group.visible = false;
     engine.debug.threeRev = THREE.REVISION;
   }
+  // 每帧末尾调一次：ema > 20ms（低于 ~50fps）连续 0.5s 就降一档；ema < 18ms 持续很长时间才往回升。
+  function tuneResolution() {
+    const now = performance.now();
+    const d = quality.last ? now - quality.last : 0;
+    quality.last = now;
+    if (!(d > 4 && d < 200)) return; // 切后台、首次卡顿尖峰不参与统计
+    quality.ema += (d - quality.ema) * .08;
+    if (now < quality.quietUntil) { quality.slowN = 0; return; } // 建图/切图后的卡顿期不计入
+    const slow = quality.ema > 20, fast = quality.ema < 18;
+    quality.slowN = slow ? quality.slowN + 1 : 0;
+    if (fast) quality.fastN++; else if (slow) quality.fastN = 0;
+    if (now < quality.holdUntil || !quality.apply) return;
+    if (quality.slowN > 45 && quality.scale > quality.min) {
+      quality.cap = Math.min(quality.cap, quality.scale - .05);
+      quality.scale = Math.max(quality.min, quality.scale - .15);
+      quality.holdUntil = now + 1500; quality.slowN = 0; quality.fastN = 0; quality.ema = 16.7; quality.apply();
+    } else if (quality.fastN > 600) {
+      quality.fastN = 0;
+      if (quality.scale < quality.cap) { quality.scale = Math.min(quality.cap, quality.scale + .05); quality.holdUntil = now + 3000; quality.apply(); }
+      else if (quality.cap < 1) quality.cap = Math.min(1, quality.cap + .05); // 长时间流畅才放宽上限，避免反复试错
+    }
+  }
+
+  // 求援画面共享：在同一个任务里同步渲染一帧并立刻画进 2D 画布，因此渲染器不必开 preserveDrawingBuffer。
+  function captureShare(ctx, dx, dy, dw, dh) {
+    if (!engine.renderer || !engine.scene || !engine.camera) return false;
+    try { engine.renderer.render(engine.scene, engine.camera); ctx.drawImage(engine.canvas, dx || 0, dy || 0, dw || 640, dh || 360); return true; } catch (e) { return false; }
+  }
+
+  // 静态变换冻结：表世界 9000+ 个建筑/铺装/招牌网格永远不动，冻结后 three 每帧不再为它们重算本地矩阵；
+  // 只有动态物（车流、行人、摊位、标记、日月等）保留 matrixAutoUpdate。
+  function freezeStaticTransforms(root, dynamicList) {
+    root.updateMatrixWorld(true);
+    root.traverse(o => { o.matrixAutoUpdate = false; });
+    for (const obj of dynamicList) {
+      if (!obj) continue;
+      for (let p = obj; p; p = p.parent) { if (p.matrixAutoUpdate === false) { p.matrixAutoUpdate = true; if (p !== obj) p.updateMatrix(); } }
+      obj.traverse(c => { c.matrixAutoUpdate = true; });
+    }
+  }
+
   function applyCameraLighting(mapId) {
     if (mapId === 'apartment') { engine.scene.background = new THREE.Color(0x05070b); engine.scene.fog = new THREE.FogExp2(0x05070b, 0.022); engine.scene.fog.color.setHex(0x05070b); }
     else if (mapId === 'indoor') { engine.scene.background = new THREE.Color(0x15110f); engine.scene.fog = new THREE.FogExp2(0x171310, 0.011); engine.scene.fog.color.setHex(0x171310); }
@@ -2126,7 +2192,9 @@
     }
   }
   const enemyLabelPool = new Map();
+  const labelSeen = new Set(), labelList = [], labelVec = new THREE.Vector3();
   const damageNumberPool = [];
+  const damageVec = new THREE.Vector3();
   function spawnDamageNumber(px, py, amount, opts) {
     opts = opts || {}; const root = document.getElementById('damageLayer'); if (!root) return false;
     const now = performance.now(), amt = Math.round(Number(amount) || 0), shield = Math.round(Number(opts.shield) || 0);
@@ -2146,7 +2214,7 @@
     for (let i = damageNumberPool.length - 1; i >= 0; i--) {
       const d = damageNumberPool[i], age = now - d.born, t = age / d.life;
       if (t >= 1) { try { d.el.remove(); } catch (e) { /* ignore */ } damageNumberPool.splice(i, 1); continue; }
-      const v = d.world.clone().project(cam);
+      const v = damageVec.copy(d.world).project(cam);
       if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { d.el.style.opacity = '0'; continue; }
       const left = (v.x * .5 + .5) * 100 + d.drift * t / W * 100;
       const top = (-v.y * .5 + .5) * 100 - d.rise * (1 - Math.pow(1 - t, 2)) / H * 100;
@@ -2161,35 +2229,44 @@
     const wr = window.__WMRS__;
     if (state.map !== 'apartment' || (runtime && runtime.dying) || (wr && wr.ui && (wr.ui.modal || (wr.ui.screen !== 'playing' && wr.ui.screen !== 'dialog')))) { root.style.display = 'none'; return; }
     root.style.display = 'block';
-    const cam = engine.camera, seen = new Set(), list = (runtime.enemies || []).slice();
-    if (runtime.tvWraith && !runtime.tvWraith.dead && runtime.tvGhost) list.push(runtime.tvWraith);
-    for (const e of list) {
+    const cam = engine.camera;
+    labelSeen.clear(); labelList.length = 0;
+    const src = runtime.enemies || [];
+    for (let i = 0; i < src.length; i++) labelList.push(src[i]);
+    if (runtime.tvWraith && !runtime.tvWraith.dead && runtime.tvGhost) labelList.push(runtime.tvWraith);
+    for (const e of labelList) {
       if (!e || e.dead) continue;
       let wx, wz, wy;
       if (e.def === D.ENEMY_MAP.tv_wraith && runtime.tvGhost) { const q = apos(runtime.tvGhost.x, runtime.tvGhost.y, 2.2); wx = q.x; wy = q.y; wz = q.z; }
       else { const def = e.def || {}; const h = (e.defId === 'ku' || e.defId === 'yingyue') ? 1.45 : (e.boss ? 2.45 : 2.08); const q = apos(e.x, e.y, h); wx = q.x; wy = q.y; wz = q.z; }
-      const v = new THREE.Vector3(wx, wy, wz).project(cam);
-      if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.18 || Math.abs(v.y) > 1.15) { const old = enemyLabelPool.get(e.uid); if (old) old.style.display = 'none'; continue; }
-      let el = enemyLabelPool.get(e.uid);
-      if (!el) {
-        el = document.createElement('div'); el.className = 'enemy-label';
+      const v = labelVec.set(wx, wy, wz).project(cam);
+      if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.18 || Math.abs(v.y) > 1.15) { const old = enemyLabelPool.get(e.uid); if (old) old.el.style.display = 'none'; continue; }
+      let rec = enemyLabelPool.get(e.uid);
+      if (!rec) {
+        const el = document.createElement('div'); el.className = 'enemy-label';
         el.innerHTML = '<span class="el-name"></span><div class="el-hp"><i></i></div><span class="el-hpnum"></span><div class="el-shield"><i></i></div><div class="el-state"></div>';
-        root.appendChild(el); enemyLabelPool.set(e.uid, el);
+        root.appendChild(el);
+        // DOM 引用缓存一次，之后每帧不再 querySelector（怪物多时省下大量 DOM 查找）
+        rec = { el, name: el.querySelector('.el-name'), hp: el.querySelector('.el-hp i'), hpNum: el.querySelector('.el-hpnum'), shRow: el.querySelector('.el-shield'), shBar: el.querySelector('.el-shield i'), st: el.querySelector('.el-state'), nm: '', num: '', state: '' };
+        enemyLabelPool.set(e.uid, rec);
       }
+      const el = rec.el;
       el.style.display = 'flex'; el.style.left = ((v.x * .5 + .5) * 100).toFixed(2) + '%'; el.style.top = ((-v.y * .5 + .5) * 100).toFixed(2) + '%';
       const specter = e.def && e.def.category === 'specter';
       el.classList.toggle('specter', !!specter); el.classList.toggle('alien', !specter);
       const nm = (e.name || (e.def && e.def.name) || '异常') + (e.boss ? ' · BOSS' : e.elite ? ' · 精英' : '');
-      const nameEl = el.querySelector('.el-name'); if (nameEl.textContent !== nm) nameEl.textContent = nm;
-      const hpFill = el.querySelector('.el-hp i'); hpFill.style.width = Math.max(0, Math.min(100, (e.hp / Math.max(1, e.maxHp)) * 100)).toFixed(1) + '%';
-      const hpNum = el.querySelector('.el-hpnum'); if (hpNum) hpNum.textContent = Math.max(0, Math.ceil(e.hp)) + ' / ' + Math.max(1, Math.ceil(e.maxHp));
-      const shRow = el.querySelector('.el-shield'), sh = e.shield || 0, msh = e.maxShield || 0;
-      shRow.style.display = msh > 0 ? 'block' : 'none'; if (msh > 0) shRow.querySelector('i').style.width = Math.max(0, Math.min(100, sh / msh * 100)).toFixed(1) + '%';
+      if (rec.nm !== nm) { rec.nm = nm; rec.name.textContent = nm; }
+      rec.hp.style.width = Math.max(0, Math.min(100, (e.hp / Math.max(1, e.maxHp)) * 100)).toFixed(1) + '%';
+      const num = Math.max(0, Math.ceil(e.hp)) + ' / ' + Math.max(1, Math.ceil(e.maxHp));
+      if (rec.num !== num) { rec.num = num; rec.hpNum.textContent = num; }
+      const sh = e.shield || 0, msh = e.maxShield || 0, shOn = msh > 0 ? 'block' : 'none';
+      if (rec.shRow.style.display !== shOn) rec.shRow.style.display = shOn;
+      if (msh > 0) rec.shBar.style.width = Math.max(0, Math.min(100, sh / msh * 100)).toFixed(1) + '%';
       let st = '游荡'; if (e.alerted) st = e.state === 'telegraph' ? '蓄力攻击' : e.state === 'recover' ? '收招' : e.state === 'stagger' ? '硬直' : '追击';
-      const stEl = el.querySelector('.el-state'); if (stEl.textContent !== st) stEl.textContent = st;
-      seen.add(e.uid);
+      if (rec.state !== st) { rec.state = st; rec.st.textContent = st; }
+      labelSeen.add(e.uid);
     }
-    for (const [uid, el] of enemyLabelPool) { if (!seen.has(uid)) { el.remove(); enemyLabelPool.delete(uid); } }
+    for (const [uid, rec] of enemyLabelPool) { if (!labelSeen.has(uid)) { rec.el.remove(); enemyLabelPool.delete(uid); } }
   }
   // 清理旧标签池，避免切换地图后残留
 
@@ -2202,11 +2279,22 @@
         if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null };
         if (window.Game3DIndoor.currentId !== want) { window.Game3DIndoor.currentId = want; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } engine.currentMap = null; }
       }
-      if (map !== engine.currentMap) { ensureBuilt(map); applyCameraLighting(map); for (const k in engine.built) engine.built[k].group.visible = (k === map); engine.currentMap = map; }
+      if (map !== engine.currentMap) {
+        ensureBuilt(map); applyCameraLighting(map);
+        // 只为当前地图保留场景树节点：其余地图整组从 scene 摧出，three 每帧不再遍历、裁剪它们上万个对象
+        for (const k in engine.built) {
+          const gr = engine.built[k].group, on = k === map;
+          if (on) { if (gr.parent !== engine.scene) engine.scene.add(gr); gr.visible = true; }
+          else { gr.visible = false; if (gr.parent === engine.scene) engine.scene.remove(gr); }
+        }
+        engine.currentMap = map;
+        quality.quietUntil = performance.now() + 2500; quality.slowN = 0; quality.fastN = 0;
+      }
       setCameraFromState(state, runtime, sec);
       update(sec, state, runtime, dt || 0.016);
       engine.renderer.render(engine.scene, engine.camera);
       engine.debug.frames++; engine.debug.calls = engine.renderer.info.render.calls;
+      tuneResolution();
     } catch (e) { console.error('3D 渲染错误', e); engine.error = e; }
   }
 
@@ -2214,8 +2302,8 @@
   function enterIndoor(id) { if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null }; window.Game3DIndoor.currentId = id || 'home'; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } if (engine.currentMap === 'indoor') engine.currentMap = null; }
 
   function getRealDynamics() { try { const b = engine.built && engine.built.realworld; return b && b.getDynamics ? b.getDynamics() : { traffic: [], peds: [] }; } catch (e) { return { traffic: [], peds: [] }; } }
-  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics, enterIndoor, spawnDamageNumber,
-    get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible) }; } };
+  window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics, enterIndoor, spawnDamageNumber, captureShare,
+    get info() { const rt = engine.runtime; return { three: THREE.REVISION, map: engine.currentMap, calls: engine.debug.calls, frames: engine.debug.frames, error: engine.error ? String(engine.error) : null, floor: engine.currentFloor, viewMode: rt ? rt.viewMode : 'first', thirdPerson: !!engine.thirdPerson, cam3p: rt && rt.cam3p ? Object.assign({}, rt.cam3p) : null, selfVisible: !!(selfGroup && selfGroup.visible), quality: { scale: +quality.scale.toFixed(2), cap: +quality.cap.toFixed(2), ema: +quality.ema.toFixed(1), ratio: engine.renderer ? +engine.renderer.getPixelRatio().toFixed(3) : 0 } }; } };
 
   // 供公寓生成器使用的工具箱
   window.Game3DKit = {
