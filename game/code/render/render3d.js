@@ -952,7 +952,9 @@
         const pool = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 7.4), new THREE.MeshBasicMaterial({ map: dyn.poolTex, color: 0xffb76c, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
         pool.rotation.x = -Math.PI / 2; pool.position.set(0, .058, .38); pool.renderOrder = 2; lg.add(pool); dyn.lightPools.push({ mat: pool.material, base: .62 });
       }
-      if (dyn.streetLights.length < 18) { const pl = new THREE.PointLight(0xffb96f, 0, 23, 2); pl.position.set(0, 4.95, .8); lg.add(pl); dyn.streetLights.push({ pl, base: 1.25, ph: dyn.streetLights.length * 1.9 }); }
+      // 注意：这里不能新增真实 PointLight。Three.js 会把全场景所有点光源编进同一着色器，
+      // 原有 8 盏 + 每根路灯 1 盏会把部分显卡的片元 uniform 上限撑爆，导致整片表世界变黑。
+      // 路灯照明全部改用无光照成本的加法混合地面光池 + 灯头光晕（MeshBasicMaterial/Sprite），并配合提亮的月光与半球光。
       g.add(lg);
     }
     function makeNightStall(px, py, accent, seed) {
