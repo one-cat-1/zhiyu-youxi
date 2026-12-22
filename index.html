@@ -72,6 +72,7 @@
         <div id="nightSense" hidden></div>
         <div id="blackboxCountdown" class="blackbox-countdown hidden">黑盒撤离 03:48</div>
         <div class="hud-state">
+          <button class="hud-bp-btn phone-hud-btn" data-action="open-phone" title="打开手机：支付通 / 打车（P）"><kbd>P</kbd> 手机 <span id="phoneBadge" class="attr-badge hidden"></span></button>
           <button class="hud-bp-btn attr-hud-btn" data-action="open-attrs" title="打开属性加点面板（U）"><kbd>U</kbd> 属性 <span id="hudAttrBadge" class="attr-badge hidden"></span></button>
           <button class="hud-bp-btn" data-action="open-backpack" title="打开背包（B）"><kbd>B</kbd> 背包</button>
           <span id="lightState" class="pill on">手电 开</span>
@@ -107,6 +108,7 @@
           <span><kbd>C</kbd> 潜行</span>
           <span><kbd>Shift</kbd> 奔跑</span>
           <span><kbd>B</kbd> 背包</span>
+          <span><kbd>P</kbd> 手机 / 打车</span>
           <span><kbd>U</kbd> 属性加点</span>
           <span><kbd>Q</kbd>/<kbd>R</kbd> 主动技能</span>
           <span><kbd>T</kbd> 444 聊天室</span>
@@ -135,6 +137,14 @@
           <div class="dh-bar"><i id="driveFuelFill" style="width:100%"></i></div>
           <div class="dh-help"><kbd>W</kbd>油门 <kbd>S</kbd>刹车/倒车 <kbd>A</kbd>/<kbd>D</kbd>转向 <kbd>空格</kbd>手刹漂移 <kbd>C</kbd>视角 <kbd>H</kbd>低速下车</div>
           <div id="driveNotice" class="dh-notice">行驶在五片区城区 · 注意行人与社会车辆</div>
+        </div>
+        <div id="taxiHud" class="taxi-hud hidden" aria-live="off">
+          <div class="tx-top"><span class="dh-kicker">🚕 出租车 · 行程中</span><span class="tx-fare">已付 <b id="taxiHudFare">¥0</b></span></div>
+          <div class="tx-dest">前往 <b id="taxiHudDest">目的地</b></div>
+          <div class="tx-speed"><b id="taxiHudSpeed">46</b><span>km/h · 沿道路行驶</span></div>
+          <div class="tx-row"><span>剩余 <b id="taxiHudRemain">0 m</b></span><span>约 <b id="taxiHudEta">1 分钟</b></span></div>
+          <div class="tx-from">上车点：<span id="taxiHudFrom">—</span></div>
+          <div class="tx-note">到站自动下车 · 支付通已扣款 · 行程中不可取消</div>
         </div>
       </div>
 
@@ -207,7 +217,7 @@
           <span>系统状态：内测进行中 · 权限编号 00000</span>
         </div>
         <div class="title-disclaimer">灵感来源：《我的治愈系游戏》前一百章 · 非商业同人互动作品</div>
-        <div class="title-version">BUILD 3.0 → BUILD 4.4 · 融合版 · 32 个精装修室内 3D / 伤害跳字 / 进屋经营 / 24 小时昼夜 / 3D 驾驶 · 主动怪物 / 战斗 / 严格黑盒 · 建议佩戴耳机 · 键鼠操作</div>
+        <div class="title-version">BUILD 3.0 → BUILD 4.5 · 融合版 · 手机 / 支付通 / 预约打车 · 32 个精装修室内 3D / 伤害跳字 / 进屋经营 / 24 小时昼夜 / 3D 驾驶 · 建议佩戴耳机 · 键鼠操作</div>
         <div class="title-scan"></div>
       </section>
 
@@ -274,6 +284,7 @@
   <script src="game/code/features/fusion.js"></script>
   <script src="game/code/features/combat.js"></script>
   <script src="game/code/features/driving.js"></script>
+  <script src="game/code/features/phone.js"></script>
   <script src="game/code/core/game.js"></script>
 </body>
 </html>

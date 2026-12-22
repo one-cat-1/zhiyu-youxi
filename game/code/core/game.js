@@ -36,7 +36,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     viewMode: 'first', cam3p: null, myRunning: false };
   let ui = { screen: 'title', modal: null, collapsed: null, dialog: null, ending: null, keys: {}, mirror: null, trial: null, bannerT: null, overlayT: null, journalTab: 'tasks', bpFilter: 'all', bpSel: 'candle', seenCine: {} };
   let meta = { endings: [], avatar: null, playerName: '' };
-  let fusion = null, combat = null, driving = null;
+  let fusion = null, combat = null, driving = null, phone = null;
 
   // —— 鼠标灵敏度（第一/第三人称环视）：0.15×–2.5×；默认 0.45×，旧版默认 1.0× 存档读取时自动减半迁移 ——
   const LOOK_KEY = 'wmrs_look_v1', LOOK_SENS_MIN = 0.15, LOOK_SENS_MAX = 2.5, LOOK_SENS_DEFAULT = 0.45;
@@ -283,12 +283,15 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function updatePointerHud() {
     const driveOn = !!(driving && driving.isActive && driving.isActive());
-    const playing = use3D && !driveOn && (ui.screen === 'playing' || ui.screen === 'dialog') && !modalBlocksWorld();
+    const taxiOn = !!(phone && phone.isRiding && phone.isRiding());
+    const playing = use3D && !driveOn && !taxiOn && (ui.screen === 'playing' || ui.screen === 'dialog') && !modalBlocksWorld();
     if (fpCrosshair) fpCrosshair.classList.toggle('hidden', !(playing && runtime.viewMode !== 'third'));
     if (fpPrompt) {
-      const show = playing && runtime.nearest && runtime.nearest.promptLabel;
+      let promptLabel = runtime.nearest && runtime.nearest.promptLabel;
+      if (phone && phone.pickupPrompt) { const tp = phone.pickupPrompt(); if (tp) promptLabel = tp; }
+      const show = playing && promptLabel;
       fpPrompt.classList.toggle('hidden', !show);
-      if (show && fpPromptText) fpPromptText.textContent = runtime.nearest.promptLabel || runtime.nearest.label || '';
+      if (show && fpPromptText) fpPromptText.textContent = promptLabel || '';
     }
     // 首次引导大卡片只在玩家还没成功锁定过鼠标时出现；之后对话/界面释放过鼠标，也不会反复弹“点击画面”
     if (fpMouseHint) fpMouseHint.classList.toggle('hidden', !(playing && !pointerLocked && !runtime.lockHintDone));
@@ -296,6 +299,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function applyMouseLook(dx, dy, kx, ky) {
     if ((ui.screen !== 'playing' && ui.screen !== 'dialog') || modalBlocksWorld() || !use3D) return;
     if (driving && driving.isActive && driving.isActive()) return;
+    if (phone && phone.isRiding && phone.isRiding()) return;
     const p = state.player;
     const s = lookSens;
     p.yaw = (Number(p.yaw) || 0) - (Number(dx) || 0) * (kx || .0022) * s;
@@ -483,6 +487,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   fusion = window.GameFusion ? window.GameFusion.create(fusionHost) : null;
   combat = window.GameCombat ? window.GameCombat.create(fusionHost) : null;
   driving = window.GameDriving ? window.GameDriving.create(fusionHost) : null;
+  phone = window.GamePhone ? window.GamePhone.create(fusionHost) : null;
   function watcherActive(def) {
     if (def.requiresFlag && !state.flags[def.requiresFlag]) return false;
     if (def.disableFlag && state.flags[def.disableFlag]) return false;
@@ -969,7 +974,16 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (fusion) {
       const fev = fusion.tick(dt, time, state, runtime);
       if (fev && fev.purge) { triggerBlackboxPurge(fev.mode); return; }
-      if (ui.modal && !isDockedModal(ui.modal)) return;
+    }
+    // 手机叫车：即使手机界面打开，出租车仍按约定时间在表世界道路上赶往/等候上车点
+    if (phone && !(driving && driving.isActive && driving.isActive()) && (!ui.modal || isDockedModal(ui.modal) || ui.modal.type === 'phone')) {
+      try { phone.tick(dt, time); } catch (e) { console.warn('手机/出租车更新失败', e); }
+    }
+    if (ui.modal && !isDockedModal(ui.modal)) return;
+    if (phone && phone.isRiding && phone.isRiding()) {
+      runtime.hudT -= dt;
+      if (runtime.hudT <= 0) { runtime.hudT = 0.1; updateHUD(); }
+      return;
     }
     if (driving && driving.isActive && driving.isActive()) {
       driving.update(dt);
@@ -1173,6 +1187,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function interact() {
     if (ui.screen !== 'playing' || ui.modal || ui.dialog) return;
     if (runtime.dying) return;
+    if (phone && phone.tryBoard && phone.tryBoard()) return;
     if (runtime.hideEvent && runtime.hideEvent.active) {
       // 躲藏中靠近房门按 E = 主动开门出去 → 门外的无面鬼会直接抓住你
       const h = runtime.hideEvent, d = Math.hypot(state.player.x - h.door.x, state.player.y - h.door.y);
@@ -1721,6 +1736,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     updateEquipHud();
     if (fusion) { try { fusion.updateHUD(state, runtime); } catch (e) { console.warn('融合版 HUD 更新失败', e); } }
     if (combat) { try { combat.updateHUD(); } catch (e) { console.warn('战斗 HUD 更新失败', e); } }
+    if (phone) { try { phone.updateHUD(state); } catch (e) { console.warn('手机 HUD 更新失败', e); } }
     if (stage) stage.classList.toggle('skin-real', state.map === 'realworld' || state.map === 'indoor');
     if (ui.screen === 'playing' || ui.screen === 'dialog') hud.classList.remove('hidden'); else hud.classList.add('hidden');
   }
@@ -1882,7 +1898,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>先运行「开始联机.bat」。打开标题界面「联机模式 · 双人」会自动搜索同一局域网里运行本游戏的附近设备：一方点「让附近设备找到我」，另一方在「附近设备」列表点「⚡ 一键匹配」即直接配对并一起进入游戏；也可仍用「4 位房间号」手动创建/加入（手动创建的房间也会出现在附近设备的「一键加入」里）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：全量台词由 MiMo 语音合成预先配音、随仓库离线打包（每个角色有专属音色与情绪表演，听得出是谁在说、也听得出他在怕还是在疼）；<b>旁白（叙述文字）只显示不出声</b>，只给人物要说的话配音（整句都是引号对白的人物原话仍会播）。台词表以外的句子回退到浏览器内置中文语音合成，再没有就降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-fusion"><h4>融合版 · 室内 / 战斗 / 管理 / 昼夜</h4><p><b>近战与装备栏：</b>屏幕左下常驻生命值（受击扣精神，归零昏厥）；底部装备栏可点击武器槽切换已有武器，也可按 <kbd>[</kbd>/<kbd>]</kbd> 或滚轮切换；<kbd>1</kbd>–<kbd>5</kbd> 快捷使用红烛/安神汤/招牌菜/戒指/护身符。装备武器或使用物品时，第一/第三人称右手会出现对应模型并随轻击、重击、格挡、闪避真实摆动。蹲行未被察觉时从背后偷袭伤害 ×2。怪物头顶常驻姓名、血条与护盾条，并在血条下方显示“剩余 / 上限”精确血量；玩家攻击时会弹出伤害跳字（暴击/重击/偷袭更大更醒目，护盾吸收另显示蓝字）；所有外来畸变主动游荡、攻击并可通过楼梯跨楼层追击，剧情友善 BOSS 在交谈阶段保持可交流，进入屠戮路线或被攻击后开战。攻击悲剧亡魂会永久毁坏对应物证并走屠戮专属结局。</p><p><b>经营必须亲自到房屋室内（Y 只做总览）：</b>按 Y 打开今日待办只查看状态与入夜准备；点“演员事业/居所/车库/店铺/研发/档案/图鉴”只会把你送到对应房屋。必须在 3D 室内走到柜台、展车、摄影机、终端或档案架旁按 E 打开业务面板，才能试镜、买家具/房产/车辆、开店、雇人、立项、研发或归档——在大厅待办点文字或在错误房屋直接派发动作都会被拒绝。按 U 打开独立属性加点面板，把升级获得的点数真实加进体力/脑力/魅力/幸运；按 B 打开背包，背包与 HUD 都会显示当前现金和香火。</p><p><b>昼夜、室内与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，表世界走完整 24 小时：06:00 日出、12:00 蓝天正午、18:00 日落，黄昏/月夜/清晨之间天色、太阳月亮、光照、雾与街灯连续变化；HUD 显示 24 小时制时间与时段。白昼 06:00–23:59，午夜 00:00–04:00 黑盒窗口开启。完成看电视后严格生效，无需先打开今日待办：白昼戴头盔会被拒绝；午夜后仍在现实会在画面顶部显示侵蚀倒计时，到 04:00 仍未赴约触发「黑盒侵蚀」；若在里世界，04:00 仍滞留触发「黑盒抹杀」。两者都会造成永久属性/物品损失并强制回现实清晨。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉。五片区 3D 城区每栋房屋与玩家出租屋都有可步行进入的 3D 室内，走到柜台、设备、终端、病床、档案架或游戏头盔旁按 E 直接使用对应玩法或回到街上；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话 / 进入室内或使用热点</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>[</kbd>/<kbd>]</kbd>或滚轮 切换武器</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-fusion"><h4>融合版 · 室内 / 战斗 / 管理 / 昼夜</h4><p><b>近战与装备栏：</b>屏幕左下常驻生命值（受击扣精神，归零昏厥）；底部装备栏可点击武器槽切换已有武器，也可按 <kbd>[</kbd>/<kbd>]</kbd> 或滚轮切换；<kbd>1</kbd>–<kbd>5</kbd> 快捷使用红烛/安神汤/招牌菜/戒指/护身符。装备武器或使用物品时，第一/第三人称右手会出现对应模型并随轻击、重击、格挡、闪避真实摆动。蹲行未被察觉时从背后偷袭伤害 ×2。怪物头顶常驻姓名、血条与护盾条，并在血条下方显示“剩余 / 上限”精确血量；玩家攻击时会弹出伤害跳字（暴击/重击/偷袭更大更醒目，护盾吸收另显示蓝字）；所有外来畸变主动游荡、攻击并可通过楼梯跨楼层追击，剧情友善 BOSS 在交谈阶段保持可交流，进入屠戮路线或被攻击后开战。攻击悲剧亡魂会永久毁坏对应物证并走屠戮专属结局。</p><p><b>经营必须亲自到房屋室内（Y 只做总览）：</b>按 Y 打开今日待办只查看状态与入夜准备；点“演员事业/居所/车库/店铺/研发/档案/图鉴”只会把你送到对应房屋。必须在 3D 室内走到柜台、展车、摄影机、终端或档案架旁按 E 打开业务面板，才能试镜、买家具/房产/车辆、开店、雇人、立项、研发或归档——在大厅待办点文字或在错误房屋直接派发动作都会被拒绝。按 U 打开独立属性加点面板，把升级获得的点数真实加进体力/脑力/魅力/幸运；按 B 打开背包，背包与 HUD 都会显示当前现金和香火；按 P（或 HUD「手机」）打开手机：在「打车」里选约定上车路口、目的地区域/店铺与时间后确认叫车，车费按实际道路里程计算并立即从支付通扣款，出租车会按约定时钟沿马路开来接你，走到车旁按 E 上车并在到站后自动下车；「支付通」页随时显示当前现金余额和扣款/退款账单。</p><p><b>昼夜、室内与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，表世界走完整 24 小时：06:00 日出、12:00 蓝天正午、18:00 日落，黄昏/月夜/清晨之间天色、太阳月亮、光照、雾与街灯连续变化；HUD 显示 24 小时制时间与时段。白昼 06:00–23:59，午夜 00:00–04:00 黑盒窗口开启。完成看电视后严格生效，无需先打开今日待办：白昼戴头盔会被拒绝；午夜后仍在现实会在画面顶部显示侵蚀倒计时，到 04:00 仍未赴约触发「黑盒侵蚀」；若在里世界，04:00 仍滞留触发「黑盒抹杀」。两者都会造成永久属性/物品损失并强制回现实清晨。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉。五片区 3D 城区每栋房屋与玩家出租屋都有可步行进入的 3D 室内，走到柜台、设备、终端、病床、档案架或游戏头盔旁按 E 直接使用对应玩法或回到街上；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话 / 进入室内或使用热点</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>P</kbd>手机 / 打车</span><span><kbd>U</kbd>属性加点</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>[</kbd>/<kbd>]</kbd>或滚轮 切换武器</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
@@ -1894,7 +1910,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const au = A.getState();
     const vo = V ? V.getState() : { enabled: false, rate: 1, zhVoices: [], ttsAvailable: false };
     const voiceMode = (vo.clips && vo.clips.available) ? `MiMo 本地配音 · ${vo.clips.size} 条` : (vo.ttsAvailable ? `浏览器中文语音 · ${vo.zhVoices.length} 个` : '程序化角色音色（未找到中文 TTS）');
-    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · ${formatClock(state.worldMinutes)} · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="open-dayplan-from-pause">休整 · 经营 · 待办（Y）</button><button class="ghost-btn" data-action="open-attrs">属性加点（U）</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音 · 语音 · 操作手感</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><div class="setting-row"><span>视角灵敏度 <b id="lookSensVal">${lookSens.toFixed(2)}×</b></span><input id="lookSensSlider" type="range" min="${Math.round(LOOK_SENS_MIN * 100)}" max="${Math.round(LOOK_SENS_MAX * 100)}" step="5" value="${Math.round(lookSens * 100)}"></div><div class="look-presets"><span>快速预设</span><button class="ghost-btn small" data-action="look-preset" data-sens="0.25">很稳 0.25×</button><button class="ghost-btn small" data-action="look-preset" data-sens="0.45">默认 0.45×</button><button class="ghost-btn small" data-action="look-preset" data-sens="0.75">灵活 0.75×</button><button class="ghost-btn small" data-action="look-preset" data-sens="1.2">快速 1.2×</button></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用随游戏打包的 MiMo 配音（离线可用、带情绪与角色声线），<b>旁白只显示文字、不出声</b>，只给人物台词配音；未命中时回退到浏览器内置中文语音，再没有则切换为每个角色不同的程序化音色。当前：${esc(voiceMode)}。建议佩戴耳机。<br><b>视角灵敏度默认 0.45×（已比旧版 1.00× 降低一半以上）</b>，同时作用于指针锁定环视、按住左键拖动回退与第三人称镜头；若仍觉得转太快可调到 0.15×。实时生效并立即保存；也可以点上方预设按钮。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
+    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · ${formatClock(state.worldMinutes)} · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="open-dayplan-from-pause">休整 · 经营 · 待办（Y）</button><button class="ghost-btn" data-action="open-attrs">属性加点（U）</button><button class="ghost-btn" data-action="open-phone">手机 · 支付通 / 打车（P）</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音 · 语音 · 操作手感</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><div class="setting-row"><span>视角灵敏度 <b id="lookSensVal">${lookSens.toFixed(2)}×</b></span><input id="lookSensSlider" type="range" min="${Math.round(LOOK_SENS_MIN * 100)}" max="${Math.round(LOOK_SENS_MAX * 100)}" step="5" value="${Math.round(lookSens * 100)}"></div><div class="look-presets"><span>快速预设</span><button class="ghost-btn small" data-action="look-preset" data-sens="0.25">很稳 0.25×</button><button class="ghost-btn small" data-action="look-preset" data-sens="0.45">默认 0.45×</button><button class="ghost-btn small" data-action="look-preset" data-sens="0.75">灵活 0.75×</button><button class="ghost-btn small" data-action="look-preset" data-sens="1.2">快速 1.2×</button></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用随游戏打包的 MiMo 配音（离线可用、带情绪与角色声线），<b>旁白只显示文字、不出声</b>，只给人物台词配音；未命中时回退到浏览器内置中文语音，再没有则切换为每个角色不同的程序化音色。当前：${esc(voiceMode)}。建议佩戴耳机。<br><b>视角灵敏度默认 0.45×（已比旧版 1.00× 降低一半以上）</b>，同时作用于指针锁定环视、按住左键拖动回退与第三人称镜头；若仍觉得转太快可调到 0.15×。实时生效并立即保存；也可以点上方预设按钮。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
   }
 
   // ---------- 属性加点面板（H / HUD「属性」） ----------
@@ -2066,6 +2082,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'ending': cls = 'modal-card ending-card'; html = endingHTML(m.ending); break;
       case 'backpack': cls = 'modal-card large'; html = backpackHTML(); break;
       case 'attrs': cls = 'modal-card large'; html = attrsHTML(); break;
+      case 'phone': cls = 'modal-card medium phone-modal-card'; html = phone ? phone.html(m) : ''; break;
       case 'chat': cls = 'modal-card large'; html = chatHTML(); break;
       case 'avatar': cls = 'modal-card wide'; html = avatarHTML(m); break;
       case 'avatarPreview': cls = 'modal-card wide'; html = avatarPreviewHTML(m); break;
@@ -2101,6 +2118,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (ui.screen === 'playing') openBackpack();
   }
   function openBackpack() { if (ui.screen === 'playing' && !ui.modal) { if (!itemDef(ui.bpSel) || itemCount(ui.bpSel) <= 0) ui.bpSel = ownedItemIds()[0] || 'candle'; openModal({ type: 'backpack' }); } }
+  function openPhone() {
+    if (!phone) return;
+    if (phone.isRiding && phone.isRiding()) { showToast('正在乘出租车', 'teal', '到站后会自动下车，手机可在到站后再次使用。'); return; }
+    if (ui.screen !== 'playing' || ui.dialog || ui.modal || (driving && driving.isActive && driving.isActive())) return;
+    phone.open();
+  }
   function openChatRoom() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'chat' }); }
   function openMpLobby() { if (window.GameMP) { try { window.GameMP.openLobby(); } catch (e) { showToast('联机模块未就绪', 'red', String(e && e.message || e)); } } else showToast('联机模块未加载', 'red', '请刷新页面重试'); }
 
@@ -3505,6 +3528,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     ui.keys[code] = true;
     if (e.repeat) return;
     if (driving && driving.isActive && driving.isActive()) { driving.key(e); return; }
+    if (code === 'KeyP' && !(night.peephole && night.peephole(state))) { e.preventDefault(); openPhone(); return; }
     if (['KeyG', 'KeyH', 'KeyZ'].includes(code)) { night.action(state, code); return; }
     if (night.hidden && code !== 'Escape') return;
     if ((code === 'KeyK' || code === 'KeyO') && night.canVisit(state)) {
@@ -3582,6 +3606,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (code === 'Escape' || code === 'KeyT') { if (!e.repeat) closeModal(); }
       return;
     }
+    if (m.type === 'phone') {
+      if (code === 'Escape' || code === 'KeyP') { if (!e.repeat) closeModal(); }
+      return;
+    }
     if (code === 'Escape' || (code === 'KeyN' && m.type === 'neighbors') || (code === 'Tab' && m.type === 'journal')) { if (!e.repeat) closeModal(); }
   }
 
@@ -3615,6 +3643,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'quick-item': useItem(btn.dataset.item); break;
       case 'open-backpack': openBackpack(); break;
       case 'open-attrs': if (ui.screen === 'playing' && !ui.modal && !ui.dialog) openModal({ type: 'attrs' }); break;
+      case 'open-phone': openPhone(); break;
       case 'use-skill': useSkillSlot(Number(btn.dataset.slot)); break;
       case 'toggle-voice': toggleVoiceFromButton(); break;
       default: break;
@@ -3631,6 +3660,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (e.target.id === 'volSlider') A.setVolume(Number(e.target.value) / 100);
     else if (e.target.id === 'voiceRateSlider' && V) V.setRate(Number(e.target.value) / 100);
     else if (e.target.id === 'lookSensSlider') applyLookSensInput(e.target);
+    else if (/^phoneTaxi/.test(e.target.id || '') && phone) phone.handleChange(e);
   });
   function applyLookSensInput(el) {
     const v = setLookSens(Number(el.value) / 100);
@@ -3653,6 +3683,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function handleModalAction(action, btn) {
     const m = ui.modal; if (!m) return;
     if (action === 'fusion') { if (fusion) fusion.handleAction(btn, m); return; }
+    if (action === 'phone') { if (phone) phone.handleAction(btn, m); return; }
     if (action === 'equip-weapon') { if (combat) combat.equipWeapon(btn.dataset.uid || ''); renderModal(); return; }
     if (action === 'close-modal') { closeModal(); return; }
     if (m.type === 'print') {
@@ -3699,6 +3730,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'toggle-voice': toggleVoiceFromButton(); break;
       case 'look-preset': setLookSens(Number(btn.dataset.sens)); renderModal(); break;
       case 'open-attrs': closeModal(true); openModal({ type: 'attrs' }); break;
+      case 'open-phone': closeModal(true); openPhone(); break;
       case 'save-now': saveGame(true); renderModal(); break;
       case 'open-journal-from-pause': closeModal(true); openJournal(); break;
       case 'open-backpack': closeModal(true); openBackpack(); break;
@@ -3759,8 +3791,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
 
   window.__WMRS__ = {
     get state() { return state; }, get ui() { return ui; }, get runtime() { return runtime; }, get meta() { return meta; },
-    get fusion() { return fusion; }, get combat() { return combat; }, get driving() { return driving; }, get rules() { return window.GameFusionRules; },
-    enterIndoor, exitIndoor,
+    get fusion() { return fusion; }, get combat() { return combat; }, get driving() { return driving; }, get phone() { return phone; }, get rules() { return window.GameFusionRules; },
+    enterIndoor, exitIndoor, openPhone,
     teleport, interact, enterApartmentFromReal: () => enterApartmentFromReal({ force: true }), enterApartmentStrict: () => enterApartmentFromReal({ force: false }), exitToRealworld, exitToOverworld: exitToRealworld, startDialog, advanceDialog, openMap, openJournal, openPause, openHelp, openShop, openGallery,
     openDayPlan() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); }, openFusionModal(type) { if (ui.screen === 'playing' && !ui.modal) openModal({ type }); }, openAttrs() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'attrs' }); },
     spawnEnemy(id, x, y, opts) { return combat ? combat.spawnEnemy(id, x, y, opts) : null; }, startXiaobaDuel, triggerBlackboxPurge,

@@ -1077,7 +1077,13 @@
         const mesh = makeCarModel(color, { len: id === 'performance' ? 4.15 : 3.9, wid: id === 'performance' ? 1.82 : 1.72 });
         mesh.visible = false; g.add(mesh); playerCars.push({ id, mesh });
       });
-      dyn.city = { traffic, peds, playerCars, pond, cityTrees };
+      // 9. 出租车：黄色车身 + 车顶灯牌 + 黑白腰线；位置/朝向由 runtime.taxi（手机叫车模块）驱动，在道路上真实行驶
+      const taxiMesh = makeCarModel(0xf0bd3f, { len: 4.08, wid: 1.8 });
+      box(taxiMesh, .68, .17, .34, bas(0xfff0ad), 0, 1.57, 0); box(taxiMesh, .48, .09, .25, lam(0x1b2024), 0, 1.62, 0);
+      box(taxiMesh, 2.5, .11, 1.83, lam(0x24282b), 0, .57, 0); box(taxiMesh, .2, .24, .74, lam(0xe7e2d0), -.2, 1.45, 0);
+      const taxiGlow = glowSprite(0xffdf8a, 1.25, .38); taxiGlow.position.set(0, 1.66, 0); taxiMesh.add(taxiGlow);
+      taxiMesh.visible = false; g.add(taxiMesh);
+      dyn.city = { traffic, peds, playerCars, taxiMesh, pond, cityTrees };
       dyn.dynamicDirty = false;
     }
     // 构建五片区 3D 城区（此处 facadeStyles / 辅助函数均已初始化）
@@ -1195,6 +1201,15 @@
           const c = dyn.city.playerCars.find(pc => pc.id === state.vehicle.owned);
           if (c) { const st = D.DRIVE_START || { x: 560, y: 724, heading: 0 }; c.mesh.visible = true; c.mesh.position.set(rwX(st.x), .045, rwZ(st.y)); c.mesh.rotation.y = -st.heading; }
         }
+        // 手机叫的出租车：在真实道路上按约到点/接人/送客移动
+        const taxiOrder = runtime && runtime.taxi && runtime.taxi.active ? runtime.taxi : null, taxiMesh = dyn.city.taxiMesh;
+        if (taxiMesh) {
+          if (taxiOrder && taxiOrder.vehicle) {
+            taxiMesh.visible = true; const bob = Math.sin(time * 20) * .008;
+            taxiMesh.position.set(rwX(taxiOrder.vehicle.x), .045 + bob, rwZ(taxiOrder.vehicle.y)); taxiMesh.rotation.y = -(Number(taxiOrder.vehicle.heading) || 0);
+            const wheels = taxiMesh.userData.wheels; if (wheels) { const spin = time * 9; wheels.forEach(w => { w.rotation.x = Math.PI / 2 + spin; }); }
+          } else taxiMesh.visible = false;
+        }
       }
       // 交互标记 / 回响
       const activeApi = window.__WMRS__ && window.__WMRS__.isInteractableActive;
@@ -1287,9 +1302,19 @@
     engine.runtime = runtime;
     const hole = mapId === 'apartment' && runtime?.peep;
     const drive = mapId === 'realworld' && runtime && runtime.drive && runtime.drive.active ? runtime.drive : null;
-    const third = !!(!hole && !drive && runtime && runtime.viewMode === 'third' && runtime.cam3p);
+    const taxiRide = mapId === 'realworld' && runtime && runtime.taxi && runtime.taxi.active && runtime.taxi.phase === 'riding' && runtime.taxi.vehicle ? runtime.taxi : null;
+    const third = !!(!hole && !drive && !taxiRide && runtime && runtime.viewMode === 'third' && runtime.cam3p);
     engine.thirdPerson = third;
-    const wantFov = hole ? 108 : drive ? 70 : third ? 62 : 72;
+    const wantFov = hole ? 108 : drive ? 70 : taxiRide ? 68 : third ? 62 : 72;
+    if (taxiRide) {
+      // 出租车乘客视角：在路面后上方追尾跟随黄色出租车，能看见车辆沿街区行驶与到站
+      const tx = Number(taxiRide.vehicle.x) || 0, ty = Number(taxiRide.vehicle.y) || 0, hd = Number(taxiRide.vehicle.heading) || 0;
+      const wx = rwX(tx), wz = rwZ(ty), fx = Math.cos(hd), fz = Math.sin(hd);
+      engine.floorBase = 0; engine.baseEye = 2.6;
+      cam.position.set(wx - fx * 7.4, 3.35 + Math.sin((Number(time) || 0) * 6) * .015, wz - fz * 7.4);
+      cam.up.set(0, 1, 0); cam.lookAt(wx + fx * 5.6, 1.15, wz + fz * 5.6); cam.updateMatrixWorld(true);
+      return;
+    }
     if (cam.fov !== wantFov) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
     if (drive) {
       // 3D 驾驶：相机直接跟随同一世界中的车辆；追尾臂沿后退方向避让建筑
@@ -1544,7 +1569,8 @@
   // ---------- 第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 ----------
   function updateSelfLayer(state, runtime, sec, dt) {
     if (!engine.selfLayer) return;
-    const third = !!(runtime && !(runtime.drive && runtime.drive.active) && runtime.viewMode === 'third' && runtime.cam3p && state && state.player);
+    const taxiOn = !!(runtime && runtime.taxi && runtime.taxi.phase === 'riding');
+    const third = !!(runtime && !(runtime.drive && runtime.drive.active) && !taxiOn && runtime.viewMode === 'third' && runtime.cam3p && state && state.player);
     if (!third) { selfGroup.visible = false; return; }
     const avatars = window.GameData.AVATARS || [];
     const avatarId = (state.avatar && avatars.some(a => a.id === state.avatar)) ? state.avatar : ((avatars[0] && avatars[0].id) || 'nv1');
@@ -1653,7 +1679,7 @@
     updateDamageNumbers(state);
   }
   function updateHeldVisuals(state, runtime, time) {
-    const driving = !!(runtime && runtime.drive && runtime.drive.active);
+    const driving = !!(runtime && ((runtime.drive && runtime.drive.active) || (runtime.taxi && runtime.taxi.active && runtime.taxi.phase === 'riding')));
     const id = driving ? '' : heldDisplayId(state, runtime);
     const av = (window.GameData.AVATARS || []).find(a => a.id === state.avatar) || window.GameData.AVATARS[0];
     let sleeveHex = 0x24374b; try { sleeveHex = av && av.color ? new THREE.Color(av.color).getHex() : sleeveHex; } catch (e) { /* ignore */ }

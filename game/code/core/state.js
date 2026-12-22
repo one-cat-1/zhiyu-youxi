@@ -166,6 +166,7 @@
       killedEnemyIds: [], destroyedEvidence: [],
       slaughterPath: { active: false, completed: false, pathOfSlaughter: false, killedBosses: [] },
       realEstate: estate(), vehicle: vehicle(), career: career(), company: company(), research: research(), archive: { filed: [] }, bestiary: {},
+      phone: { taxi: null, ledger: [], taskDone: false, lastRide: null },
       fusion: fusion(), permanentBuff: { strBonus: 0, mindBonus: 0, charmBonus: 0, luckBonus: 0 },
       gameHour: 20, nightWindowActive: false, blackboxWarnStage: 0, blackboxMissPenaltyTriggered: false, nightDeathCount: 0
     };
@@ -214,6 +215,7 @@
     s.slaughterPath = { active: !!sp0.active, completed: !!sp0.completed, pathOfSlaughter: !!sp0.pathOfSlaughter, killedBosses: strList(sp0.killedBosses, 100) };
     if (s.slaughterPath.completed) s.fusion.xiaobaSlain = true;
     s.cooldowns = Object.assign({}, raw.cooldowns || {});
+    s.phone = { taxi: raw.phone && raw.phone.taxi && typeof raw.phone.taxi === 'object' ? raw.phone.taxi : null, ledger: Array.isArray(raw.phone && raw.phone.ledger) ? raw.phone.ledger.slice(-30) : [], taskDone: !!(raw.phone && raw.phone.taskDone), lastRide: raw.phone && raw.phone.lastRide && typeof raw.phone.lastRide === 'object' ? raw.phone.lastRide : null };
     s.gateForce = Object.assign({}, raw.gateForce || {});
     s.cineSeen = Array.isArray(raw.cineSeen) ? raw.cineSeen.slice() : [];
     s.avatar = (raw.avatar && D.AVATARS.some(a => a.id === raw.avatar)) ? raw.avatar : (meta.avatar || null);
