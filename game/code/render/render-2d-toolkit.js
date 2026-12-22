@@ -1,6 +1,16 @@
 /* ============================================================
    完美人生：一号公寓 — 2D 绘制工具与场景缓存
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：373 行 · 分区 0 · 小节 4 · 函数 25
+   ── 小节 ──────────────────────────────────────────────────────
+   基础工具 23 · 角色/物件静态绘制 106 · 树木 / 路灯 / 长椅 295 · 构建与导出 350
+   ── 函数 ──────────────────────────────────────────────────────
+   mk 24 · hash 25 · rng 26 · clamp 35 · rr 36 · fillRR 44 · strokeRR 49 · hexToRgb 52 · rgba 58 · mix 63 · txt 67
+   line 80 · ellipse 83 · glow 89 · drawPuddle 95 · drawTank 107 · drawAC 118 · drawApartment 131 · drawShop 214
+   drawTree 296 · drawLampStatic 328 · drawBench 341 · registerInterior 352 · buildAll 353
+   window.GameRenderCore 365
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData;

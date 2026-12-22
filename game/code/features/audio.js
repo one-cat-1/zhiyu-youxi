@@ -2,8 +2,19 @@
    完美人生：里世界 — WebAudio 程序化音效
    无外部音频文件，全部由振荡器与噪声实时合成
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：338 行 · 分区 0 · 小节 0 · 函数 25
+   ── 函数 ──────────────────────────────────────────────────────
+   persist 35 · init 39 · resume 67 · setVolume 72 · setMuted 78 · toggleMuted 84 · startAmbient 89
+   setTension 162 · setZone 176 · applyZone 181 · tone 192 · noiseBurst 205 · step 220 · heartbeat 226 · ui 233
+   relic 252 · stinger 262 · caught 271 · collapse 278 · carouselTick 285 · ending 292 · blip 300 · levelUp 310
+   cin 319 · window.GameAudio 332
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/audio') : function () {};
+
 
   const STORAGE_KEY = 'wmrs_audio_v1';
   let ac = null, master = null, ambientBus = null, sfxBus = null, noiseBuffer = null;
@@ -19,10 +30,10 @@
       if (typeof saved.volume === 'number') volume = Math.max(0, Math.min(1, saved.volume));
       if (typeof saved.muted === 'boolean') muted = saved.muted;
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { __wdbg(e); }
 
   function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ volume, muted })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ volume, muted })); } catch (e) { __wdbg(e); }
   }
 
   function init() {

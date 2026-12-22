@@ -3,6 +3,13 @@
    - 在 3D 表世界道路上真实行驶的出租车：预约时间 → 从最近车行/待命点出发 → 到约定位置接人 → 按道路网送达店铺区域
    - 车费 = 起步价 + 每米里程 × 实际道路路径长度；余额在支付通中实时显示；叫车扣款、上车前取消全额退款
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：386 行 · 分区 0 · 小节 0 · 函数 16
+   ── 函数 ──────────────────────────────────────────────────────
+   nodeDist 62 · nodesOnLane 63 · nearestLaneAt 64 · snapPoint 69 · buildRoute 71 · routeLength 88 · calcFare 89
+   chooseDepot 90 · fmtClock 95 · esc 96 · fmtMoney 97 · routeHeading 98 · stepVehicle 99
+   remainingRouteMeters 118 · create 123 · window.GamePhone 384
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData;

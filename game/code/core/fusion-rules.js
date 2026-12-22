@@ -2,6 +2,30 @@
    融合版 · 纯规则层（不依赖 DOM）
    战斗数值 / 武器 / 敌人掉落与屠戮后果 / 现实经营 / 研发 / 档案 / 时间与死亡惩罚
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：1023 行 · 分区 9 · 小节 0 · 函数 89
+   ── 分区 ──────────────────────────────────────────────────────
+   章节 / 时段 / 时钟 48 · 研究 / 居所 / 洞察 衍生数值 135 · 故事奖励 → 事业素材 / 初始武器 / 传世遗物 218 · 掉落 / 敌人图鉴 / 击杀结算 304 · 现实经营 · 演员事业 412
+   现实经营 · 居所 / 家具 / 车辆 512 · 现实经营 · 店铺 / 公司 / 雇员 / 项目 / 研发 612 · 研发 782 · 死亡 / 黑盒抹杀 / 夜晚结算 837
+   ── 函数 ──────────────────────────────────────────────────────
+   clamp 33 · int 34 · money 35 · round2 36 · pad2 37 · rngv 38 · randInt 39 · shuffle 40 · careerOf 41 · pushLog 42
+   weaponDef 43 · hasWeapon 44 · hasRelic 45 · chapterOf 50 · normMinutes 58 · isNightWindow 59 · timePhase 60
+   untilMidnight 67 · untilDawn 72 · fmtMinutes 76 · clockInfo 77 · advanceClock 89 · canEnterApartment 108
+   enterNight 113 · waitForNight 124 · advanceDayClock 129 · researchLevel 137 · researchBonuses 138
+   housingScores 160 · itemEffectBonus 178 · archiveItems 179 · archiveComplete 187 · archiveTier 193
+   insightValue 194 · insightTier 197 · fileEvidence 205 · syncStoryRewards 221 · addWeapon 243 · equipWeapon 253
+   getWeapon 261 · removeWeapon 268 · weaponDamageBonus 277 · critChance 281 · playerAttackDamage 285
+   durabilityLossChance 301 · applyReward 306 · rollDrops 331 · registerEncounter 336 · destroyEvidence 345
+   recordKill 357 · blockReasonForReport 403 · actingGrade 414 · roleStatus 421 · expressionMatch 432
+   auditionPreview 439 · performAudition 449 · buyFurniture 514 · buyHome 521 · upgradeRental 530
+   buildSecretRoom 540 · buyVehicle 551 · upgradeVehicleMod 563 · vehicleScore 576 · commute 586
+   serviceVehicle 596 · vehicleRiskFactor 606 · companyLevelConfig 614 · storeDef 618 · openStore 619
+   upgradeStore 629 · registerCompany 636 · addDepartment 645 · employeeCap 655 · hireEmployee 659
+   dismissEmployee 671 · startProject 675 · companyUpgradeStatus 686 · upgradeCompany 705 · settleBusinessNight 710
+   researchStatus 784 · startResearch 799 · advanceResearchNight 818 · loseItem 839 · chooseLostItems 851
+   applyDeathPenalty 883 · destroyEphemeralWeapons 929 · finishNightSettlement 938 · blackboxPurge 989
+   window.GameFusionRules 1009
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData;

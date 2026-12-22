@@ -2,6 +2,18 @@
    完美人生：一号公寓 — 里世界 3D 生成器
    十层纵向公寓：每层左右主房、走廊、楼梯井、门牌、家具、血迹与符纸
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：942 行 · 分区 6 · 小节 1 · 函数 28
+   ── 分区 ──────────────────────────────────────────────────────
+   全局贴图与共享材质 35 · 几何小工具 84 · 楼层结构：墙、地板、门、楼梯、闸门 149 · 闸门（3D 可视化） 277 · 逐层装修 313 · 生成整套公寓 591
+   ── 小节 ──────────────────────────────────────────────────────
+   本地家具 99
+   ── 函数 ──────────────────────────────────────────────────────
+   wallMat 54 · fb 86 · lg 91 · floorAt 92 · stainWall 93 · talismanOn 94 · paperDoll 95 · signAt 96 · glowAt 97
+   mkTV 100 · mkSofa 108 · mkTable 115 · mkChair 119 · mkBed 120 · mkCabinet 127 · mkCandle 130 · mkDoll 134
+   mkPlush 137 · mkBoxes 142 · mkShelf 143 · buildShell 151 · fillTinyPlate 252 · buildStairFlight 257
+   buildGateVisual 279 · gateIsOpen 304 · makeEye 315 · decorateFloor 317 · fillBench 588
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData, T = window.THREE, K = window.Game3DKit;

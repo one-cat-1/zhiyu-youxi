@@ -5,8 +5,30 @@
          面对面物品交换 / 双人看电视仪式与连坐 / 队友状态展示。
    服务器：server.py（Python 3 标准库，http://<host>:8787/）
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：765 行 · 分区 0 · 小节 14 · 函数 68
+   ── 小节 ──────────────────────────────────────────────────────
+   DOM 86 · 初始化 106 · 连接 / 房间 134 · 附近设备自动发现（局域网上所有运行 server.py 的电脑） 167 · 进入游戏 309 · 消息处理 341 · 聊天 470 · 位置共享 492
+   求援 + 画面共享 501 · 物品交换 538 · 弹窗（求援 / 交换请求 / 看电视邀请 / 等待） 614 · 面板渲染 643 · 事件 657 · 给游戏主逻辑的钩子 725
+   ── 函数 ──────────────────────────────────────────────────────
+   toast 48 · online 49 · send 50 · wsUrl 51 · discoveryEndpoint 61 · avatarName 67 · zoneOf 68 · peerZone 74
+   distToPeer 79 · fmtDist 84 · ensureRoot 87 · isTyping 104 · init 107 · onGlobalKey 123 · connect 135
+   clearPeerRuntime 151 · stopTimers 155 · leaveRoom 156 · stopNearbyPolling 168 · startNearbyPolling 169
+   nearbyHTML 206 · updateNearbyDom 236 · publishNearby 237 · unpublishNearby 243 · matchDevice 247 · openLobby 266
+   closeLobby 274 · renderLobby 280 · isOnlineNow 307 · enterSession 310 · sendStateTick 325 · handle 342
+   addChat 471 · toggleChat 472 · sendChat 477 · renderChat 482 · shareLocation 493 · requestHelp 502
+   startSharing 513 · stopSharing 536 · tradable 539 · itemName 540 · offerSummary 541 · normalizeOffer 542
+   requestTrade 543 · updateTradeQty 551 · tradeSendRequest 559 · tradeOpenFromIncoming 567 · tradeToggleLock 572
+   maybeCommitTrade 579 · applyLocalTrade 589 · tradeCancel 596 · renderTrade 599 · renderPopups 615
+   renderHelpViewer 635 · renderDock 644 · onClick 658 · el_advice_mark 717 · onInput 718 · inviteTvRitual 726
+   notifyTvViolation 736 · notifyChainDeath 737 · notifyDeath 738 · onLocalTvComplete 739 · notifyChoiceMade 740
+   setAvatar 744 · playEmote 745 · window.GameMP 757
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/multiplayer') : function () {};
+
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,9 +45,9 @@
     published: false, publishing: false, publishId: null, matching: false, matchTimer: null
   };
 
-  function toast(text, kind, sub) { try { if (api() && api().showToast) api().showToast(text, kind || 'teal', sub || ''); } catch (e) { /* ignore */ } }
+  function toast(text, kind, sub) { try { if (api() && api().showToast) api().showToast(text, kind || 'teal', sub || ''); } catch (e) { __wdbg(e); } }
   function online() { return !!(M.ws && M.ws.readyState === 1 && M.room && M.me); }
-  function send(obj) { if (M.ws && M.ws.readyState === 1) { try { M.ws.send(JSON.stringify(obj)); return true; } catch (e) { /* ignore */ } } return false; }
+  function send(obj) { if (M.ws && M.ws.readyState === 1) { try { M.ws.send(JSON.stringify(obj)); return true; } catch (e) { __wdbg(e); } } return false; }
   function wsUrl(target) {
     if (target && target.host) {
       const scheme = (location.protocol === 'https:' && target.secure) ? 'wss://' : 'ws://';
@@ -33,13 +55,13 @@
     }
     try {
       if (location.protocol === 'http:' || location.protocol === 'https:') return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-    } catch (e) { /* ignore */ }
+    } catch (e) { __wdbg(e); }
     return 'ws://127.0.0.1:8787/ws';
   }
   function discoveryEndpoint() {
     try {
       if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin + '/api/discover';
-    } catch (e) { /* ignore */ }
+    } catch (e) { __wdbg(e); }
     return 'http://127.0.0.1:8787/api/discover';
   }
   function avatarName(id) { try { const a = (D().AVATARS || []).find(x => x.id === id); return a ? a.name : (id || '未选形象'); } catch (e) { return id || '未选形象'; } }
@@ -89,7 +111,7 @@
       M.profile.avatar = localStorage.getItem('wmrs_mp_avatar') || (window.__WMRS__ && __WMRS__.getAvatar && __WMRS__.getAvatar()) || 'nv1';
     } catch (e) { M.profile.name = '玩家'; M.profile.avatar = 'nv1'; }
     window.addEventListener('keydown', onGlobalKey, true);
-    window.addEventListener('beforeunload', () => { try { if (M.ws) M.ws.close(); } catch (e) { /* ignore */ } });
+    window.addEventListener('beforeunload', () => { try { if (M.ws) M.ws.close(); } catch (e) { __wdbg(e); } });
     document.addEventListener('click', e => {
       const b = e.target && e.target.closest ? e.target.closest('[data-mp-action]') : null; if (!b) return;
       e.preventDefault(); e.stopPropagation();
@@ -115,12 +137,12 @@
     if (M.ws && M.ws.readyState === 1 && M.currentWsUrl === want) { then && then(); return; }
     if (M.connecting) return;
     M.connecting = true; M.lobbyError = '';
-    try { if (M.ws) { M.ws.onclose = null; M.ws.onerror = null; M.ws.close(); } } catch (e) { /* ignore */ }
+    try { if (M.ws) { M.ws.onclose = null; M.ws.onerror = null; M.ws.close(); } } catch (e) { __wdbg(e); }
     M.ws = null; M.currentWsUrl = want;
     let ws;
     try { ws = new WebSocket(want); } catch (e) { M.connecting = false; M.lobbyError = '无法连接联机服务器。请先运行 开始联机.bat（或 python server.py），然后刷新页面。'; renderLobby(); return; }
     M.ws = ws;
-    const openTimer = setTimeout(() => { if (M.ws === ws && ws.readyState !== 1) { M.connecting = false; M.lobbyError = '连接联机服务器超时：请确认对方电脑仍在等待匹配、并在同一个局域网。'; try { ws.close(); } catch (e) { /* ignore */ } M.matching = false; renderLobby(); } }, 4500);
+    const openTimer = setTimeout(() => { if (M.ws === ws && ws.readyState !== 1) { M.connecting = false; M.lobbyError = '连接联机服务器超时：请确认对方电脑仍在等待匹配、并在同一个局域网。'; try { ws.close(); } catch (e) { __wdbg(e); } M.matching = false; renderLobby(); } }, 4500);
     ws.onopen = () => { if (M.ws !== ws) return; clearTimeout(openTimer); M.connecting = false; M.lobbyError = ''; then && then(); };
     ws.onerror = () => { if (M.ws !== ws) return; clearTimeout(openTimer); M.connecting = false; if (!M.room) { M.lobbyError = '无法连接对方电脑。请确认对方仍在等待匹配、并关闭了防火墙拦截。'; M.matching = false; M.publishing = false; renderLobby(); } };
     ws.onclose = () => { clearTimeout(openTimer); if (M.ws !== ws) return; const wasInGame = M.inGame; M.connecting = false; M.inGame = false; M.room = null; M.me = null; M.published = false; M.publishing = false; M.publishId = null; M.matching = false; M.currentWsUrl = null; M.peerState = null; M.players = []; clearPeerRuntime(); stopSharing(); stopTimers(); if (wasInGame) toast('与联机服务器断开', 'red', '已切换回单人继续当前存档。'); renderDock(); renderLobby(); };
@@ -128,7 +150,7 @@
   }
   function clearPeerRuntime() {
     const a = api(); if (!a) return;
-    try { a.runtime.coopPeer = null; a.runtime.peers = []; } catch (e) { /* ignore */ }
+    try { a.runtime.coopPeer = null; a.runtime.peers = []; } catch (e) { __wdbg(e); }
   }
   function stopTimers() { if (M.tickTimer) { clearInterval(M.tickTimer); M.tickTimer = null; } if (M.tvTimer) { clearTimeout(M.tvTimer); M.tvTimer = null; } if (M.locTimer) { clearInterval(M.locTimer); M.locTimer = null; } }
   function leaveRoom() {
@@ -137,7 +159,7 @@
     M.published = false; M.publishing = false; M.publishId = null; M.matching = false;
     M.inGame = false; M.room = null; M.me = null; M.players = []; M.peerState = null; M.peerProfile = {}; M.chat = []; M.incomingHelp = null; M.help = null; M.helpViewer = null; M.incomingTrade = null; M.trade = null; M.incomingTvInvite = null; M.tvOutgoing = null; M.peerLoc = null; M.myLoc = null;
     clearPeerRuntime();
-    try { if (M.ws) { M.ws.onclose = null; M.ws.close(); } } catch (e) { /* ignore */ }
+    try { if (M.ws) { M.ws.onclose = null; M.ws.close(); } } catch (e) { __wdbg(e); }
     M.ws = null; M.currentWsUrl = null; renderDock(); renderLobby(); renderPopups(); renderHelpViewer(); renderTrade();
     if (M.lobbyOpen) { scanNearby(); startNearbyPolling(); }
   }
@@ -159,7 +181,7 @@
     let timer = null;
     try {
       let signal;
-      if (typeof AbortController !== 'undefined') { const ctrl = new AbortController(); signal = ctrl.signal; timer = setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 3600); }
+      if (typeof AbortController !== 'undefined') { const ctrl = new AbortController(); signal = ctrl.signal; timer = setTimeout(() => { try { ctrl.abort(); } catch (e) { __wdbg(e); } }, 3600); }
       const res = await fetch(discoveryEndpoint(), { cache: 'no-store', signal: signal });
       if (timer) clearTimeout(timer);
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -219,7 +241,7 @@
     setTimeout(() => { if (M.publishing && !M.published) { M.publishing = false; M.lobbyError = '发布附近匹配超时，请确认服务器正在运行后重试。'; renderLobby(); } }, 6000);
   }
   function unpublishNearby() {
-    if (M.ws && M.ws.readyState === 1 && !M.room) { try { send({ type: 'unpublish' }); } catch (e) { /* ignore */ } }
+    if (M.ws && M.ws.readyState === 1 && !M.room) { try { send({ type: 'unpublish' }); } catch (e) { __wdbg(e); } }
     if (!M.room) leaveRoom(); else { M.published = false; M.publishing = false; M.publishId = null; renderLobby(); }
   }
   function matchDevice(idx) {
@@ -290,8 +312,8 @@
     stopNearbyPolling(); M.matching = false; M.published = false; M.publishing = false; M.publishId = null;
     if (M.matchTimer) { clearTimeout(M.matchTimer); M.matchTimer = null; }
     M.inGame = true; closeLobby();
-    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* ignore */ }
-    try { localStorage.setItem('wmrs_mp_name', M.profile.name); localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (e) { /* ignore */ }
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { __wdbg(e); }
+    try { localStorage.setItem('wmrs_mp_name', M.profile.name); localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (e) { __wdbg(e); }
     try { if (api() && api().mpBeginGame) api().mpBeginGame({ name: M.profile.name, avatar: M.profile.avatar }); } catch (e) { toast('开始联机游戏失败：' + e.message, 'red', ''); }
     send({ type: 'profile', name: M.profile.name, avatar: M.profile.avatar });
     M.chat = [{ sys: true, text: '已进入双人探索。按 U 打开聊天、L 分享位置；右侧面板可求援 / 面对面交换物品。', t: Date.now() }];
@@ -313,7 +335,7 @@
         tvSeated: !!rt.myTvSeated, ts: Date.now()
       };
       send({ type: 'state', payload: payload });
-    } catch (e) { /* ignore */ }
+    } catch (e) { __wdbg(e); }
   }
 
   // ---------- 消息处理 ----------
@@ -361,7 +383,7 @@
         break;
       case 'state': {
         const p = msg.payload || {}; M.peerState = p; if (p.name) M.peerProfile.name = p.name; if (p.avatar) M.peerProfile.avatar = p.avatar;
-        const a = api(); if (a) { try { a.runtime.coopPeer = { map: p.map, x: p.x, y: p.y, yaw: p.yaw, tvSeated: p.tvSeated !== false, name: p.name || M.peerProfile.name, avatar: p.avatar || M.peerProfile.avatar, emote: p.emote || '', emoteSeq: p.emoteSeq || 0, crouch: !!p.crouch }; a.runtime.peers = [{ id: msg.from || 'peer', name: p.name || M.peerProfile.name || '队友', avatar: p.avatar || M.peerProfile.avatar || 'nv1', map: p.map, x: p.x, y: p.y, yaw: p.yaw || 0, moving: !!p.moving, running: !!p.running, crouch: !!p.crouch, emote: p.emote || '', emoteSeq: p.emoteSeq || 0 }]; } catch (e) { /* ignore */ } if (p.flags && a.mpMergePeerFlags) { try { a.mpMergePeerFlags(p.flags); } catch (e) { /* ignore */ } } }
+        const a = api(); if (a) { try { a.runtime.coopPeer = { map: p.map, x: p.x, y: p.y, yaw: p.yaw, tvSeated: p.tvSeated !== false, name: p.name || M.peerProfile.name, avatar: p.avatar || M.peerProfile.avatar, emote: p.emote || '', emoteSeq: p.emoteSeq || 0, crouch: !!p.crouch }; a.runtime.peers = [{ id: msg.from || 'peer', name: p.name || M.peerProfile.name || '队友', avatar: p.avatar || M.peerProfile.avatar || 'nv1', map: p.map, x: p.x, y: p.y, yaw: p.yaw || 0, moving: !!p.moving, running: !!p.running, crouch: !!p.crouch, emote: p.emote || '', emoteSeq: p.emoteSeq || 0 }]; } catch (e) { __wdbg(e); } if (p.flags && a.mpMergePeerFlags) { try { a.mpMergePeerFlags(p.flags); } catch (e) { __wdbg(e); } } }
         if (Date.now() - M.lastDockT > 260) renderDock();
         break;
       }
@@ -429,7 +451,7 @@
         if (M.incomingTvInvite) { M.incomingTvInvite = null; renderPopups(); }
         // 队友先一步看完了：自己还在仪式中且没有暴动，则同步完成（两人都坐满全程才会走到这里）
         const a = api();
-        if (a && a.runtime.tvRitual && a.runtime.tvRitual.active && !a.runtime.tvRitual.rioting) { try { a.completeTvRitual(); } catch (e) { /* ignore */ } }
+        if (a && a.runtime.tvRitual && a.runtime.tvRitual.active && !a.runtime.tvRitual.rioting) { try { a.completeTvRitual(); } catch (e) { __wdbg(e); } }
         break;
       }
       case 'chainDeath': {
@@ -450,7 +472,7 @@
   function toggleChat(force) {
     const want = typeof force === 'boolean' ? force : !M.chatOpen; M.chatOpen = want;
     if (want) M.unread = 0; renderChat(); renderDock();
-    if (want) { const inp = $('mpChatInput'); if (inp) { setTimeout(() => { try { inp.focus(); } catch (e) { /* ignore */ } }, 30); } }
+    if (want) { const inp = $('mpChatInput'); if (inp) { setTimeout(() => { try { inp.focus(); } catch (e) { __wdbg(e); } }, 30); } }
   }
   function sendChat() {
     const inp = $('mpChatInput'); if (!inp) return; const text = String(inp.value || '').trim(); if (!text) return;
@@ -500,7 +522,7 @@
         if (sc && !sc.classList.contains('hidden')) {
           // 渲染器已关 preserveDrawingBuffer：优先让 3D 层同步渲染一帧再拷画布，拿不到才退回直接 drawImage
           const cap = window.Game3D && window.Game3D.captureShare;
-          try { if (!(cap && cap(g, 0, 0, 640, 360))) g.drawImage(sc, 0, 0, 640, 360); } catch (e) { /* ignore */ }
+          try { if (!(cap && cap(g, 0, 0, 640, 360))) g.drawImage(sc, 0, 0, 640, 360); } catch (e) { __wdbg(e); }
         }
         const a = api(); const ev = a && a.mpCurrentEvent ? a.mpCurrentEvent() : null;
         g.fillStyle = 'rgba(4,7,11,.72)'; g.fillRect(0, 288, 640, 72);
@@ -508,13 +530,13 @@
         g.fillStyle = '#e9e2d4'; g.font = '500 15px "Microsoft YaHei",sans-serif'; g.fillText(String(ev && ev.title ? '事件：' + ev.title : '正在探索 / 移动中').slice(0, 42), 14, 337);
         g.fillStyle = '#8ea1a9'; g.font = '12px "Microsoft YaHei",sans-serif'; g.fillText('画面仅供队友参考，不能替你操作', 14, 354);
         send({ type: 'screen', requestId: sh.requestId, img: sh.cv.toDataURL('image/jpeg', 0.55) });
-      } catch (e) { /* ignore */ }
+      } catch (e) { __wdbg(e); }
     }, 260);
   }
   function stopSharing() { if (M.sharing) { clearInterval(M.sharing.timer); M.sharing = null; } }
 
   // ---------- 物品交换 ----------
-  function tradable() { const a = api(); if (a && a.mpTradable) { try { return a.mpTradable(); } catch (e) { /* ignore */ } } return []; }
+  function tradable() { const a = api(); if (a && a.mpTradable) { try { return a.mpTradable(); } catch (e) { __wdbg(e); } } return []; }
   function itemName(id) { const d = D().ITEMS && D().ITEMS[id]; return d ? d.name : id; }
   function offerSummary(offer) { if (!offer || !offer.length) return '（空报价）'; return offer.map(o => itemName(o.id) + ' ×' + o.count).join('、'); }
   function normalizeOffer(offer) { const out = []; (offer || []).forEach(o => { const c = Math.floor(Number(o.count)); if (o && o.id && c > 0) out.push({ id: String(o.id), count: c }); }); return out; }
@@ -638,12 +660,12 @@
     e.preventDefault(); e.stopPropagation();
     const act = btn.dataset.mp;
     if (act === 'close-lobby') { closeLobby(); return; }
-    if (act === 'pick-avatar') { M.profile.avatar = btn.dataset.id; try { localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (err) { /* ignore */ } if (M.published && M.ws && M.ws.readyState === 1) send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); renderLobby(); return; }
+    if (act === 'pick-avatar') { M.profile.avatar = btn.dataset.id; try { localStorage.setItem('wmrs_mp_avatar', M.profile.avatar); } catch (e) { __wdbg(e); } if (M.published && M.ws && M.ws.readyState === 1) send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); renderLobby(); return; }
     if (act === 'rescan') { M.nearbyError = ''; renderLobby(); scanNearby(true); return; }
     if (act === 'publish') { publishNearby(); return; }
     if (act === 'unpublish') { unpublishNearby(); return; }
     if (act === 'match-device') { matchDevice(Number(btn.dataset.idx)); return; }
-    if (act === 'copy-room') { try { navigator.clipboard && navigator.clipboard.writeText(M.room); } catch (err) { /* ignore */ } toast('已复制房间号', 'teal', M.room); return; }
+    if (act === 'copy-room') { try { navigator.clipboard && navigator.clipboard.writeText(M.room); } catch (e) { __wdbg(e); } toast('已复制房间号', 'teal', M.room); return; }
     if (act === 'leave-room') { leaveRoom(); return; }
     if (act === 'create') {
       M.published = false; M.publishing = false; M.publishId = null; M.matching = false;
@@ -692,10 +714,10 @@
     }
     if (act === 'tv-decline') { const inv = M.incomingTvInvite; if (inv) send({ type: 'tvDecline', id: inv.id }); M.incomingTvInvite = null; renderPopups(); return; }
   }
-  function el_advice_mark(btn) { try { btn.classList.add('chosen'); btn.disabled = true; } catch (e) { /* ignore */ } }
+  function el_advice_mark(btn) { try { btn.classList.add('chosen'); btn.disabled = true; } catch (e) { __wdbg(e); } }
   function onInput(e) {
     const t = e.target; if (!t) return;
-    if (t.id === 'mpNameInput') { M.profile.name = String(t.value || '').slice(0, 12) || '玩家'; try { localStorage.setItem('wmrs_mp_name', M.profile.name); } catch (err) { /* ignore */ } if (M.published && M.ws && M.ws.readyState === 1) send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); const lbl = $('mpPublishName'); if (lbl) lbl.textContent = M.profile.name + ' · ' + avatarName(M.profile.avatar); return; }
+    if (t.id === 'mpNameInput') { M.profile.name = String(t.value || '').slice(0, 12) || '玩家'; try { localStorage.setItem('wmrs_mp_name', M.profile.name); } catch (e) { __wdbg(e); } if (M.published && M.ws && M.ws.readyState === 1) send({ type: 'publish', name: M.profile.name, avatar: M.profile.avatar }); const lbl = $('mpPublishName'); if (lbl) lbl.textContent = M.profile.name + ' · ' + avatarName(M.profile.avatar); return; }
     if (t.id === 'mpRoomInput') { t.value = String(t.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); return; }
     if (t.dataset && t.dataset.tradeQty) { updateTradeQty(t.dataset.tradeQty, t.value); }
   }
@@ -719,7 +741,7 @@
     if (M.help) { send({ type: 'helpEnd', requestId: M.help.requestId, reason: '对方已做出选择：' + (label || '') }); stopSharing(); M.help = null; }
     M.advice = null; renderDock();
   }
-  function setAvatar(id) { if (!id) return; M.profile.avatar = id; try { localStorage.setItem('wmrs_mp_avatar', id); } catch (e) { /* ignore */ } if (online()) send({ type: 'profile', name: M.profile.name, avatar: id }); }
+  function setAvatar(id) { if (!id) return; M.profile.avatar = id; try { localStorage.setItem('wmrs_mp_avatar', id); } catch (e) { __wdbg(e); } if (online()) send({ type: 'profile', name: M.profile.name, avatar: id }); }
   function playEmote(name, label) {
     if (!M.inGame) return;
     if (online()) {

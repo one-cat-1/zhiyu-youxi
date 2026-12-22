@@ -3,8 +3,16 @@
    设计边界：不新增独立血条（怪物只显示执念护盾条），受击统一扣精神；
    怪物伤害/击杀在本地结算；全部帧判定走主循环 rAF dt。
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：670 行 · 分区 0 · 小节 0 · 函数 4
+   ── 函数 ──────────────────────────────────────────────────────
+   dot 22 · norm 23 · create 24 · window.GameCombat 668
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/combat') : function () {};
+
   const D = window.GameData, R = window.GameFusionRules, P = window.GameProgression, W = window.GameWorld;
   const ACT = {
     light: { cost: 15, windup: 0.22, active: 0.10, recover: 0.45, mul: 1.0 },
@@ -348,7 +356,7 @@
           const twShieldBefore = tw.shield; let remain = dealt; if (tw.shield > 0) { const ab = Math.min(tw.shield, remain); tw.shield -= ab; remain -= ab; if (!tw.shield) tw.shieldBroken = true; }
           if (remain > 0) tw.hp = Math.max(0, tw.hp - remain);
           const twAbsorb = twShieldBefore - tw.shield;
-          if (window.Game3D && window.Game3D.spawnDamageNumber) { try { window.Game3D.spawnDamageNumber(tw.x, tw.y, Math.max(0, dealt - twAbsorb), { crit: !!roll.crit, heavy: true, shield: twAbsorb, height: 2.1 }); } catch (err) { /* ignore */ } }
+          if (window.Game3D && window.Game3D.spawnDamageNumber) { try { window.Game3D.spawnDamageNumber(tw.x, tw.y, Math.max(0, dealt - twAbsorb), { crit: !!roll.crit, heavy: true, shield: twAbsorb, height: 2.1 }); } catch (e) { __wdbg(e); } }
           host.hitFx && host.hitFx(roll.crit ? 'crit' : 'heavy', 'TV怨灵 -' + dealt, roll.crit);
           if (tw.hp <= 0) {
             tw.dead = true;

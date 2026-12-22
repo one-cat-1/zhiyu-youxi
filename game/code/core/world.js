@@ -47,5 +47,20 @@
     for (let i = 1; i < steps; i++) { const t = i / steps; if (pointBlocked(x1 + dx * t, y1 + dy * t, mapId, state)) return false; }
     return true;
   }
-  window.GameWorld = Object.freeze({ patchesCount, gateOpen, collidesAt, pointBlocked, hasLOS, collidersFor });
+  // 回响显形判定：3D 世界（game.js）与 2D 回退渲染（render-2d-fallback.js）共用同一份规则，
+  // 避免两处各自维护（历史上 2D 版缺少等级 1.15× 射程与「招魂/课后作业」无条件显形）。
+  // opts: { rangeMul 等级加成倍数(默认 1), revealAll 无条件显形(默认 false), lightOn 手电是否亮着 }
+  function echoRevealed(state, e, opts) {
+    const o = opts || {};
+    if (state.map !== e.map || state.echoes.includes(e.id)) return false;
+    const dx = e.x - state.player.x, dy = e.y - state.player.y, dist = Math.hypot(dx, dy);
+    if (o.revealAll) return dist < 500;
+    if (!o.lightOn) return false;
+    const rangeMul = Number(o.rangeMul) || 1;
+    if (dist < 135 * rangeMul) return true;
+    if (dist > 330 * rangeMul) return false;
+    const len = Math.hypot(state.player.dirX, state.player.dirY) || 1;
+    return (dx * state.player.dirX + dy * state.player.dirY) / (dist * len) > 0.55;
+  }
+  window.GameWorld = Object.freeze({ patchesCount, gateOpen, collidesAt, pointBlocked, hasLOS, collidersFor, echoRevealed });
 })();

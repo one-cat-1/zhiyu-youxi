@@ -7,8 +7,26 @@
      底层对话/选项照常推进；按 空格 可立即跳过，结束后自动淡出。
    - 每个场景都有独立构图、时间轴与声音提示（GameAudio.cin）。
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：1504 行 · 分区 15 · 小节 2 · 函数 27
+   ── 分区 ──────────────────────────────────────────────────────
+   场景：G级新手任务 · 看电视 118 · 场景：1034 · 护身符碎裂 201 · 场景：1044 水雾镜 · 八号的短歌 280 · 场景：4F—5F · 不要回头 370 · 场景：1052 · 徐琴的餐桌 461
+   场景：六楼 · 以蛹为饵 545 · 通用表情脸（镜神 / 楼长记忆） 621 · 场景：1074 · 镜神的游戏 · 怜悯 655 · 场景：1084 · 瞳屋 · 生日礼物 721
+   场景：1091 · 楼长的记忆 803 · 场景：1044 · 最深处卧室 · 合魂（家人） 910 · 场景：试镜成功 1007 · 场景：现实收网 · 双生花 1052 · 三个结局的动画 1097
+   危险临场事件：死亡/暴动过场（违反规则的真实代价） 1201
+   ── 小节 ──────────────────────────────────────────────────────
+   工具 35 · 播放框架 1418
+   ── 函数 ──────────────────────────────────────────────────────
+   clamp01 36 · seg 37 · ease 38 · easeOut 39 · lerp 40 · rn 41 · hexA 42 · rrect 47 · glow 51 · vGrad 55 · txt 56
+   person 59 · eye 82 · paperDoll 102 · drawHeart 112 · drawEyePair 367 · maskFace 623 · init 1419 · onKey 1425
+   lastTs0 1431 · play 1432 · tick 1444 · drawFrame 1453 · finish 1485 · skip 1493 · stop 1494
+   window.GameCinematics 1496
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/cinematics') : function () {};
+
   const CW = 1280, CH = 720, TAU = Math.PI * 2;
   const SERIF = '"KaiTi","STKaiti","SimSun","Songti SC",serif';
   const SANS = '"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif';
@@ -1401,7 +1419,7 @@
   function init(canvasEl) {
     canvas = canvasEl; if (!canvas) return false;
     canvas.width = CW; canvas.height = CH; ctx = canvas.getContext('2d'); layer = canvas.parentElement || canvas;
-    try { window.addEventListener('keydown', onKey, true); } catch (e) { /* ignore */ }
+    try { window.addEventListener('keydown', onKey, true); } catch (e) { __wdbg(e); }
     return true;
   }
   function onKey(e) {
@@ -1417,9 +1435,9 @@
     if (active) finish(true);
     active = { id, sc, t: 0, dur: sc.dur, onDone: opts.onDone || null, prevTs: lastTs0(), fired: false };
     if (layer) { layer.classList.remove('hidden'); layer.classList.add('show'); }
-    if (window.GameAudio && window.GameAudio.cin) { try { window.GameAudio.cin(sc.cue); } catch (e) { /* ignore */ } }
+    if (window.GameAudio && window.GameAudio.cin) { try { window.GameAudio.cin(sc.cue); } catch (e) { __wdbg(e); } }
     drawFrame(0);
-    try { cancelAnimationFrame(raf); } catch (e) { /* ignore */ }
+    try { cancelAnimationFrame(raf); } catch (e) { __wdbg(e); }
     raf = requestAnimationFrame(tick);
     return true;
   }
@@ -1467,10 +1485,10 @@
   function finish(silent) {
     if (!active) return;
     const cb = active.onDone, id = active.id; active.fired = true; active = null;
-    try { cancelAnimationFrame(raf); } catch (e) { /* ignore */ }
+    try { cancelAnimationFrame(raf); } catch (e) { __wdbg(e); }
     if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, CW, CH); }
     if (layer) { layer.classList.remove('show'); layer.classList.add('hidden'); }
-    if (!silent && typeof cb === 'function') { try { cb(id); } catch (e) { /* ignore */ } }
+    if (!silent && typeof cb === 'function') { try { cb(id); } catch (e) { __wdbg(e); } }
   }
   function skip() { finish(); }
   function stop() { finish(true); }

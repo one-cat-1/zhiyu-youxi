@@ -3,8 +3,19 @@
    每个房屋/场站通过 D.INTERIORS[id] 取同一套坐标模板：
    第一人称可自由行走、真实碰撞、可近距离使用的玩法热点（试镜机、举升机、终端、病床、档案架…）。
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：727 行 · 分区 0 · 小节 5 · 函数 2
+   ── 小节 ──────────────────────────────────────────────────────
+   家具与场景物件辅助 94 · 精装修辅助：随机种子、地毯、壁画、吊灯、吊扇、窗帘、挂钟、落地灯 205 · 各类型室内布置（按 colliders 对应固定家具） 327
+   精装修 I：护墙板、腰线、顶角线、窗饰、挂画、挂钟与入口落尘区 331 · 精装修 II：各房型专属陈设、灯具、气氛与可动细节 453
+   ── 函数 ──────────────────────────────────────────────────────
+   ipos 21 · window.Game3DIndoor 22
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('render/render3d-indoors') : function () {};
+
   const D = window.GameData;
   const IS = 0.025, CX = 600, CY = 400;
   function ipos(px, py, h) { const T = window.THREE; return new T.Vector3((px - CX) * IS, h || 0, (py - CY) * IS); }

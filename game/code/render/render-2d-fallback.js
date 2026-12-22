@@ -1,6 +1,19 @@
 /* ============================================================
    完美人生：一号公寓 — 动态场景、实体、光照、标题与地图
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：924 行 · 分区 7 · 小节 0 · 函数 24
+   ── 分区 ──────────────────────────────────────────────────────
+   动态世界 45 · 闸门是否已开：规则在 core/world.js（与本文件的 2D 绘制共用），含护身符临时开门 state.gateForce 47 · 实体 267
+   回响显形：规则在 core/world.js（与 game.js 的 3D 世界共用）；2D 回退无等级/招魂加成 269 · 光照与屏幕效果 604 · 标题画面 721
+   地图界面（公寓楼层 + 表世界街道示意图） 830
+   ── 函数 ──────────────────────────────────────────────────────
+   addLight 28 · buildTextures 31 · gateOpen 48 · drawGate 52 · drawApartmentDynamic 79 · drawMiniTalisman 245
+   drawRealworldDynamic 250 · echoRevealed 270 · ghostStart 293 · drawNPC 302 · drawPlayer 465 · drawFaceless 503
+   drawEcho 534 · drawPatchMarker 543 · drawApartmentFamily 554 · drawEntities 569 · applyLighting 606
+   drawScreenFx 656 · drawPrompt 686 · drawWorld 703 · drawTitle 723 · drawMap 832 · init 920
+   window.GameRender 922
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData, C = window.GameRenderCore;
@@ -31,10 +44,9 @@
   // ============================================================
   // 动态世界
   // ============================================================
+  // 闸门是否已开：规则在 core/world.js（与本文件的 2D 绘制共用），含护身符临时开门 state.gateForce
   function gateOpen(g, state) {
-    if (g.openFlag) return !!state.flags[g.openFlag];
-    if (g.needPatches) return ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'].filter(id => state.flags['patch_' + id]).length >= g.needPatches;
-    return false;
+    return window.GameWorld ? window.GameWorld.gateOpen(g, state) : !!(g.openFlag && state.flags[g.openFlag]);
   }
 
   function drawGate(c, g, state, time) {
@@ -254,14 +266,10 @@
   // ============================================================
   // 实体
   // ============================================================
+  // 回响显形：规则在 core/world.js（与 game.js 的 3D 世界共用）；2D 回退无等级/招魂加成
   function echoRevealed(state, e) {
-    if (state.map !== e.map || state.echoes.includes(e.id)) return false;
-    if (!(state.flashlight && state.battery > 0)) return false;
-    const dx = e.x - state.player.x, dy = e.y - state.player.y, dist = Math.hypot(dx, dy);
-    if (dist < 135) return true;
-    if (dist > 330) return false;
-    const len = Math.hypot(state.player.dirX, state.player.dirY) || 1;
-    return (dx * state.player.dirX + dy * state.player.dirY) / (dist * len) > 0.55;
+    if (!window.GameWorld) return false;
+    return window.GameWorld.echoRevealed(state, e, { rangeMul: 1, revealAll: false, lightOn: !!(state.flashlight && state.battery > 0) });
   }
 
   const NPC_DEFS = {

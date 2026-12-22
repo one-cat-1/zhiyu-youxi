@@ -5,8 +5,18 @@
    W/S 油门·刹车倒车，A/D 转向，空格手刹漂移，C 切换视角，H 低速下车。
    驾驶只服务现实通勤 / 撤离 / 试驾；碰撞损耗车辆与耐久并抬升警戒，不影响里世界数值。
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：285 行 · 分区 0 · 小节 1 · 函数 2
+   ── 小节 ──────────────────────────────────────────────────────
+   WebGL 不可用时的 Canvas 2D 俯视回退 234
+   ── 函数 ──────────────────────────────────────────────────────
+   create 23 · window.GameDriving 283
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/driving') : function () {};
+
   const D = window.GameData, R = window.GameFusionRules;
   const MAP_W = 6000, MAP_H = 3000;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29,7 +39,7 @@
       if (s.vehicle.condition <= 0) { host.toast('车辆损坏', 'amber', '去车库保养后再出发。'); return { ok: false }; }
       if (s.map !== 'realworld') { host.toast('里世界无法驾驶', 'amber', '回到表世界再上车。'); return { ok: false }; }
       if (ui.modal) host.closeModal(true);
-      if (ui.dialog) { try { host.dismissDialog && host.dismissDialog(); } catch (e) { /* ignore */ } }
+      if (ui.dialog) { try { host.dismissDialog && host.dismissDialog(); } catch (e) { __wdbg(e); } }
       const st = D.DRIVE_START || { x: 560, y: 724, heading: 0 };
       const mode = is3DMode() ? '3d' : '2d';
       clearKeys();

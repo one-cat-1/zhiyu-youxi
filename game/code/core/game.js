@@ -2,8 +2,80 @@
    完美人生：一号公寓 — 游戏主逻辑与界面
    依据《我的治愈系游戏》第 1—100 章重构的同人互动作品
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：3910 行 · 分区 30 · 小节 8 · 函数 287
+   ── 分区 ──────────────────────────────────────────────────────
+   状态 101 · 存档 / 元数据 206 · 通用界面 235 · 画布与主循环 295 · 第一人称鼠标环视 / 指针锁定 / 准星与提示 333 · 移动、碰撞与镜头 425 · 无面鬼（楼梯间追逐） 483
+   融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 487 · 危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 725 · 实时探索 1037 · 可交互物 1162
+   数值、物品、提示 1286 · 精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1288 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1562
+   目标与 HUD 1674 · 对话系统 1813 · 模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1870 · 剧情场景：选择式规则怪谈 2272
+   镜神的游戏（表情记忆） 2609 · 楼长的记忆（管理者任务 · 试炼） 2705 · 终章：人体拼图与黑盒 2767 · 互动分发 2838 · NPC 与试镜 / 现实调查 3056 · 结局 3233
+   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3282 · 双人联机对接（GameMP 在 multiplayer.js） 3346
+   开始 / 继续 / 切世界 3446 · 键盘与点击 3566 · 测试 / 调试接口 3838 · 启动 3885
+   ── 小节 ──────────────────────────────────────────────────────
+   视角切换：第一人称（默认）↔ 第三人称 1531 · 属性加点面板（H / HUD「属性」） 1984 · 手记 1995 · 背包 2198 · 444 号聊天室 2245 · 不要回头 2382 · 徐琴的饭局 2446
+   1034 / 1021 拼图拾取 2559
+   ── 函数 ──────────────────────────────────────────────────────
+   clamp 95 · esc 96 · nl2br 97 · round 98 · getLookSens 123 · setLookSens 124 · calcLevel 132 · effectiveAttr 134
+   maxSanity 135 · levelTitle 136 · skillDef 137 · skillLevel 138 · unlockSkill 143 · skillName 144 · skillCooldownMs 145
+   cooldownLeft 150 · setCooldown 151 · charmDiscount 152 · charmHealBonus 153 · cookingHealBonus 154 · shopPrice 155
+   buffActive 162 · buffLeft 163 · playLevelUpFx 164 · playItemFx 171 · playPulseFx 177 · stageShake 183
+   playCine 184 · playCineOnce 185 · syncGrowth 186 · patchesCount 201 · patchById 202 · lightOn 203 · loadMeta 208
+   saveMeta 216 · hasSave 217 · saveGame 218 · loadGame 224 · showToast 237 · showBanner 246
+   showCaughtOverlay 256 · flashFade 263 · stairBlink 265 · formatTime 270 · formatClock 271 · locationInfo 273
+   updateTitleMeta 284 · resizeCanvas 298 · loop 304 · draw 310 · isDockedModal 336 · modalBlocksWorld 337
+   requestPointerLock 338 · releasePointerLock 346 · maybeResumePointerLock 351 · updatePointerHud 356
+   applyMouseLook 371 · update 407 · clearKeys 422 · gateOpen 427 · collidesAt 428 · pointBlocked 429 · hasLOS 430
+   computeThirdPersonCamera 432 · updateCamera 471 · isSprinting 480 · canOpenManagementPanel 490
+   watcherActive 563 · createWatchers 568 · syncWatchers 574 · resetWatchers 587 · setChaseState 588
+   chaseDrainMul 594 · childZoneMul 599 · updateWatchers 605 · tryButcherParry 677 · triggerCaught 690
+   triggerCollapse 702 · respawnToHome 716 · normAngle 730 · yawToPoint 731 · roomInfoAt 732 · tvSeatCheck 740
+   seatPlayerForTv 748 · startTvRitualLocal 753 · tvStage1Chosen 773 · triggerTvRiot 783 · cancelTvRitual 794
+   completeTvRitual 799 · updateTvRitual 810 · startHideEvent 859 · openDoorDeath 870 · triggerBrutalDeath 881
+   finishDeath 900 · triggerBlackboxPurge 919 · updateDangerEvents 946 · updateDangerPanel 986
+   handleDangerAction 1011 · resetDangerRuntime 1025 · updatePlaying 1039 · echoRevealed 1164 · isActive 1172
+   getLabel 1194 · isInteractableActiveById 1217 · nearestInteractable 1228 · interact 1255 · pickEcho 1275
+   damageMul 1289 · damageSanity 1305 · healSanity 1316 · markDoc 1317 · grantPatch 1325 · collectPatch 1335
+   itemDef 1343 · itemCount 1344 · ownedItemIds 1351 · isEquipped 1352 · nearestClosedGate 1353
+   ringPulseInfo 1359 · toggleEquip 1383 · grantActingBonus 1396 · useItem 1402 · buyItem 1518
+   toggleFlashlight 1526 · toggleCrouch 1530 · setViewMode 1532 · toggleViewMode 1546 · ringState 1550
+   attrEffectSummary 1564 · allocateAttr 1571 · upgradeSkill 1584 · assignSkillSlot 1597 · useSkill 1614
+   useSkillSlot 1665 · pendingReports 1676 · hasPendingReport 1685 · deepObjective 1686 · realObjective 1710
+   getObjective 1721 · updateEquipHud 1723 · cycleWeapon 1737 · updateHUD 1746 · updateVoiceTag 1815
+   speakDialogLine 1821 · lineOf 1827 · renderDialogLine 1828 · startDialog 1833 · updateDialog 1841
+   advanceDialog 1850 · endDialog 1857 · openModal 1872 · closeModal 1891 · showChoice 1905 · updateEventChip 1909
+   collapseChoice 1917 · restoreChoice 1926 · discardCollapsed 1934 · dismissDialog 1935 · openConfirm 1945
+   modalHead 1947 · choiceHTML 1950 · confirmHTML 1955 · helpHTML 1958 · galleryHTML 1971 · pauseHTML 1977
+   attrsHTML 1985 · questList 1996 · journalTasksHTML 2018 · journalProfileHTML 2023 · journalItemsHTML 2075
+   journalEchoesHTML 2090 · journalCluesHTML 2098 · journalHTML 2104 · mapHTML 2111 · shopHTML 2114
+   renderModal 2122 · openHelp 2178 · openGallery 2179 · openPause 2180 · openMap 2181 · openJournal 2182
+   openShop 2183 · toggleBackpack 2184 · openBackpack 2188 · openPhone 2189 · openChatRoom 2195 · openMpLobby 2196
+   backpackHTML 2199 · chatHTML 2246 · openTVScene 2274 · openTVScene2 2287 · finishTV 2298 · openKuScene 2320
+   openKuScene2 2331 · finishKu 2343 · openMengTruthDialog 2364 · startNoLookEvent 2383 · openNoLookStep1 2392
+   openNoLookStep2 2403 · openNoLookStep3 2414 · finishNoLook 2425 · openDinnerScene 2447 · finishDinner 2477
+   talkXuqinDynamic 2494 · openDenScene 2506 · finishDen 2517 · openNeedleScene 2533 · finishNeedle 2544
+   handleYingClue 2560 · openYingGiftScene 2577 · finishYing 2588 · genMirrorSeq 2618 · openMirrorGame 2619
+   mirrorHTML 2623 · updateMirror 2632 · updateMirrorDom 2650 · mirrorPick 2659 · finishMirror 2686
+   trialHTML 2713 · openTrialModal 2722 · trialPick 2726 · finishTrial 2740 · openFinaleScene 2769
+   startXiaobaDuel 2781 · openFinaleScene2 2791 · finishFinale 2802 · openBlackBoxChoice 2823 · enterIndoor 2840
+   exitIndoor 2858 · indoorAction 2869 · handleInteract 2898 · interactNpc 3058 · talkMeng 3067
+   openActingScene 3082 · finishActing 3093 · talkJiangyi 3109 · talkWei 3116 · talkChangshou 3128 · talkHuang 3132
+   talkLixue 3145 · chatLixueSmall 3162 · reportMeng 3170 · reportForest 3184 · reportYing 3199 · reportFinal 3215
+   chooseEnding 3235 · showEnding 3241 · endingHTML 3256 · continueAfterEnding 3264 · closeEndingToTitle 3272
+   avatarDef 3284 · getAvatar 3285 · avatarModelReady 3286 · avatarAnimated 3287 · openAvatarPicker 3288
+   avatarHTML 3293 · avatarPreviewHTML 3300 · chooseAvatar 3320 · refreshAvatarDom 3332 · triggerPlayerEmote 3337
+   mpBeginGame 3348 · mpCurrentEvent 3356 · mpAdvice 3366 · mpMergePeerFlags 3379 · mpTradable 3391
+   mpStripItem 3394 · mpGrantItem 3410 · mpExecuteTrade 3426 · beginNewGame 3447 · startNewGame 3461
+   enterWorldFromIntro 3465 · continueGame 3480 · returnToTitle 3495 · enterApartmentFromReal 3507
+   exitToRealworld 3548 · handleModalKey 3649 · applyLookSensInput 3735 · toggleVoiceFromButton 3740
+   handleEndingAction 3748 · handleModalAction 3753 · teleport 3840 · setLook 3853 · lookBy 3858
+   completeRelic 3859 · getSaveInfo 3860 · window.__WMRS__ 3862 · boot 3887
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('core/game') : function () {};
+
   const D = window.GameData, R = window.GameRender, A = window.GameAudio;
   const SAVE_KEY = 'wmrs_save_v2', META_KEY = 'wmrs_meta_v2';
   const W = 1280, H = 720;
@@ -45,15 +117,15 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const sv = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null');
     if (sv && typeof sv.sens === 'number' && isFinite(sv.sens)) {
       if (sv.v === 2) lookSens = clamp(sv.sens, LOOK_SENS_MIN, LOOK_SENS_MAX);
-      else { lookSens = clamp(sv.sens * 0.5, LOOK_SENS_MIN, LOOK_SENS_MAX); try { localStorage.setItem(LOOK_KEY, JSON.stringify({ sens: lookSens, v: 2 })); } catch (e) { /* ignore */ } }
+      else { lookSens = clamp(sv.sens * 0.5, LOOK_SENS_MIN, LOOK_SENS_MAX); try { localStorage.setItem(LOOK_KEY, JSON.stringify({ sens: lookSens, v: 2 })); } catch (e) { __wdbg(e); } }
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { __wdbg(e); }
   function getLookSens() { return lookSens; }
   function setLookSens(v) {
     const n = Number(v);
     if (!isFinite(n)) return lookSens;
     lookSens = Math.round(clamp(n, LOOK_SENS_MIN, LOOK_SENS_MAX) * 100) / 100;
-    try { localStorage.setItem(LOOK_KEY, JSON.stringify({ sens: lookSens, v: 2 })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify({ sens: lookSens, v: 2 })); } catch (e) { __wdbg(e); }
     return lookSens;
   }
 
@@ -108,7 +180,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const t = document.createElement('div'); t.className = 'fx-float-text'; t.textContent = text || ''; el.appendChild(t);
     setTimeout(() => { if (ring.parentNode) ring.parentNode.removeChild(ring); if (t.parentNode) t.parentNode.removeChild(t); }, 1700);
   }
-  function stageShake() { try { stage.classList.remove('stage-shake'); void stage.offsetWidth; stage.classList.add('stage-shake'); setTimeout(() => stage.classList.remove('stage-shake'), 440); } catch (e) { /* ignore */ } }
+  function stageShake() { try { stage.classList.remove('stage-shake'); void stage.offsetWidth; stage.classList.add('stage-shake'); setTimeout(() => stage.classList.remove('stage-shake'), 440); } catch (e) { __wdbg(e); } }
   function playCine(id, opts) { try { if (window.GameCinematics) return window.GameCinematics.play(id, opts); } catch (e) { console.warn('过场动画播放失败', e); } return false; }
   function playCineOnce(id) { if (!Array.isArray(state.cineSeen)) state.cineSeen = []; if (state.cineSeen.includes(id)) return false; state.cineSeen.push(id); return playCine(id); }
   function syncGrowth() {
@@ -118,11 +190,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     while (p.levelSeen < lv) {
       p.levelSeen++;
       p.attrPoints += 2; p.skillPoints += 1;
-      try { if (A.levelUp) A.levelUp(); } catch (e) { /* ignore */ }
+      try { if (A.levelUp) A.levelUp(); } catch (e) { __wdbg(e); }
       const L = D.LEVELS.find(x => x.lv === p.levelSeen) || {};
       showToast('升级 Lv.' + p.levelSeen + ' · ' + (L.title || ''), 'gold', '可分配属性点 +2 · 技能点 +1 · ' + (L.unlock || ''));
       playLevelUpFx(p.levelSeen);
-      try { saveGame(false); } catch (e) { /* ignore */ }
+      try { saveGame(false); } catch (e) { __wdbg(e); }
     }
     if (p.levelSeen > lv) p.levelSeen = lv;
   }
@@ -141,7 +213,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (m && typeof m.playerName === 'string') meta.playerName = m.playerName.slice(0, 16);
     } catch (e) { meta.endings = []; }
   }
-  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { /* ignore */ } }
+  function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { __wdbg(e); } }
   function hasSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return !!(d && d.state && d.state.v === 2); } catch (e) { return false; } }
   function saveGame(show) {
     try {
@@ -272,7 +344,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     } catch (e) { runtime.wantResumeLock = false; /* 浏览器拒绝锁定时仍可按住左键拖动环视 */ }
   }
   function releasePointerLock() {
-    if (pointerLocked && document.exitPointerLock) { try { document.exitPointerLock(); } catch (e) { /* ignore */ } }
+    if (pointerLocked && document.exitPointerLock) { try { document.exitPointerLock(); } catch (e) { __wdbg(e); } }
   }
   // 对话/选择/手记等界面关闭后，如果进入界面前鼠标处于锁定状态，就自动把锁定接回来，
   // 不再让玩家每段对话后都重新点击一次画面。
@@ -429,7 +501,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     getObjective, patchesCount, teleport,
     goToBuilding(buildingId, roomName) {
       if (!buildingId) return;
-      if (ui.dialog) { try { dismissDialog(); } catch (e) { /* ignore */ } }
+      if (ui.dialog) { try { dismissDialog(); } catch (e) { __wdbg(e); } }
       if (ui.modal) closeModal(true);
       if (state.map === 'apartment') { showToast('先回到表世界', 'amber', '里世界没有经营场所，请从 1044 头盔返回现实。'); return; }
       enterIndoor(buildingId);
@@ -449,7 +521,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     startDriving() {
       if (!driving) { showToast('驾驶模块未加载', 'red'); return; }
       if (state.map === 'indoor') {
-        if (ui.dialog) { try { dismissDialog(); } catch (e) { /* ignore */ } }
+        if (ui.dialog) { try { dismissDialog(); } catch (e) { __wdbg(e); } }
         state.map = 'realworld'; state.indoorId = null; state.indoorReturn = null;
         if (window.Game3D && window.Game3D.enterIndoor) window.Game3D.enterIndoor('');
         runtime.invulnT = 1.2; clearKeys(); A.setZone('home');
@@ -564,7 +636,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         speed = w.speed * 1.38;
         if (!stunned && (!los || dist > eff * 1.9)) window.GameNight.investigate(w, w.lastSeen || w);
       } else if (!stunned && !decoy && !touchActive && dist < eff && los) {
-        w.state = 'chase'; try { A.stinger(); } catch (e) { /* ignore */ }
+        w.state = 'chase'; try { A.stinger(); } catch (e) { __wdbg(e); }
         showToast('身后传来了湿漉漉的脚步声', 'red', '它跟着你。关掉手电、蹲下潜行，离开它的视线。');
       }
       if (w.state === 'chase') {
@@ -594,7 +666,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         anyChase = true;
         state.sanity = Math.max(0, state.sanity - dt * 3.0 * chaseDrainMul());
         runtime.heartbeatT -= dt;
-        if (runtime.heartbeatT <= 0) { try { A.heartbeat(1); } catch (e) { /* ignore */ } runtime.heartbeatT = 0.5; }
+        if (runtime.heartbeatT <= 0) { try { A.heartbeat(1); } catch (e) { __wdbg(e); } runtime.heartbeatT = 0.5; }
         if (dist < 27 && runtime.invulnT <= 0) { triggerCaught(); return; }
       }
       w.anim += dt;
@@ -610,7 +682,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (Math.random() * 100 >= chance) return false;
     const stunMs = 7000 + (bl - 1) * 1500;
     runtime.parryReadyAt = now + 30000; runtime.stunUntil = now + stunMs; runtime.invulnT = 2.2;
-    try { A.ui('power'); } catch (e) { /* ignore */ }
+    try { A.ui('power'); } catch (e) { __wdbg(e); }
     playItemFx('red', '屠', '午夜屠夫 · 反震');
     showToast('午夜屠夫 · 反震', 'gold', '无面鬼被你震退，眩晕 ' + Math.round(stunMs / 1000) + ' 秒。本次不扣精神。');
     return true;
@@ -619,7 +691,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (runtime.invulnT > 0) return;
     if (tryButcherParry()) return;
     state.stats.caught++;
-    try { A.caught(); } catch (e) { /* ignore */ }
+    try { A.caught(); } catch (e) { __wdbg(e); }
     const dmg = Math.max(1, Math.round(16 * damageMul('ghost', 16)));
     state.sanity = clamp(state.sanity - dmg, 0, maxSanity());
     if (state.sanity <= 0) state.sanity = Math.min(maxSanity(), 48 + 2 * calcLevel());
@@ -632,7 +704,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.noLook = null; runtime.eventGhost = null;
     const inApt = state.map === 'apartment';
     state.sanity = Math.min(maxSanity(), 48 + 2 * calcLevel()); // 回魂：等级越高，醒来时保留的精神越多（Lv.1 = 50）
-    try { A.collapse(); } catch (e) { /* ignore */ }
+    try { A.collapse(); } catch (e) { __wdbg(e); }
     showCaughtOverlay('你忘了自己是怎么回到这里的', '精神阈值耗尽。你在1044的旧床上醒来，手心全是掐痕。');
     stageShake();
     if (inApt) {
@@ -645,7 +717,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (combat) combat.reset();
     night.reset();
     state.map = 'apartment'; state.player.x = D.APT_SPAWN.x; state.player.y = D.APT_SPAWN.y; state.player.moving = false; state.player.yaw = 0; state.player.pitch = 0; state.player.dirX = 0; state.player.dirY = -1;
-    runtime.invulnT = 3.6; runtime.chase = false; runtime.stairFloor = null; runtime.decoy = null; runtime.regenT = 0; if (chaseAlert) chaseAlert.classList.add('hidden'); try { A.setTension(false); } catch (e) { /* ignore */ } 
+    runtime.invulnT = 3.6; runtime.chase = false; runtime.stairFloor = null; runtime.decoy = null; runtime.regenT = 0; if (chaseAlert) chaseAlert.classList.add('hidden'); try { A.setTension(false); } catch (e) { __wdbg(e); } 
     resetWatchers('apartment'); updateCamera(0, true); updateHUD(true); saveGame(false);
   }
 
@@ -691,7 +763,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.tvRitual = { active: true, mode, seat, startedAt: Date.now(), duration, outT: 0, progress: 0, rioting: false, riot: null, chainPeer: false, completed: false, lastWarn: 0, peerJoined: mode === 'single' ? true : opts.peerReady !== false, peerSeat: mode === 'coop' ? 1 - seat : -1 };
     runtime.tvGhost = { visible: true, x: TV_VIEW.x, y: TV_VIEW.y, scale: 0.25, rage: 0 };
     runtime.hideEvent = null; runtime.noLook = null; runtime.lastChaseAt = 0;
-    try { A.startAmbient(); A.ui('open'); } catch (e) { /* ignore */ }
+    try { A.startAmbient(); A.ui('open'); } catch (e) { __wdbg(e); }
     showToast(mode === 'coop' ? '双人观看 · 44 台' : '44 台 · 阴间小剧场', 'gold', mode === 'coop'
       ? '两个人都坐好了。保持坐在各自的沙发座位上、面向电视看完 ' + Math.round(duration / 1000) + ' 秒。一人离开或分神，诡异就会暴动——还会波及坐得不够远的队友。'
       : '你已自动坐到沙发上。看完 ' + Math.round(duration / 1000) + ' 秒即可——期间 WASD 可自由移动，但离开座位或移开视线超过 1.9 秒，电视里的东西会爬出来。');
@@ -713,10 +785,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     r.rioting = true; r.riot = { startedAt: Date.now(), reason: reason || '离开座位', lastSting: 0 };
     r.chainPeer = !!(r.mode === 'coop' && runtime.coopPeer && runtime.coopPeer.map === state.map && (Math.hypot(runtime.coopPeer.x - state.player.x, runtime.coopPeer.y - state.player.y) < 140 || runtime.coopPeer.tvSeated === false));
     if (runtime.tvGhost) { runtime.tvGhost.rage = 1; runtime.tvGhost.x = TV_VIEW.x; runtime.tvGhost.y = TV_VIEW.y; runtime.tvGhost.scale = 0.9; }
-    try { A.stinger(); } catch (e) { /* ignore */ }
+    try { A.stinger(); } catch (e) { __wdbg(e); }
     stageShake();
     showToast('诡异暴动 · 电视机里的东西爬出来了', 'red', '它正在变大、变快！快坐回沙发/逃远——被抓到会被拖回屏幕里。' + (r.chainPeer ? ' 队友离你太近，也可能被波及。' : ''));
-    try { if (window.GameMP && window.GameMP.notifyTvViolation) window.GameMP.notifyTvViolation({ reason: r.riot.reason, chain: r.chainPeer }); } catch (e) { /* ignore */ }
+    try { if (window.GameMP && window.GameMP.notifyTvViolation) window.GameMP.notifyTvViolation({ reason: r.riot.reason, chain: r.chainPeer }); } catch (e) { __wdbg(e); }
     runtime.dangerDirty = true; updateDangerPanel();
   }
   function cancelTvRitual(msg) {
@@ -729,9 +801,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     r.active = false; r.completed = true;
     state.stats.tvRituals = (state.stats.tvRituals || 0) + 1;
     runtime.tvRitual = null; runtime.tvGhost = null; runtime.myTvSeated = false; clearKeys();
-    try { A.ui('good'); } catch (e) { /* ignore */ }
+    try { A.ui('good'); } catch (e) { __wdbg(e); }
     showToast('44 台 · 你看完了', 'gold', r.mode === 'coop' ? '两个人都没有离开。电视里的手像潮水一样退回了屏幕深处。' : '屏幕里的手像潮水一样退回了最深处卧室。');
-    try { if (window.GameMP && window.GameMP.onLocalTvComplete) window.GameMP.onLocalTvComplete(); } catch (e) { /* ignore */ }
+    try { if (window.GameMP && window.GameMP.onLocalTvComplete) window.GameMP.onLocalTvComplete(); } catch (e) { __wdbg(e); }
     runtime.dangerDirty = true; updateDangerPanel();
     setTimeout(() => { if (!state.flags.tv_done && ui.screen === 'playing') openTVScene2(); }, 420);
   }
@@ -754,7 +826,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         r.chainPeer = true; showToast('怨灵盯上了你的队友', 'red', '你离队友太近了——诡异的气息已经卷到了他/她身上。');
       }
       if (dist < 30 || t > 6.4) { triggerBrutalDeath('tv', { chainPeer: r.chainPeer }); return; }
-      if (t - (r.riot.lastSting || 0) > 0.75) { r.riot.lastSting = t; try { A.stinger(); } catch (e) { /* ignore */ } showToast('它变大了！', 'red', '现在速度 ' + Math.round(spd) + ' px/s，体型 ×' + g.scale.toFixed(2) + '。跑回沙发或远离它！'); stageShake(); }
+      if (t - (r.riot.lastSting || 0) > 0.75) { r.riot.lastSting = t; try { A.stinger(); } catch (e) { __wdbg(e); } showToast('它变大了！', 'red', '现在速度 ' + Math.round(spd) + ' px/s，体型 ×' + g.scale.toFixed(2) + '。跑回沙发或远离它！'); stageShake(); }
     } else {
       const rise = Math.min(1, elapsed / (r.duration / 1000) * 1.12);
       g.rage = 0; g.scale = 0.26 + rise * 0.62 + Math.sin(elapsed * 9) * 0.035; // 看电视时它就在屏幕前蠕动、缓慢成形
@@ -764,7 +836,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (!c.seated) {
         r.outT += dt;
         if (r.outT > 0.28 && elapsed - (r.lastWarn || 0) > 0.9) {
-          r.lastWarn = elapsed; try { A.ui('deny'); } catch (e) { /* ignore */ }
+          r.lastWarn = elapsed; try { A.ui('deny'); } catch (e) { __wdbg(e); }
           showToast(c.inSeat ? '别移开视线！' : '快回到沙发座位！', 'red', (c.inSeat ? '你的视线离开了电视。' : '你离开了座位。') + ' 还有 ' + Math.max(0, grace - r.outT).toFixed(1) + ' 秒，它就会爬出来！');
         }
         if (r.outT > grace) { triggerTvRiot(c.inSeat ? '移开视线' : '离开座位'); return; }
@@ -791,7 +863,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const w = runtime.watchers[0];
     if (w) { w.x = room.door.x; w.y = room.door.y; w.state = 'patrol'; w.lured = false; }
     runtime.lastChaseAt = 0; runtime.dangerDirty = true;
-    try { A.heartbeat(1); A.stinger(); } catch (e) { /* ignore */ }
+    try { A.heartbeat(1); A.stinger(); } catch (e) { __wdbg(e); }
     showToast('它就在门外！', 'red', '你被迫躲进了「' + room.label + '」。不要出声、不要开门，坚持 12 秒等它离开。（按 E / 点面板 / 直接走出房门 = 开门出去）');
     updateDangerPanel();
   }
@@ -810,8 +882,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (runtime.dying) return false;
     opts = opts || {}; const now = Date.now();
     runtime.dying = { cause: cause || 'hide', startedAt: now, opts, resolved: false, filmStarted: false, sawFilm: false };
-    clearKeys(); setChaseState(false); try { A.setTension(false); } catch (e) { /* ignore */ }
-    try { A.stinger(); } catch (e) { /* ignore */ }
+    clearKeys(); setChaseState(false); try { A.setTension(false); } catch (e) { __wdbg(e); }
+    try { A.stinger(); } catch (e) { __wdbg(e); }
     stageShake();
     if (runtime.tvRitual) {
       runtime.tvRitual.rioting = true;
@@ -821,7 +893,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const film = cause === 'tv' ? 'tvRiot' : cause === 'nolook' ? 'notLook' : 'doorDeath';
     runtime.dying.filmStarted = playCine(film, { onDone: () => { /* 由 updateDangerEvents 在影片结束时收尾，空格跳过同样触发 */ } });
     runtime.dying.sawFilm = runtime.dying.filmStarted;
-    if (opts.chainPeer && window.GameMP && window.GameMP.notifyChainDeath) { try { window.GameMP.notifyChainDeath({ cause: cause }); } catch (e) { /* ignore */ } }
+    if (opts.chainPeer && window.GameMP && window.GameMP.notifyChainDeath) { try { window.GameMP.notifyChainDeath({ cause: cause }); } catch (e) { __wdbg(e); } }
     runtime.dangerDirty = true; updateDangerPanel();
     return true;
   }
@@ -840,7 +912,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.invulnT = Math.max(runtime.invulnT, 4.6);
     showCaughtOverlay('你死了 · 第 ' + state.stats.deaths + ' 次', msg + ' 你又一次在 1044 的旧床上醒来——死亡不是终点，但代价是真的。');
     showToast('死亡 · ' + (cause === 'tv' ? '44 台暴动' : cause === 'nolook' ? '不要回头' : '开门的代价'), 'red', msg);
-    try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: cause }); } catch (e) { /* ignore */ }
+    try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: cause }); } catch (e) { __wdbg(e); }
     discardCollapsed(); runtime.dangerDirty = true; updateDangerPanel();
     saveGame(false); updateHUD(true);
   }
@@ -849,9 +921,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (window.GameFusionRules) {
       const missed = mode === 'missed';
       const result = window.GameFusionRules.blackboxPurge(state, Math.random);
-      if (window.GameCinematics) { try { window.GameCinematics.stop(); } catch (e) { /* ignore */ } }
+      if (window.GameCinematics) { try { window.GameCinematics.stop(); } catch (e) { __wdbg(e); } }
       resetDangerRuntime();
-      if (window.Game3D && window.Game3D.enterIndoor) { try { window.Game3D.enterIndoor(''); } catch (e) { /* ignore */ } }
+      if (window.Game3D && window.Game3D.enterIndoor) { try { window.Game3D.enterIndoor(''); } catch (e) { __wdbg(e); } }
       state.lastApt = state.lastApt || { x: D.APT_SPAWN.x, y: D.APT_SPAWN.y };
       state.map = 'realworld'; state.player.x = 235; state.player.y = 500; state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false;
       state.indoorId = null; state.indoorReturn = null;
@@ -867,7 +939,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         showBanner('表世界 · 现实清晨', '你在出租屋惊醒，身上少了几样东西。', '黑盒抹杀');
         showToast('黑盒抹杀 · 第 ' + state.stats.purges + ' 次', 'red', (loss.message || '永久代价已写入存档') + ' · 按 Y 查看损失清单');
       }
-      try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: 'blackbox' }); } catch (e) { /* ignore */ }
+      try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: 'blackbox' }); } catch (e) { __wdbg(e); }
       saveGame(false); updateHUD(true);
     }
   }
@@ -892,11 +964,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (state.map !== 'apartment' || room.kind !== 'room' || room.f !== h.room.f || room.side !== h.room.side) { openDoorDeath('你打开门走了出去'); return; }
       if (ms >= h.safeAt) {
         h.active = false; runtime.hideEvent = null; state.stats.hidesSurvived = (state.stats.hidesSurvived || 0) + 1;
-        showToast('门外的脚步声走远了…', 'teal', '你屏住呼吸，直到走廊彻底安静下来。它离开了。'); try { A.ui('chime'); } catch (e) { /* ignore */ }
+        showToast('门外的脚步声走远了…', 'teal', '你屏住呼吸，直到走廊彻底安静下来。它离开了。'); try { A.ui('chime'); } catch (e) { __wdbg(e); }
         runtime.dangerDirty = true; saveGame(false);
       } else {
         h.poundT = (h.poundT || 0) + dt;
-        if (h.poundT > 1.5) { h.poundT = 0; try { A.heartbeat(0.55); } catch (e) { /* ignore */ } stageShake(); }
+        if (h.poundT > 1.5) { h.poundT = 0; try { A.heartbeat(0.55); } catch (e) { __wdbg(e); } stageShake(); }
       }
     }
     // 3) 不要回头：转身（视角水平偏离起点 > 约 100°）立刻触发死亡演出
@@ -952,7 +1024,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function resetDangerRuntime() {
     night.reset();
-    if (driving && driving.isActive && driving.isActive()) { try { driving.exit(true); } catch (e) { /* ignore */ } }
+    if (driving && driving.isActive && driving.isActive()) { try { driving.exit(true); } catch (e) { __wdbg(e); } }
     if (combat) combat.reset();
     if (fusion) fusion.refreshView();
     runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.dying = null; runtime.eventGhost = null; runtime.eventGhostUntil = 0; runtime.noLook = null; runtime.lastChaseAt = 0; runtime.dangerDirty = true; runtime.myTvSeated = false; runtime.myEmote = null; runtime.cam3p = null; runtime.myRunning = false;
@@ -1054,7 +1126,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     } else runtime.regenT = 0;
     // 444 号聊天室：Lv.3 + 已结识黄赢，里世界凌晨 03:59–04:01 亮起
     if (state.map === 'apartment' && state.worldMinutes >= 239 && state.worldMinutes < 241 && calcLevel() >= 3 && state.flags.met_huang && !runtime.chatNotified) {
-      runtime.chatNotified = true; try { A.ui('chime'); } catch (e) { /* ignore */ }
+      runtime.chatNotified = true; try { A.ui('chime'); } catch (e) { __wdbg(e); }
       showToast('444 号聊天室亮起来了', 'teal', '按 T 进入聊天室——04:01 它就会灰掉。');
     } else if (runtime.chatNotified && (state.map !== 'apartment' || state.worldMinutes < 200 || state.worldMinutes >= 241)) runtime.chatNotified = false;
     if (state.sanity <= 0) { triggerCollapse(); return; }
@@ -1090,16 +1162,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // 可交互物
   // ============================================================
   function echoRevealed(e) {
-    if (state.map !== e.map || state.echoes.includes(e.id)) return false;
-    const dx = e.x - state.player.x, dy = e.y - state.player.y, dist = Math.hypot(dx, dy);
-    const rangeMul = (calcLevel() >= 3 ? 1.15 : 1);
-    // 被诅咒的课后作业 / 招魂：一段时间内所有未拾取的回响无条件显形
-    if (runtime.revealUntil && runtime.revealUntil > Date.now()) return dist < 500;
-    if (!lightOn()) return false;
-    if (dist < 135 * rangeMul) return true;
-    if (dist > 330 * rangeMul) return false;
-    const len = Math.hypot(state.player.dirX, state.player.dirY) || 1;
-    return (dx * state.player.dirX + dy * state.player.dirY) / (dist * len) > 0.55;
+    // 规则在 core/world.js（与 2D 回退共用）：等级 ≥3 射程 ×1.15；招魂/课后作业期间 500 内无条件显形
+    return world.echoRevealed(state, e, {
+      rangeMul: calcLevel() >= 3 ? 1.15 : 1,
+      revealAll: !!(runtime.revealUntil && runtime.revealUntil > Date.now()),
+      lightOn: lightOn()
+    });
   }
   function isActive(it) {
     const f = state.flags;
@@ -1239,7 +1307,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const mul = damageMul(kind, n);
     const actual = Math.max(1, Math.round(n * mul * 10) / 10);
     state.sanity = clamp(state.sanity - actual, 0, maxSanity());
-    try { A.ui('fail'); } catch (e) { /* ignore */ }
+    try { A.ui('fail'); } catch (e) { __wdbg(e); }
     showToast(`精神阈值 -${round(actual)}`, 'red', `当前 ${round(state.sanity)} / ${maxSanity()}` + (mul < 0.999 ? ' · 减免生效' : ''));
     if (actual >= 4) { stageShake(); const el = $('fxLayer'); if (el) { const f = document.createElement('div'); f.className = 'fx-flash red'; el.appendChild(f); setTimeout(() => { if (f.parentNode) f.parentNode.removeChild(f); }, 1150); } }
     updateHUD(true);
@@ -1467,11 +1535,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const changed = runtime.viewMode !== next;
     runtime.viewMode = next; runtime.cam3p = null; dragLook = null;
     if (state && state.player) state.player.pitch = next === 'third' ? clamp(Number(state.player.pitch) || 0, -0.98, 0.62) : clamp(Number(state.player.pitch) || 0, -1.15, 1.15);
-    try { localStorage.setItem('wmrs_view_mode_v1', next); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('wmrs_view_mode_v1', next); } catch (e) { __wdbg(e); }
     if (changed && (!opts || !opts.silent)) {
       const th = next === 'third';
       showToast(th ? '第三人称视角' : '第一人称视角', 'teal', th ? '现在能看到自己的形象与动作；鼠标环视 / WASD 移动照常，按 V 可切回第一人称。' : '回到第一人称探索。');
-      try { A.ui('click'); } catch (e) { /* ignore */ }
+      try { A.ui('click'); } catch (e) { __wdbg(e); }
     }
     updateHUD(true); updatePointerHud();
   }
@@ -1570,7 +1638,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (success) {
         const bonus = 2 + lvlNow + (lv >= 3 ? 2 : 0); state.currency += bonus;
         runtime.revealUntil = now + 20000; runtime.stunUntil = Math.max(runtime.stunUntil || 0, now + (lv >= 2 ? 8000 : 6000));
-        try { A.relic(); } catch (e) { /* ignore */ }
+        try { A.relic(); } catch (e) { __wdbg(e); }
         fx = 'gold'; kind = 'gold'; title = '招魂 · 游魂应声而来';
         sub = `成功率 ${chance}% · 香火 +${bonus} · 本层回响显形 20 秒 · 震慑无面鬼 ${lv >= 2 ? 8 : 6} 秒`;
       } else {
@@ -1584,7 +1652,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       runtime.stunUntil = Math.max(runtime.stunUntil || 0, now + [10000, 12000, 15000][lv - 1]);
       if (lv >= 3) state.currency += 1;
       setCooldown(cdKey, skillCooldownMs('touch', lv));
-      try { A.relic(); } catch (e) { /* ignore */ }
+      try { A.relic(); } catch (e) { __wdbg(e); }
       fx = 'gold'; kind = 'gold'; title = '触摸灵魂深处的秘密';
       sub = `精神 +${round(state.sanity - b)}（${round(state.sanity)} / ${maxSanity()}）· 无面鬼被震慑 ${[10, 12, 15][lv - 1]} 秒` + (lv >= 3 ? ' · 香火 +1' : '') + ` · 当前目标：${getObjective()}`;
     } else return { ok: false, reason: 'unknown' };
@@ -1776,7 +1844,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (d.shown < l.t.length) {
       d.shown = Math.min(l.t.length, d.shown + dt * 58); renderDialogLine();
       // 没有中文 TTS 时的降级：逐字显示过程中按角色音色发出短音
-      if (d.voiceMode === 'blip') { d.blipT = (d.blipT || 0) - dt; if (d.blipT <= 0) { d.blipT = 0.085; try { if (V && A.blip) A.blip(V.blipFor(l.s)); } catch (e) { /* ignore */ } } }
+      if (d.voiceMode === 'blip') { d.blipT = (d.blipT || 0) - dt; if (d.blipT <= 0) { d.blipT = 0.085; try { if (V && A.blip) A.blip(V.blipFor(l.s)); } catch (e) { __wdbg(e); } } }
     }
   }
   function advanceDialog() {
@@ -1788,7 +1856,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function endDialog() {
     const d = ui.dialog; if (!d) return;
-    try { if (V) V.stop(); } catch (e) { /* ignore */ }
+    try { if (V) V.stop(); } catch (e) { __wdbg(e); }
     dialogBox.classList.add('hidden'); dialogText.textContent = ''; ui.dialog = null;
     if (ui.screen === 'dialog') ui.screen = 'playing';
     A.ui('close'); clearKeys();
@@ -1803,7 +1871,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   function openModal(obj) {
     if (obj && MANAGEMENT_PANELS.includes(obj.type) && state && !canOpenManagementPanel(obj.type)) {
-      try { A.ui('deny'); } catch (e) { /* ignore */ }
+      try { A.ui('deny'); } catch (e) { __wdbg(e); }
       showToast('这里不能办理该业务', 'amber', '请先前往对应房屋（例如小剧场/车行/研发楼/旧书店/出租屋等），进入 3D 室内后走到柜台、设备或档案架旁按 E 办理。今日待办里只显示状态与「前往」按钮。');
       return;
     }
@@ -1828,7 +1896,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     modalLayer.classList.add('hidden'); modalLayer.classList.remove('docked'); modalCard.innerHTML = ''; modalCard.className = 'modal-card'; clearKeys();
     { const mpDock = document.getElementById('mpDock'); if (mpDock) mpDock.style.display = ''; }
     document.body.classList.remove('mp-event-open');
-    if (m.type === 'avatarPreview') { try { if (window.GameAvatarPreview) window.GameAvatarPreview.stop(); } catch (e) { /* ignore */ } }
+    if (m.type === 'avatarPreview') { try { if (window.GameAvatarPreview) window.GameAvatarPreview.stop(); } catch (e) { __wdbg(e); } }
     if (m.type === 'choice') updateEventChip();
     if (!silent) A.ui('close'); runtime.hudT = 0; updateHUD(true);
     // 延迟到当前事件处理结束：选择框关闭后常会紧接着进入下一段对话或另一个模态框，避免闪烁式抢锁
@@ -1851,7 +1919,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     ui.collapsed = ui.modal; ui.modal = null;
     modalLayer.classList.add('hidden'); modalLayer.classList.remove('docked');
     modalCard.innerHTML = ''; modalCard.className = 'modal-card'; clearKeys();
-    try { A.ui('close'); } catch (e) { /* ignore */ }
+    try { A.ui('close'); } catch (e) { __wdbg(e); }
     runtime.hudT = 0; updateEventChip(); updateHUD(true);
     showToast('事件面板已收起', 'teal', '你仍然可以自由行动；按 X 或点顶部提示可重新展开，事件不会自动消失。');
   }
@@ -1860,16 +1928,16 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (ui.screen === 'dialog' || ui.screen === 'ending' || ui.screen === 'title' || ui.screen === 'intro') return;
     ui.modal = ui.collapsed; ui.collapsed = null;
     renderModal(); modalLayer.classList.remove('hidden'); modalLayer.classList.add('docked'); updateEventChip();
-    try { A.ui('open'); } catch (e) { /* ignore */ }
+    try { A.ui('open'); } catch (e) { __wdbg(e); }
     updateHUD(true);
   }
   function discardCollapsed() { ui.collapsed = null; updateEventChip(); }
   function dismissDialog() {
     const d = ui.dialog; if (!d) return;
-    try { if (V) V.stop(); } catch (e) { /* ignore */ }
+    try { if (V) V.stop(); } catch (e) { __wdbg(e); }
     dialogBox.classList.add('hidden'); dialogText.textContent = ''; ui.dialog = null; ui.keys = {};
     if (ui.screen === 'dialog') ui.screen = 'playing';
-    try { A.ui('close'); } catch (e) { /* ignore */ }
+    try { A.ui('close'); } catch (e) { __wdbg(e); }
     const cb = d.onEnd;
     if (cb) { try { cb(); } catch (e) { console.error('对话回调出错', e); } }
     updateHUD(true); maybeResumePointerLock();
@@ -2185,7 +2253,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (inWindow) {
       if (!f.chat_444) {
         f.chat_444 = true; state.currency += 2;
-        try { A.ui('chime'); } catch (e) { /* ignore */ }
+        try { A.ui('chime'); } catch (e) { __wdbg(e); }
         showToast('444 号聊天室 · 首次进入', 'gold', '香火 +2 · 聊天记录已记入手记的线索页');
         saveGame(false);
       }
@@ -2782,7 +2850,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.player.dirX = -Math.sin(state.player.yaw); state.player.dirY = -Math.cos(state.player.yaw); state.player.moving = false; state.crouch = false;
     runtime.invulnT = 1.2; runtime.chase = false; runtime.nearest = null; runtime.prompt = null; runtime.watchers = []; runtime.lastFloor = 0; runtime.stairFloor = null; runtime.dangerDirty = true; runtime.hudT = 0;
     if (window.Game3D && window.Game3D.enterIndoor) window.Game3D.enterIndoor(buildingId);
-    try { A.ui('open'); } catch (e) { /* ignore */ }
+    try { A.ui('open'); } catch (e) { __wdbg(e); }
     A.setZone('home'); A.setTension(false); flashFade();
     updateCamera(0, true); updateHUD(true); saveGame(false);
     showBanner(cfg.title || '室内', cfg.sub || '推门可回到街区', '表世界 · 室内');
@@ -2795,13 +2863,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.player.dirX = -Math.sin(state.player.yaw); state.player.dirY = -Math.cos(state.player.yaw); state.player.moving = false; state.crouch = false;
     runtime.invulnT = 1.2; runtime.nearest = null; runtime.prompt = null; runtime.chase = false; clearKeys();
     if (window.Game3D) { if (window.Game3D.enterIndoor) window.Game3D.enterIndoor(''); }
-    try { A.ui('close'); } catch (e) { /* ignore */ }
+    try { A.ui('close'); } catch (e) { __wdbg(e); }
     A.setZone('home'); flashFade(); updateCamera(0, true); updateHUD(true); saveGame(false);
   }
   function indoorAction(it) {
     switch (it.action) {
       case 'exit': exitIndoor(); return;
-      case 'panel': if (it.panel) { try { A.ui('open'); } catch (e) { /* ignore */ } openModal({ type: it.panel }); } return;
+      case 'panel': if (it.panel) { try { A.ui('open'); } catch (e) { __wdbg(e); } openModal({ type: it.panel }); } return;
       case 'open_backpack': openBackpack(); return;
       case 'enter_apartment': {
         const gate = window.GameFusionRules ? window.GameFusionRules.canEnterApartment(state) : { ok: true };
@@ -2812,7 +2880,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'rest': {
         state.sanity = Math.min(maxSanity(), state.sanity + 20);
         state.worldMinutes = (state.worldMinutes + 30) % 1440; state.gameHour = Math.floor(state.worldMinutes / 60) % 24;
-        try { A.ui('chime'); } catch (e) { /* ignore */ }
+        try { A.ui('chime'); } catch (e) { __wdbg(e); }
         showToast('休息了片刻', 'teal', `精神 +20 · 当前 ${Math.round(state.sanity)} / ${maxSanity()} · 时间 +30 分钟`);
         saveGame(false); updateHUD(true); return;
       }
@@ -2820,7 +2888,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         if (state.sanity >= maxSanity()) { showToast('状态良好', 'teal', '精神已满，不需要诊疗。'); return; }
         if ((state.career.cash || 0) < 80) { A.ui('deny'); showToast('现金不足', 'amber', '诊疗需要 80 现金；可先通过试镜或经营获得片酬。'); return; }
         state.career.cash -= 80; state.sanity = maxSanity();
-        try { A.ui('good'); } catch (e) { /* ignore */ }
+        try { A.ui('good'); } catch (e) { __wdbg(e); }
         showToast('诊疗完成', 'teal', '精神回满 · 现金 -80'); saveGame(false); updateHUD(true); return;
       }
       default: return;
@@ -3196,14 +3264,14 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function continueAfterEnding() {
     const id = ui.ending;
     closeModal(true); ui.ending = null; ui.screen = 'playing'; runtime.wantResumeLock = false; runtime.invulnT = 2.5;
-    try { if (window.GameCinematics) window.GameCinematics.stop(); } catch (e) { /* ignore */ }
+    try { if (window.GameCinematics) window.GameCinematics.stop(); } catch (e) { __wdbg(e); }
     clearKeys(); hud.classList.remove('hidden'); chaseAlert.classList.add('hidden');
     updateCamera(0, true); updateHUD(true); saveGame(false);
     showToast('未完待续', 'gold', '第一阶段结束 · 游戏持续更新中 · 你仍可继续探索一号公寓与北街' + (id === 'both' ? '（真实结局线已记录）' : ''));
   }
   function closeEndingToTitle() {
     closeModal(true); ui.screen = 'title'; ui.ending = null;
-    try { if (window.GameCinematics) window.GameCinematics.stop(); if (V) V.stop(); } catch (e) { /* ignore */ }
+    try { if (window.GameCinematics) window.GameCinematics.stop(); if (V) V.stop(); } catch (e) { __wdbg(e); }
     runtime.wantResumeLock = false;
     titleScreen.classList.remove('hidden'); introScreen.classList.add('hidden'); hud.classList.add('hidden'); dialogBox.classList.add('hidden');
     A.setTension(false); A.setZone('home'); A.startAmbient();
@@ -3253,7 +3321,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (!D.AVATARS.some(a => a.id === id)) return;
     meta.avatar = id; saveMeta();
     if (state) state.avatar = id;
-    if (window.GameMP && window.GameMP.setAvatar) { try { window.GameMP.setAvatar(id); } catch (e) { /* ignore */ } }
+    if (window.GameMP && window.GameMP.setAvatar) { try { window.GameMP.setAvatar(id); } catch (e) { __wdbg(e); } }
     closeModal(true);
     const a = avatarDef(id);
     if (mode === 'start') { beginNewGame(); return; }
@@ -3292,7 +3360,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       if (runtime.hideEvent && runtime.hideEvent.active) return { kind: 'hide', title: '它就在门外——不要开门', body: '队友躲进了「' + runtime.hideEvent.room.label + '」，门外守着无面鬼。', choices: [{ index: 0, label: '屏住呼吸，继续躲藏' }, { index: 1, label: '打开门出去（会死）' }] };
       if (runtime.tvRitual && runtime.tvRitual.active && !runtime.tvRitual.rioting) return { kind: 'tv', title: '44 台 · 双人观看仪式', body: '必须坐在沙发上、面向电视一起看完 20 秒；离开座位/移开视线会触发诡异暴动。', choices: [] };
       if (runtime.noLook && runtime.noLook.active) return { kind: 'nolook', title: '不要回头', body: '它就在你身后。保持视线朝前，做出选择。', choices: [] };
-    } catch (e) { /* ignore */ }
+    } catch (e) { __wdbg(e); }
     return { kind: 'none', title: '探索中', body: '', choices: [] };
   }
   function mpAdvice(index, label, fromName) {
@@ -3378,7 +3446,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // 开始 / 继续 / 切世界
   function beginNewGame() {
     closeModal(true); dialogBox.classList.add('hidden'); ui.dialog = null;
-    try { if (window.GameCinematics) window.GameCinematics.stop(); if (V) V.stop(); } catch (e) { /* ignore */ }
+    try { if (window.GameCinematics) window.GameCinematics.stop(); if (V) V.stop(); } catch (e) { __wdbg(e); }
     resetDangerRuntime();
     runtime.wantResumeLock = false;
     runtime.lockHintDone = false;
@@ -3418,7 +3486,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.wantResumeLock = false;
     ui.screen = 'playing'; clearKeys(); runtime.invulnT = 1.8; runtime.chase = false; chaseAlert.classList.add('hidden'); runtime.prompt = null; runtime.nearest = null; runtime.lastFloor = 0; runtime.stairFloor = null;
     if (meta.avatar && state) state.avatar = meta.avatar;
-    runtime.buffs = {}; runtime.decoy = null; runtime.stunUntil = 0; runtime.guardUntil = 0; runtime.revealUntil = 0; runtime.regenT = 0; runtime.ringPulse = null; runtime.chatNotified = false; try { syncGrowth(); } catch (e) { /* ignore */ }
+    runtime.buffs = {}; runtime.decoy = null; runtime.stunUntil = 0; runtime.guardUntil = 0; runtime.revealUntil = 0; runtime.regenT = 0; runtime.ringPulse = null; runtime.chatNotified = false; try { syncGrowth(); } catch (e) { __wdbg(e); }
     runtime.watchers = []; syncWatchers(); updateCamera(0, true); updateHUD(true);
     hud.classList.remove('hidden'); A.startAmbient(); A.setZone(state.map === 'apartment' ? 'inside' : 'home'); A.setTension(false);
     const loc = locationInfo(); showBanner(loc.name, loc.sub, state.map === 'apartment' ? '继续 · 里世界' : '继续 · 表世界');
@@ -3427,7 +3495,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function returnToTitle() {
     if (ui.screen === 'playing' || ui.screen === 'dialog') saveGame(false);
     closeModal(true); if (ui.dialog) { dialogBox.classList.add('hidden'); ui.dialog = null; }
-    try { if (window.GameCinematics) window.GameCinematics.stop(); if (V) V.stop(); } catch (e) { /* ignore */ }
+    try { if (window.GameCinematics) window.GameCinematics.stop(); if (V) V.stop(); } catch (e) { __wdbg(e); }
     resetDangerRuntime();
     runtime.wantResumeLock = false;
     ui.screen = 'title'; ui.ending = null; clearKeys(); runtime.chase = false; runtime.prompt = null; runtime.nearest = null;
@@ -3570,7 +3638,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'Digit4' || code === 'Numpad4') useItem('ring', false);
     else if (code === 'Digit5' || code === 'Numpad5') useItem('talisman', false);
   });
-  window.addEventListener('keyup', e => { ui.keys[e.code] = false; if (driving) { try { driving.keyUp(e.code); } catch (err) { /* ignore */ } } });
+  window.addEventListener('keyup', e => { ui.keys[e.code] = false; if (driving) { try { driving.keyUp(e.code); } catch (e) { __wdbg(e); } } });
   window.addEventListener('wheel', e => {
     if (!use3D || ui.modal || ui.dialog || ui.screen !== 'playing' || (driving && driving.isActive && driving.isActive())) return;
     if (Math.abs(e.deltaY) < 2) return;
@@ -3616,7 +3684,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   stage.addEventListener('click', e => {
     const btn = e.target.closest('[data-action]');
     A.startAmbient();
-    try { if (V && V.onUserGesture) V.onUserGesture(); } catch (err) { /* ignore */ }
+    try { if (V && V.onUserGesture) V.onUserGesture(); } catch (e) { __wdbg(e); }
     if (!btn) { if (use3D && (ui.screen === 'playing' || ui.screen === 'dialog') && (!ui.modal || isDockedModal(ui.modal)) && (e.target === scene3d || e.target === canvas)) requestPointerLock(); return; }
     const action = btn.dataset.action;
     if (action === 'dialog-next') { advanceDialog(); return; }
@@ -3715,7 +3783,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (action === 'collapse-choice') { collapseChoice(); return; }
     if (action === 'dialog-dismiss') { dismissDialog(); return; }
     if (m.type === 'choice') {
-      if (action === 'choice-pick') { const i = Number(btn.dataset.index), c = m.spec.choices[i]; if (!c) return; if (c.disabled) { A.ui('deny'); return; } A.ui('click'); try { if (window.GameMP && window.GameMP.notifyChoiceMade) window.GameMP.notifyChoiceMade(c.label); } catch (e) { /* ignore */ } try { c.onPick(); } catch (e) { console.error('选择回调出错', e); showToast('剧情回调出错：' + e.message, 'red'); } }
+      if (action === 'choice-pick') { const i = Number(btn.dataset.index), c = m.spec.choices[i]; if (!c) return; if (c.disabled) { A.ui('deny'); return; } A.ui('click'); try { if (window.GameMP && window.GameMP.notifyChoiceMade) window.GameMP.notifyChoiceMade(c.label); } catch (e) { __wdbg(e); } try { c.onPick(); } catch (e) { console.error('选择回调出错', e); showToast('剧情回调出错：' + e.message, 'red'); } }
       return;
     }
     if (m.type === 'mirror') { if (action === 'mirror-face') mirrorPick(Number(btn.dataset.face)); return; }
@@ -3747,7 +3815,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'avatar-preview-use': chooseAvatar(m.avatar || ui.avatarPick || 'nv1', ui.avatarPickMode || 'settings'); break;
       case 'avatar-preview-action': {
         const clip = btn.dataset.clip || 'Idle';
-        try { if (window.GameAvatarPreview) window.GameAvatarPreview.play(clip); } catch (e) { /* ignore */ }
+        try { if (window.GameAvatarPreview) window.GameAvatarPreview.play(clip); } catch (e) { __wdbg(e); }
         modalCard.querySelectorAll('[data-action="avatar-preview-action"]').forEach(b => b.classList.toggle('active', b === btn));
         break;
       }
@@ -3821,7 +3889,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     try { runtime.viewMode = (localStorage.getItem('wmrs_view_mode_v1') === 'third') ? 'third' : 'first'; } catch (e) { runtime.viewMode = 'first'; }
     runtime.cam3p = null; runtime.myRunning = false;
     // 混元3D 玩家模型清单：file:// 下 fetch 会被浏览器 CORS 拦截并报错，因此只在 http(s) 服务下探测；file:// 单机按“模型未接入”处理
-    try { window.AVATAR_MODELS = window.AVATAR_MODELS || {}; if (location.protocol === 'http:' || location.protocol === 'https:') fetch('game/assets/models/players/manifest.json', { cache: 'no-store' }).then(r => r && r.ok ? r.json() : null).then(j => { if (j && j.models) window.AVATAR_MODELS = j.models; }).catch(() => { /* 按未接入处理 */ }); } catch (e) { /* ignore */ }
+    try { window.AVATAR_MODELS = window.AVATAR_MODELS || {}; if (location.protocol === 'http:' || location.protocol === 'https:') fetch('game/assets/models/players/manifest.json', { cache: 'no-store' }).then(r => r && r.ok ? r.json() : null).then(j => { if (j && j.models) window.AVATAR_MODELS = j.models; }).catch(() => { /* 按未接入处理 */ }); } catch (e) { __wdbg(e); }
     try { if (window.GameCinematics) window.GameCinematics.init(document.getElementById('cineCanvas')); } catch (e) { console.warn('过场动画初始化失败', e); }
     try { R.init(); } catch (e) {
       console.error('渲染初始化失败', e);

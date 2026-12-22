@@ -2,8 +2,19 @@
    融合版 · 休整 / 经营 / 研发 / 档案 / 图鉴 / 时间界面
    只负责 DOM 模板、按钮分发与主循环挂接；纯数值规则在 core/fusion-rules.js
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：510 行 · 分区 1 · 小节 0 · 函数 10
+   ── 分区 ──────────────────────────────────────────────────────
+   模态模板 186
+   ── 函数 ──────────────────────────────────────────────────────
+   esc 19 · nl2br 20 · panelAllowedHere 38 · fmt 42 · bar 43 · resBox 47 · nav 50 · lockNote 58 · create 60
+   window.GameFusion 508
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/fusion') : function () {};
+
   const D = window.GameData, R = window.GameFusionRules;
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function nl2br(s) { return esc(s).replace(/\n/g, '<br>'); }
@@ -75,7 +86,7 @@
       if (ev.crossedMidnight && s.fusion.timeUnlocked) {
         s.fusion.windowCountdownActive = true; s.fusion.windowVisited = false; s.blackboxWarnStage = 0;
         if (host.toast) host.toast('午夜窗口已开启 · 黑盒正在等待赴约', 'red', '04:00 前从出租屋戴上头盔进入一号公寓；拒绝赴约将触发黑盒侵蚀与永久惩罚。');
-        if (host.audio && host.audio.stinger) { try { host.audio.stinger(); } catch (e) { /* ignore */ } }
+        if (host.audio && host.audio.stinger) { try { host.audio.stinger(); } catch (e) { __wdbg(e); } }
         out.events.push('midnight');
       }
       const minsNow = R.normMinutes(s.worldMinutes);
@@ -92,7 +103,7 @@
           s.blackboxWarnStage = stage;
           if (stage === 2 && host.toast) host.toast(s.map === 'apartment' ? '距 04:00 强制撤离只剩 30 分钟' : '距 04:00 只剩 30 分钟 · 仍未赴约', 'amber', s.map === 'apartment' ? '灯光开始发红，黑盒正在收紧；准备回到 1044 的头盔。' : '现在进入出租屋戴上头盔还来得及，否则黑盒将侵蚀现实。');
           if (stage === 3 && host.toast) host.toast('最后 15 分钟 · 立即行动', 'red', s.map === 'apartment' ? '再滞留，黑盒将把你当作违约者抹杀。' : '再不进入里世界，黑盒将判定你拒绝赴约并降下侵蚀惩罚。');
-          if (host.audio && stage >= 2 && host.audio.stinger) { try { host.audio.stinger(); } catch (e) { /* ignore */ } }
+          if (host.audio && stage >= 2 && host.audio.stinger) { try { host.audio.stinger(); } catch (e) { __wdbg(e); } }
         }
         if (s.map === 'apartment' && m >= 240 && !s.blackboxMissPenaltyTriggered && !runtime.dying) { out.purge = true; out.mode = 'overstay'; }
         if (s.map !== 'apartment' && m >= 240 && s.fusion.windowCountdownActive && !s.fusion.windowVisited) {

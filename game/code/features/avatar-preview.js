@@ -6,6 +6,9 @@
    ============================================================ */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/avatar-preview') : function () {};
+
   let renderer = null, scene = null, camera = null, canvasEl = null, clock = null;
   let mixer = null, clips = [], actions = {}, currentAction = null, activeName = '';
   let current = null, mode = 'none', avatarId = null, raf = 0, generation = 0, builtinT = 0, onResize = null;
@@ -19,16 +22,16 @@
   }
   function bumpFrames() { if (window.__AVATAR_PREVIEW__) window.__AVATAR_PREVIEW__.frames = (window.__AVATAR_PREVIEW__.frames || 0) + 1; }
   function highlight(name) {
-    try { document.querySelectorAll('[data-action="avatar-preview-action"]').forEach(b => b.classList.toggle('active', b.dataset.clip === name)); } catch (e) { /* ignore */ }
+    try { document.querySelectorAll('[data-action="avatar-preview-action"]').forEach(b => b.classList.toggle('active', b.dataset.clip === name)); } catch (e) { __wdbg(e); }
   }
   function stop() {
     generation++;
-    if (raf) { try { cancelAnimationFrame(raf); } catch (e) { /* ignore */ } }
+    if (raf) { try { cancelAnimationFrame(raf); } catch (e) { __wdbg(e); } }
     raf = 0;
-    if (onResize) { try { window.removeEventListener('resize', onResize); } catch (e) { /* ignore */ } onResize = null; }
-    if (mixer) { try { mixer.stopAllAction(); } catch (e) { /* ignore */ } }
+    if (onResize) { try { window.removeEventListener('resize', onResize); } catch (e) { __wdbg(e); } onResize = null; }
+    if (mixer) { try { mixer.stopAllAction(); } catch (e) { __wdbg(e); } }
     mixer = null; clips = []; actions = {}; currentAction = null; activeName = ''; current = null; mode = 'none';
-    if (renderer) { try { renderer.dispose(); } catch (e) { /* ignore */ } }
+    if (renderer) { try { renderer.dispose(); } catch (e) { __wdbg(e); } }
     renderer = null; scene = null; camera = null; canvasEl = null; clock = null; avatarId = null;
     window.__AVATAR_PREVIEW__ = { mode: 'closed', frames: 0, clips: [], current: '', avatarId: null };
   }

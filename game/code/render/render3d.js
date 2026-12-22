@@ -3,8 +3,34 @@
    坐标约定：数据的 x → 世界 X（东），数据的 y → 世界 Z（南）；
    公寓每层在 Y 轴堆叠，1F 在 Y=0，层高 3.3m；楼梯井每层有折返直跑楼梯。
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：2342 行 · 分区 4 · 小节 12 · 函数 68
+   ── 分区 ──────────────────────────────────────────────────────
+   玩家手持物与攻击手臂：所有形象共用；武器/道具真实握在手上 477 · 表世界 · 新沪老城区（第一人称 3D 大世界） 579 · 融合版 3D 城区：道路、建筑、公园、路灯、车流、行人与可驾驶车辆 886
+   引擎核心 1690
+   ── 小节 ──────────────────────────────────────────────────────
+   比例与坐标 38 · 材质缓存 65 · 几何缓存 90 · 程序化 Canvas 贴图 118 · 文字招牌 / 海报 209 · 低多边形人物 251
+   玩家初始内置模型（按 4 套参考形象的配色/轮廓用 makePerson 生成的低模；混元3D GLB 就绪后自动替换） 430 · 公共：动态交互标记 554
+   表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 982 · NPC 1510 · 双人联机：队友名牌 / 地面标记 / 混元3D GLB 模型 1895
+   第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 2083
+   ── 函数 ──────────────────────────────────────────────────────
+   clamp 44 · hash 45 · aptZone 47 · aptElevAt 51 · fp 58 · apos 60 · rpos 61 · ipos 63 · lam 73 · bas 78
+   phong 83 · lamTrans 86 · boxGeo 92 · cylGeo 93 · sphGeo 94 · box 97 · cyl 100 · sph 103 · plane 106 · floorPlane 109
+   canvasTex 119 · mulberry 123 · grain 139 · relief 147 · clad 153 · moldings 168 · floorMat 182 · signTexture 212
+   signMesh 233 · glowSprite 240 · makeMarker 245 · makePerson 254 · findByName 474 · makeHeldItemMesh 479
+   makeHeldRig 510 · setRigItem 521 · heldDisplayId 529 · poseRig 536 · buildInteractMarkers 555
+   buildEchoMarkers 568 · ensureScene 1700 · tuneResolution 1755 · captureShare 1778 · freezeStaticTransforms 1785
+   applyCameraLighting 1795 · ensureBuilt 1801 · init 1808 · setCameraFromState 1814 · makePeerTag 1897
+   tryEmbeddedAvatar 1908 · loadAvatarGltf 1937 · getPeerTemplate 1953 · jumpLift 1980 · isOneShotClip 1985
+   pickPlayerClip 1986 · updatePeerLayer 2001 · updateSelfLayer 2084 · update 2157 · updateHeldVisuals 2195
+   spawnDamageNumber 2224 · updateDamageNumbers 2236 · updateEnemyLabels 2253 · render 2299 · worldPos 2327
+   enterIndoor 2328 · getRealDynamics 2330 · window.Game3D 2331 · window.Game3DKit 2335
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('render/render3d') : function () {};
+
   const D = window.GameData, THREE = window.THREE;
     if (!THREE) { console.error('Three.js 未加载：请确认 game/code/vendor/three.min.js 存在'); return; }
   window.Game3DBuilders = window.Game3DBuilders || {};
@@ -2005,7 +2031,7 @@
               g.userData.mixer = mixer; g.userData.actions = actions;
             }
           } catch (e) { g.userData.mixer = null; }
-        } else if (tpl0) { try { g.userData.holder.add(tpl0.clone(true)); } catch (e) { /* ignore */ } }
+        } else if (tpl0) { try { g.userData.holder.add(tpl0.clone(true)); } catch (e) { __wdbg(e); } }
       }
       const sameMap = peer.map === state.map; let visible = sameMap, pos = null;
       if (sameMap) { pos = worldPos(state.map, peer.x, peer.y, 0); if (state.map === 'apartment') visible = Math.abs(D.floorAtY(peer.y) - D.floorAtY(state.player.y)) <= 1; }
@@ -2081,7 +2107,7 @@
             selfGroup.userData.mixer = mixer; selfGroup.userData.actions = actions;
           }
         } catch (e) { selfGroup.userData.mixer = null; }
-      } else if (tpl) { try { selfGroup.add(tpl.clone(true)); } catch (e) { /* ignore */ } }
+      } else if (tpl) { try { selfGroup.add(tpl.clone(true)); } catch (e) { __wdbg(e); } }
     }
     const p = state.player;
     const pos = worldPos(state.map, p.x, p.y, 0);
@@ -2170,7 +2196,7 @@
     const driving = !!(runtime && ((runtime.drive && runtime.drive.active) || (runtime.taxi && runtime.taxi.active && runtime.taxi.phase === 'riding')));
     const id = driving ? '' : heldDisplayId(state, runtime);
     const av = (window.GameData.AVATARS || []).find(a => a.id === state.avatar) || window.GameData.AVATARS[0];
-    let sleeveHex = 0x24374b; try { sleeveHex = av && av.color ? new THREE.Color(av.color).getHex() : sleeveHex; } catch (e) { /* ignore */ }
+    let sleeveHex = 0x24374b; try { sleeveHex = av && av.color ? new THREE.Color(av.color).getHex() : sleeveHex; } catch (e) { __wdbg(e); }
     const fp = engine.fpRig;
     if (fp) {
       const vis = !!id && !engine.thirdPerson && !driving && !(runtime && runtime.peep);
@@ -2209,11 +2235,11 @@
   }
   function updateDamageNumbers(state) {
     const root = document.getElementById('damageLayer'); if (!root) return;
-    if (state.map !== 'apartment') { for (const d of damageNumberPool) { try { d.el.remove(); } catch (e) { /* ignore */ } } damageNumberPool.length = 0; return; }
+    if (state.map !== 'apartment') { for (const d of damageNumberPool) { try { d.el.remove(); } catch (e) { __wdbg(e); } } damageNumberPool.length = 0; return; }
     const cam = engine.camera, now = performance.now();
     for (let i = damageNumberPool.length - 1; i >= 0; i--) {
       const d = damageNumberPool[i], age = now - d.born, t = age / d.life;
-      if (t >= 1) { try { d.el.remove(); } catch (e) { /* ignore */ } damageNumberPool.splice(i, 1); continue; }
+      if (t >= 1) { try { d.el.remove(); } catch (e) { __wdbg(e); } damageNumberPool.splice(i, 1); continue; }
       const v = damageVec.copy(d.world).project(cam);
       if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) { d.el.style.opacity = '0'; continue; }
       const left = (v.x * .5 + .5) * 100 + d.drift * t / W * 100;
@@ -2277,7 +2303,7 @@
       if (map === 'indoor') {
         const want = state.indoorId || 'home';
         if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null };
-        if (window.Game3DIndoor.currentId !== want) { window.Game3DIndoor.currentId = want; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } engine.currentMap = null; }
+        if (window.Game3DIndoor.currentId !== want) { window.Game3DIndoor.currentId = want; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { __wdbg(e); } delete engine.built.indoor; } engine.currentMap = null; }
       }
       if (map !== engine.currentMap) {
         ensureBuilt(map); applyCameraLighting(map);
@@ -2299,7 +2325,7 @@
   }
 
   function worldPos(map, x, y, h) { return map === 'apartment' ? apos(x, y, h) : map === 'indoor' ? ipos(x, y, h) : rpos(x, y, h); }
-  function enterIndoor(id) { if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null }; window.Game3DIndoor.currentId = id || 'home'; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { /* ignore */ } delete engine.built.indoor; } if (engine.currentMap === 'indoor') engine.currentMap = null; }
+  function enterIndoor(id) { if (!window.Game3DIndoor) window.Game3DIndoor = { currentId: null }; window.Game3DIndoor.currentId = id || 'home'; if (engine.built.indoor) { try { engine.scene.remove(engine.built.indoor.group); } catch (e) { __wdbg(e); } delete engine.built.indoor; } if (engine.currentMap === 'indoor') engine.currentMap = null; }
 
   function getRealDynamics() { try { const b = engine.built && engine.built.realworld; return b && b.getDynamics ? b.getDynamics() : { traffic: [], peds: [] }; } catch (e) { return { traffic: [], peds: [] }; } }
   window.Game3D = { init, render, worldPos, aptElevAt, engine, loadAvatarGltf, tryEmbeddedAvatar, getRealDynamics, enterIndoor, spawnDamageNumber, captureShare,

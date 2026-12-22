@@ -11,8 +11,19 @@
      由 game.js 的 updateDialog 在逐字显示时驱动，同样能听得出是谁在说话。
    - 设置持久化在 localStorage 的 wmrs_voice_v1 中；语速滑条同时作用于配音播放速度与 Web Speech。
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：249 行 · 分区 0 · 小节 0 · 函数 23
+   ── 函数 ──────────────────────────────────────────────────────
+   persist 45 · clamp 46 · profileKey 75 · profileFor 80 · refreshVoices 82 · zhVoices 88 · pickVoice 91
+   cleanText 105 · lookupClip 116 · clipReady 123 · ensureAudio 124 · playClip 136 · stop 161 · fallbackSpeak 168
+   isDialogueOnly 192 · isNarratorSilence 199 · speak 204 · blipFor 223 · toggle 224 · setEnabled 225 · setRate 226
+   onUserGesture 231 · window.GameVoice 233
+   <<CODE-MAP */
 (function () {
   'use strict';
+  // 被忽略的错误统一走这里（见 core/debug.js）：默认只进内存环形缓冲，WMRSDebug.enable(true) 后才会打印
+  const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('features/voice') : function () {};
+
 
   const KEY = 'wmrs_voice_v1';
   const CLIP_DIR = 'game/assets/voice/';
@@ -29,9 +40,9 @@
       if (typeof saved.enabled === 'boolean') enabled = saved.enabled;
       if (typeof saved.rate === 'number') rate = Math.max(0.6, Math.min(1.6, saved.rate));
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { __wdbg(e); }
 
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ enabled, rate })); } catch (e) { /* ignore */ } }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ enabled, rate })); } catch (e) { __wdbg(e); } }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   // —— 角色声线配置：pitch / rate 为 Web Speech 参数，blip 为降级音色 ——
@@ -89,7 +100,7 @@
       refreshVoices();
       if (typeof window.speechSynthesis.addEventListener === 'function') window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { __wdbg(e); }
 
   function cleanText(text) {
     return String(text == null ? '' : text)
@@ -116,7 +127,7 @@
     clipAudio = new window.Audio();
     clipAudio.preload = 'auto';
     clipAudio.volume = 0.95;
-    try { clipAudio.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { /* ignore */ }
+    try { clipAudio.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { __wdbg(e); }
     clipAudio.onended = function () { if (speaking && mode === 'clip') speaking = false; };
     clipAudio.onerror = function () { /* 文件缺失/解码失败：这一句就安静，下一句照常查表或回退 */ };
     return clipAudio;
@@ -130,8 +141,8 @@
     try {
       clipUrl = url;
       if (a.src !== url && a.getAttribute('src') !== url) { a.setAttribute('src', url); a.load(); }
-      else { try { a.currentTime = 0; } catch (e) { /* ignore */ } }
-      try { a.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { /* ignore */ }
+      else { try { a.currentTime = 0; } catch (e) { __wdbg(e); } }
+      try { a.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { __wdbg(e); }
       activeUtt = null; speaking = true; mode = 'clip'; spokenCount++; clipCount++;
       const pr = a.play();
       if (pr && typeof pr.then === 'function') {
@@ -148,8 +159,8 @@
   }
 
   function stop() {
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
-    if (clipAudio) { try { clipAudio.pause(); clipAudio.currentTime = 0; } catch (e) { /* ignore */ } }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { __wdbg(e); }
+    if (clipAudio) { try { clipAudio.pause(); clipAudio.currentTime = 0; } catch (e) { __wdbg(e); } }
     activeUtt = null; speaking = false;
   }
 
@@ -204,7 +215,7 @@
     if (isNarratorSilence(raw, entry)) { mode = 'off'; return 'off'; }
     // 1) MiMo 本地配音（有就优先；缺失/坏文件则往下）
     if (entry && playClip(entry, raw, p)) return mode;
-    if (!entry && clipIndex) { try { if (clipMissed.length < 30) clipMissed.push(raw.slice(0, 60)); } catch (e) { /* ignore */ } }
+    if (!entry && clipIndex) { try { if (clipMissed.length < 30) clipMissed.push(raw.slice(0, 60)); } catch (e) { __wdbg(e); } }
     // 2) Web Speech → 3) 逐字音色
     return fallbackSpeak(clean, p);
   }
@@ -214,10 +225,10 @@
   function setEnabled(on) { enabled = !!on; if (!enabled) stop(); persist(); return enabled; }
   function setRate(r) {
     rate = clamp(Number(r) || 1, 0.6, 1.6);
-    if (clipAudio) { try { clipAudio.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { /* ignore */ } }
+    if (clipAudio) { try { clipAudio.playbackRate = clamp(rate, 0.6, 1.6); } catch (e) { __wdbg(e); } }
     persist(); return rate;
   }
-  function onUserGesture() { try { if (enabled && window.speechSynthesis && typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume(); } catch (e) { /* ignore */ } }
+  function onUserGesture() { try { if (enabled && window.speechSynthesis && typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume(); } catch (e) { __wdbg(e); } }
 
   window.GameVoice = {
     speak, stop, toggle, setEnabled, setRate, rate: () => rate, onUserGesture, refreshVoices,
@@ -227,7 +238,7 @@
     getState() {
       refreshVoices();
       let voices = [], zh = [];
-      try { voices = cachedVoices.map(v => ({ name: v.name, lang: v.lang })); zh = zhVoices().map(v => ({ name: v.name, lang: v.lang })); } catch (e) { /* ignore */ }
+      try { voices = cachedVoices.map(v => ({ name: v.name, lang: v.lang })); zh = zhVoices().map(v => ({ name: v.name, lang: v.lang })); } catch (e) { __wdbg(e); }
       return {
         supported: !!(window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'), enabled, rate, mode, speaking, spokenCount, lastUtterance, currentSpeaker, currentProfile: profileKey(currentSpeaker), voices, zhVoices: zh, ttsAvailable: zh.length > 0,
         clips: { available: clipReady(), size: clipIndex ? Object.keys(clipIndex).length : 0, played: clipCount, url: clipUrl, failed: Object.keys(clipFailed).length, missed: clipMissed.slice() }

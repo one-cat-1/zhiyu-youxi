@@ -1,3 +1,9 @@
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：316 行 · 分区 0 · 小节 0 · 函数 15
+   ── 函数 ──────────────────────────────────────────────────────
+   clamp 12 · intIn 13 · strList 14 · neighbors 15 · career 27 · estate 41 · vehicle 53 · company 64 · research 93
+   bestiary 108 · weapons 117 · fusion 136 · newState 155 · normalizeState 181 · window.GameState 314
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData;

@@ -2,6 +2,17 @@
    完美人生：一号公寓 — 静态场景缓存
    表世界老城区 + 里世界幸福小区一号公寓（1F—10F 纵向箱庭）
    ============================================================ */
+/* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
+   行号：733 行 · 分区 0 · 小节 3 · 函数 26
+   ── 小节 ──────────────────────────────────────────────────────
+   通用小部件 22 · 房间参数与主题 119 · 表世界 · 老城区 608
+   ── 函数 ──────────────────────────────────────────────────────
+   drawTVSet 23 · drawSofa 32 · drawBed 40 · drawDiningTable 48 · drawCandleStatic 61 · drawKnife 66
+   drawTalisman 73 · drawPaperDoll 81 · drawDollBig 91 · drawPlush 102 · drawPatchIcon 113 · roomBase 143
+   drawHall 175 · drawStairShaft 219 · drawApartmentStatic 247 · drawFloorRooms 290 · drawCabinet 596
+   drawEyeBase 602 · drawRealworldStatic 609 · drawRuinedShop 664 · drawMoto 682 · drawFilmSet 689 · drawPoster 714
+   drawFilmLight 721 · window.__APT_ROOMS__ 730 · window.__STATIC_ART__ 731
+   <<CODE-MAP */
 (function () {
   'use strict';
   const D = window.GameData, C = window.GameRenderCore;
