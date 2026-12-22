@@ -1005,23 +1005,28 @@
       }
       const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding || tex.encoding; tex.needsUpdate = true; FACE_TEX_CACHE[key] = tex; return tex;
     }
-    function makePedestrian(color, pantsColor, seed) {
-      seed = Number(seed) || 0; const R = mulberry((seed + 7) * 2654435761 + 12345); const pick = arr => arr[Math.abs(Math.floor(R() * arr.length)) % arr.length];
-      const gear = ((seed % 12) + 12) % 12, gender = (seed + Math.floor(seed / 12)) % 2 === 0 ? 'f' : 'm';
-      const ageLabel = gear <= 1 ? 'child' : gear <= 4 ? 'young' : gear <= 8 ? 'adult' : gear <= 10 ? 'middle' : 'elder';
+    function makePedestrian(color, pantsColor, seed, look) {
+      seed = Number(seed) || 0; look = look || {}; const R = mulberry((seed + 7) * 2654435761 + 12345); const pick = arr => arr[Math.abs(Math.floor(R() * arr.length)) % arr.length];
+      const gear = ((seed % 12) + 12) % 12;
+      let gender = (seed + Math.floor(seed / 12)) % 2 === 0 ? 'f' : 'm';
+      let ageLabel = gear <= 1 ? 'child' : gear <= 4 ? 'young' : gear <= 8 ? 'adult' : gear <= 10 ? 'middle' : 'elder';
+      if (look.gender === 'f' || look.gender === 'm') gender = look.gender;
+      if (['child', 'young', 'adult', 'middle', 'elder'].includes(look.age)) ageLabel = look.age;
       const child = ageLabel === 'child', female = gender === 'f', elder = ageLabel === 'elder', middle = ageLabel === 'middle', young = ageLabel === 'young', adult = ageLabel === 'adult';
-      const height = child ? 1.06 + R() * .3 : elder ? 1.48 + R() * .11 : female ? 1.55 + R() * .12 : 1.64 + R() * .15;
-      const build = child ? .92 : elder ? .93 : middle ? (female ? .98 : 1.08) + R() * .08 : (female ? .88 : .94) + R() * .1;
+      let height = child ? 1.06 + R() * .3 : elder ? 1.48 + R() * .11 : female ? 1.55 + R() * .12 : 1.64 + R() * .15;
+      let build = child ? .92 : elder ? .93 : middle ? (female ? .98 : 1.08) + R() * .08 : (female ? .88 : .94) + R() * .1;
+      if (look.height) height = look.height; if (look.build) build = look.build;
       const skinTones = [0xf2d2b6, 0xe8c3a0, 0xd9ad86, 0xc89468, 0xb47d52, 0x9c6842, 0xf5dcc4]; const skinTone = pick(skinTones);
       const topPalette = child ? [0xe7a94f, 0x6fa8c9, 0xd97b7b, 0x88be86, 0xf0cf77] : female ? [0xb64f5a, 0xd98a6c, 0xe7c28f, 0x6d9e9a, 0x8875a8, 0x7195bb, 0xc39a6b, 0x546e7a, 0xd1ad9c] : [0x355069, 0x4a5e4a, 0x6b4a3b, 0x2e3b45, 0x7a6b54, 0x394a5c, 0x8b5b44, 0x59636a, 0x48404d];
       const pantsPalette = [0x232a33, 0x2c3540, 0x3d4650, 0x5b5045, 0x6b6456, 0x39404a, 0x505b68, 0x4c3c31, 0x1e2026];
       const hairBase = elder ? pick([0xb8b3ae, 0x8c8782, 0xd4cec6]) : child ? pick([0x2a1c16, 0x4a2f1f, 0x6a4527]) : pick([0x1e1714, 0x2b1d17, 0x3b271b, 0x52341f, 0x6b4526, 0x8a6038, 0x3b2a3a, 0x5a2f2a]);
-      const topColor = (color !== undefined && R() < .25) ? color : pick(topPalette);
-      const pantsColor2 = (pantsColor !== undefined && R() < .35) ? pantsColor : pick(pantsPalette);
-      const shoeMat = lam(pick([0x1d1c1c, 0x302823, 0x3a3f46, 0xd2cbbb, 0x5a3b2b, 0x1f2b38]));
+      let topColor = (color !== undefined && R() < .25) ? color : pick(topPalette);
+      let pantsColor2 = (pantsColor !== undefined && R() < .35) ? pantsColor : pick(pantsPalette);
+      let shoeColor = pick([0x1d1c1c, 0x302823, 0x3a3f46, 0xd2cbbb, 0x5a3b2b, 0x1f2b38]); const shoeMat = lam(shoeColor);
+      if (look.topColor != null) topColor = look.topColor; if (look.pantsColor != null) pantsColor2 = look.pantsColor; if (look.shoeColor != null) shoeColor = look.shoeColor;
       const g = new THREE.Group(); g.name = 'city-person-' + seed;
       const S = new THREE.Group(); S.scale.setScalar(build); g.add(S); // 体型缩放（身高在最后统一缩放）
-      const skin = lam(skinTone), topMat = lam(topColor), pantsMat = lam(pantsColor2), hairMat = lam(hairBase);
+      const skin = lam(skinTone), topMat = lam(look.cropTop ? 0xf2efe6 : topColor), pantsMat = lam(pantsColor2), hairMat = lam(look.hairColor != null ? look.hairColor : hairBase);
       const legMats = pantsMat;
       // 腿：每条腿一个髋关节组，内含裤腿/裙裤与鞋
       const legPX = (female ? .078 : .088) * (child ? .85 : 1);
@@ -1030,8 +1035,8 @@
       for (const [lg, side] of [[legL, -1], [legR, 1]]) {
         const thighR = female ? .066 : .074, thighR2 = female ? .051 : .058;
         cyl(lg, thighR * build, thighR2 * build, .42, legMats, 0, -.21, 0, 8);
-        cyl(lg, (female ? .048 : .055) * build, (female ? .036 : .043) * build, .37, legMats, 0, -.585, 0, 8);
-        box(lg, (female ? .088 : .1) * build, .07, (female ? .215 : .235), shoeMat, 0, -.775, .045);
+        if (look.flare) { cyl(lg, (female ? .05 : .058) * build, (female ? .084 : .092) * build, .37, legMats, 0, -.585, 0, 10); box(lg, .017, .17, .016, skin, 0, -.665, .08); } else cyl(lg, (female ? .048 : .055) * build, (female ? .036 : .043) * build, .37, legMats, 0, -.585, 0, 8);
+        box(lg, (female ? .088 : .1) * build, .07, (female ? .215 : .235), shoeMat, 0, -.775, .045); if (look.sneakers) box(lg, (female ? .094 : .106) * build, .024, (female ? .224 : .244), lam(0xf0efe9), 0, -.817, .045);
       }
       S.add(legL); S.add(legR);
       // 髋与裙装 / 裤腰
@@ -1041,17 +1046,21 @@
       if (dress) { cyl(S, .145 * build, .245 * build, .36, lam(skirtCol), 0, .66, 0, 12); box(S, .34, .02, .3, lam(skirtCol), 0, .5, 0); }
       // 躯干：圆肩 + 收腰/腹部
       const shoulderW = (female ? .19 : .218) * build, torsoTop = (female ? .155 : .178) * build, torsoBottom = (female ? .118 : .145) * build;
-      cyl(S, torsoTop, torsoBottom, .44, topMat, 0, 1.135, 0, 12);
-      sph(S, (female ? .176 : .2) * build, topMat, 0, 1.36, 0, 1.08, .44, .66);
+      if (look.cropTop) { cyl(S, .128, .14, .135, skin, 0, .995, 0, 12); cyl(S, torsoTop, .126, .3, topMat, 0, 1.215, 0, 12); } else cyl(S, torsoTop, torsoBottom, .44, topMat, 0, 1.135, 0, 12);
+      if (!dress) { const beltMat2 = lam(look.beltColor != null ? look.beltColor : 0x1f1c1a); const beltR = look.cropTop ? .148 : torsoBottom + .016; cyl(S, beltR, beltR, .05, beltMat2, 0, .95, 0, 12); if (look.beltRings) { box(S, .03, .032, .014, lam(0xc9ccd2), -.02, .95, beltR + .004); box(S, .03, .032, .014, lam(0xc9ccd2), .02, .95, beltR + .004); } else box(S, .052, .034, .014, lam(0xc9ccd2), 0, .95, beltR + .004); }
+      sph(S, (female ? .176 : .2) * build, (look.openJacket && look.jacketColor != null) ? lam(look.jacketColor) : topMat, 0, 1.36, 0, 1.08, .44, .66);
       if (middle || elder) sph(S, (female ? .135 : .158) * build, topMat, 0, 1.04, .025, 1.0, .72, .88);
       if (female && (young || adult)) { sph(S, .062, topMat, -.066, 1.26, .095, 1, 1.0, .6); sph(S, .062, topMat, .066, 1.26, .095, 1, 1.0, .6); }
       // 领口 / 内搭 / 外套翻领 / 纽扣
-      const shirtMat = lam(pick([0xe9e2d3, 0xd8dee4, 0xbcc8d2, 0x8e343c, 0x3f5e72, 0xe6c379]));
+      const shirtMat = lam(look.cropTop ? 0xf2efe6 : look.openCollar ? topColor : pick([0xe9e2d3, 0xd8dee4, 0xbcc8d2, 0x8e343c, 0x3f5e72, 0xe6c379]));
       cyl(S, .075, .062, .055, shirtMat, 0, 1.43, 0, 10);
-      const hasJacket = !child && R() < .45;
+      if (look.openCollar) { box(S, .05, .11, .014, skin, 0, 1.35, .152); const cf = lam(topColor); const cf1 = box(S, .048, .13, .016, cf, -.05, 1.37, .155); cf1.rotation.z = .42; const cf2 = box(S, .048, .13, .016, cf, .05, 1.37, .155); cf2.rotation.z = -.42; }
+      let hasJacket = !child && R() < .45; if (look.jacket != null) hasJacket = !!look.jacket;
+      const jacketColorVal = look.jacketColor != null ? look.jacketColor : pick([0x2d3945, 0x4a3d32, 0x3f4a3f, 0x5b3138, 0x26303a, 0x6b5d45]);
       if (hasJacket) {
-        const jacket = lam(pick([0x2d3945, 0x4a3d32, 0x3f4a3f, 0x5b3138, 0x26303a, 0x6b5d45]));
-        box(S, .085, .42, .02, jacket, -.072, 1.13, .145); box(S, .085, .42, .02, jacket, .072, 1.13, .145);
+        const jacket = lam(jacketColorVal);
+        if (look.openJacket) { const lp1 = box(S, .07, .17, .02, jacket, -.085, 1.29, .142); lp1.rotation.z = .48; lp1.rotation.y = .18; const lp2 = box(S, .07, .17, .02, jacket, .085, 1.29, .142); lp2.rotation.z = -.48; lp2.rotation.y = -.18; }
+        const jH = look.jacketCropped ? .32 : .42, jY = look.jacketCropped ? 1.19 : 1.13, jW = look.openJacket ? .115 : .085, jX = look.openJacket ? .066 : .072; box(S, jW, jH, .02, jacket, -jX, jY, .145); box(S, jW, jH, .02, jacket, jX, jY, .145);
         box(S, .045, .28, .018, shirtMat, 0, 1.22, .151);
         for (let i = 0; i < 3; i++) sph(S, .012, bas(0xb89a63), .025, 1.03 + i * .11, .154, 1, 1, .5);
       } else if (!dress) {
@@ -1061,16 +1070,18 @@
       const armL = new THREE.Group(), armR = new THREE.Group(); const armY = 1.355;
       for (const [arm, side] of [[armL, -1], [armR, 1]]) {
         arm.position.set(side * (shoulderW + .036), armY, 0); arm.rotation.z = side * -.055;
-        const sleeveMat = hasJacket ? lam(pick([0x2d3945, 0x4a3d32, 0x3f4a3f, 0x5b3138, 0x26303a, 0x6b5d45])) : topMat;
-        const shortSleeve = (dress || young || child || R() < .35) && !hasJacket, roll = R() < .3;
+        const sleeveMat = hasJacket ? lam(jacketColorVal) : topMat;
+        const shortSleeve = !look.rollSleeves && (dress || young || child || R() < .35) && !hasJacket, roll = !!look.rollSleeves || R() < .3;
         cyl(arm, .058 * build, .047 * build, shortSleeve ? .19 : .3, shortSleeve ? sleeveMat : sleeveMat, 0, shortSleeve ? -.105 : -.15, 0, 8);
         cyl(arm, .046 * build, .035 * build, .27, (shortSleeve || roll) ? skin : sleeveMat, 0, shortSleeve ? -.36 : -.42, 0, 8);
         sph(arm, .041, skin, 0, -.575, 0, .82, 1.15, .7);
+        if (look.watch && side === -1) { box(arm, .052, .03, .04, lam(0x1a1a1c), 0, -.5, 0); box(arm, .03, .022, .012, bas(0xdfe4ea), 0, -.5, .026); }
         if (roll) cyl(arm, .05 * build, .05 * build, .035, sleeveMat, 0, -.235, 0, 8);
         S.add(arm);
       }
       // 颈与头部组
       cyl(S, .052, .058, .1, skin, 0, 1.455, 0, 8);
+      if (look.necklace) { cyl(S, .057, .057, .012, lam(0xc9ccd2), 0, 1.5, 0, 10); sph(S, .013, lam(0xdfe4ea), 0, 1.472, .056, 1, 1.3, .7); }
       const head = new THREE.Group(); head.position.set(0, 1.59, 0); S.add(head);
       const headK = child ? 1.22 : 1.0;
       sph(head, .134 * headK, skin, 0, 0, 0, .94, 1.06, .98);
@@ -1078,11 +1089,11 @@
       sph(head, .02 * (child ? .75 : elder ? 1.18 : 1), skin, 0, -.012, .132 * headK, .85, 1.5, .95);
       if (!elder || R() < .6) for (const side of [-1, 1]) sph(head, .031 * headK, skin, side * .131, .003, .0, .5, 1.0, .8);
       // 脸部贴图（眼、眉、鼻翼、嘴、胡须、皱纹、雀斑、眼镜）
-      const glasses = (middle || elder || R() < .18) && R() < .55, glassesColor = pick(['#2a2420', '#5c4b3a', '#3a4048', '#8b6c43']);
+      const glasses = !look.noExtras && (middle || elder || R() < .18) && R() < .55, glassesColor = pick(['#2a2420', '#5c4b3a', '#3a4048', '#8b6c43']);
       const faceTex = personFaceTexture(seed, { gender, ageLabel, hairColor: hairBase === 0x1e1714 || hairBase === 0x2b1d17 || hairBase === 0x3b271b ? 'black' : hairBase === 0x6b4526 || hairBase === 0x8a6038 ? 'brown' : elder && hairBase > 0x888888 ? 'white' : 'deep', glasses, glassesColor });
       const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const face = new THREE.Mesh(new THREE.PlaneGeometry(.196 * headK, .245 * headK), faceMat); face.position.set(0, -.005, .139 * headK); head.add(face);
       // 发型：短发 / 波波头 / 长发 / 马尾 / 丸子头 / 光头 / 帽子
-      const hairColMat = hairMat; const style = female ? pick(['long', 'bob', 'ponytail', 'bun', 'long', 'short']) : (elder && R() < .45 ? 'bald' : child ? pick(['short', 'bowl']) : pick(['short', 'short', 'short', 'buzz', 'side']));
+      const hairColMat = hairMat; const style = look.hairStyle || (female ? pick(['long', 'bob', 'ponytail', 'bun', 'long', 'short']) : (elder && R() < .45 ? 'bald' : child ? pick(['short', 'bowl']) : pick(['short', 'short', 'short', 'buzz', 'side'])));
       if (style !== 'bald') sph(head, .145 * headK, hairColMat, 0, .038, -.042, 1.02, .93, .9);
       if (style === 'short' || style === 'buzz' || style === 'side') {
         if (style !== 'buzz') box(head, .16 * headK, .042, .055, hairColMat, (style === 'side' ? .025 : 0), .09, .085);
@@ -1093,8 +1104,11 @@
       else if (style === 'ponytail') { for (const side of [-1, 1]) box(head, .04, .09 * headK, .09, hairColMat, side * .125, .015, -.02); cyl(head, .045 * headK, .03 * headK, .27 * headK, hairColMat, 0, -.11, -.135, 8).rotation.x = .24; sph(head, .05 * headK, hairColMat, 0, .105, -.09, 1, .9, 1); box(head, .1 * headK, .04, .045, hairColMat, 0, .093, .085); }
       else if (style === 'bun') { for (const side of [-1, 1]) box(head, .033, .1 * headK, .085, hairColMat, side * .125, .005, -.02); sph(head, .06 * headK, hairColMat, 0, .115, -.09, 1, 1, 1); box(head, .14 * headK, .04, .045, hairColMat, 0, .09, .08); }
       else if (style === 'bald') { for (const side of [-1, 1]) box(head, .024, .07, .08, hairColMat, side * .127, .03, -.04); }
+      if (look.messyHair) { [[-.07, .108, .05, -.2], [0, .122, .02, .15], [.065, .11, .045, .3], [-.02, .115, -.04, -.1], [.04, .118, -.05, .2]].forEach(p => box(head, .05, .045, .075, hairColMat, p[0], p[1], p[2], p[3])); }
+      if (look.bunPins) { [[-.045, .12, -.07], [.02, .135, -.085], [.055, .11, -.05], [-.01, .108, -.09]].forEach(p => sph(head, .014, lam(0xf4eee4), p[0], p[1], p[2], 1, 1, 1)); }
+      if (look.sunglassesHead) { const frame = lam(0xe793a8), lens = lam(0x2b2226); box(head, .075, .03, .018, frame, -.05, .152, .05, .18); box(head, .075, .03, .018, frame, .05, .152, .05, -.18); box(head, .055, .02, .012, lens, -.05, .152, .062, .18); box(head, .055, .02, .012, lens, .05, .152, .062, -.18); box(head, .03, .012, .014, frame, 0, .154, .055); box(head, .1, .01, .012, frame, -.085, .15, -.02, .5); box(head, .1, .01, .012, frame, .085, .15, -.02, -.5); }
       // 帽子（一部分人物：鸭舌帽/渔夫帽/毛线帽）
-      const hat = R() < .16 ? pick(['cap', 'bucket', 'beanie']) : null;
+      const hat = look.noExtras ? null : (R() < .16 ? pick(['cap', 'bucket', 'beanie']) : null);
       if (hat) {
         const hatMat = lam(pick([0x2e4054, 0x563c32, 0x3e4d3c, 0x6e5b48, 0x8b353e, 0x2e2f36]));
         if (hat === 'cap') { cyl(head, .132 * headK, .138 * headK, .085, hatMat, 0, .105, 0, 14); box(head, .18 * headK, .022, .13, hatMat, 0, .073, .14); sph(head, .022, hatMat, 0, .15, 0, 1, .6, 1); }
@@ -1102,17 +1116,17 @@
         else { sph(head, .14 * headK, hatMat, 0, .085, 0, 1.03, .75, 1.0); cyl(head, .135 * headK, .14 * headK, .04, hatMat, 0, .048, 0, 14); }
       }
       // 配饰：围巾 / 背包 / 单肩包 / 手提包 / 耳环 / 拐杖
-      const scarf = (elder || middle || young) && R() < .32;
+      const scarf = !look.noExtras && (elder || middle || young) && R() < .32;
       if (scarf) { const scMat = lam(pick([0x8b3a3a, 0x3e566b, 0xa37b47, 0x4f6a58, 0x6f5a7e, 0xc7b089])); cyl(S, .098, .118, .075, scMat, 0, 1.445, 0, 12); box(S, .068, .3, .032, scMat, -.045, 1.27, .16); }
-      const backpack = (child || (young && R() < .4)) && R() < .75;
+      const backpack = !look.noExtras && (child || (young && R() < .4)) && R() < .75;
       if (backpack) { const bpMat = lam(pick([0x3d5a73, 0x7a3f45, 0x4d6048, 0x8a6b46, 0x424a56])); box(S, .25, .31, .12, bpMat, 0, 1.17, -.175); box(S, .16, .13, .04, bpMat, 0, 1.05, -.245); for (const side of [-1, 1]) { box(S, .03, .27, .028, bpMat, side * .085, 1.28, .135); box(S, .03, .27, .028, bpMat, side * .085, 1.28, -.115); } box(S, .035, .045, .022, lam(0xb89a63), 0, 1.2, -.238); }
-      if (female && !backpack && !child && R() < .35) { const bagMat = lam(pick([0x6a3a2c, 0x3e3e46, 0x7b5b3b, 0x994b5a])); const bag = box(S, .18, .2, .075, bagMat, .27, .9, -.03); box(S, .025, .48, .028, bagMat, .225, 1.16, -.03).rotation.z = -.28; box(S, .025, .42, .028, bagMat, -.225, 1.16, -.03).rotation.z = .28; }
+      if (female && !backpack && !child && !look.noExtras && R() < .35) { const bagMat = lam(pick([0x6a3a2c, 0x3e3e46, 0x7b5b3b, 0x994b5a])); const bag = box(S, .18, .2, .075, bagMat, .27, .9, -.03); box(S, .025, .48, .028, bagMat, .225, 1.16, -.03).rotation.z = -.28; box(S, .025, .42, .028, bagMat, -.225, 1.16, -.03).rotation.z = .28; }
       let cane = null;
       if (elder && gender === 'm' && R() < .75) { cane = new THREE.Group(); cane.position.set(.32, .02, .06); cyl(cane, .015, .02, .86, lam(0x4d3525), 0, .44, 0, 7); sph(cane, .036, lam(0x4d3525), 0, .88, 0, 1.1, .7, 1); S.add(cane); }
-      if (female && R() < .4) for (const side of [-1, 1]) sph(head, .012, lam(0xd7b15e), side * .136, -.035, .01, 1, 1.6, 1);
+      if (female && (look.earrings || R() < .4)) for (const side of [-1, 1]) sph(head, .012, lam(look.earrings ? 0xdfe4ea : 0xd7b15e), side * .136, -.035, .01, 1, 1.6, 1);
       const walkFactor = child ? .9 : elder ? .68 : middle ? .86 : 1;
       g.scale.setScalar(height / 1.7);
-      g.userData.legs = [legL, legR]; g.userData.arms = [armL, armR]; g.userData.head = head; g.userData.walkFactor = walkFactor; g.userData.person = { seed, gender, age: ageLabel, height: +height.toFixed(2), skinTone, hairStyle: style, topColor, pantsColor: pantsColor2, hat: hat || '', glasses, backpack, scarf, dress, cane: !!cane };
+      g.userData.legs = [legL, legR]; g.userData.arms = [armL, armR]; g.userData.head = head; g.userData.walkFactor = walkFactor; g.userData.person = { seed, gender, age: ageLabel, height: +height.toFixed(2), skinTone, hairStyle: style, topColor, pantsColor: pantsColor2, shoeColor, hat: hat || '', glasses, backpack, scarf, dress, cane: !!cane, preset: look.preset || '', acc: { belt: !dress, watch: !!look.watch, necklace: !!look.necklace, sunglassesHead: !!look.sunglassesHead, bunPins: !!look.bunPins, messyHair: !!look.messyHair, openCollar: !!look.openCollar, openJacket: !!look.openJacket, cropTop: !!look.cropTop, flare: !!look.flare, sneakers: !!look.sneakers, jacketCropped: !!look.jacketCropped, earrings: !!look.earrings, rollSleeves: !!look.rollSleeves, beltRings: !!look.beltRings } };
       return g;
     }
     function addFusionLamp(px, py, ry) {
@@ -1333,6 +1347,13 @@
       const npc = makePerson(type); npc.position.set(rwX(sx), .02, rwZ(sz)); npc.rotation.y = ry === undefined ? 0 : ry; if (scale) npc.scale.multiplyScalar(scale); g.add(npc); dyn.npcs[type] = { group: npc, x: sx, z: sz, baseY: .02, phase: hash(sx, sz) * 6.28 }; return npc;
     }
     addNpc('lixue', 790, 435, 0.12); addNpc('huangying', 1165, 435, -0.1); addNpc('jiangyi', 1545, 435, 0.05); addNpc('wei', 1910, 435, 0.06); addNpc('changshou', 2065, 468, -0.15);
+    // 都市人物资料卡标杆 NPC（BUILD 4.7.1）：按用户提供的两张多视图资料卡还原，出生点出门即可见
+    const cardMan = makePedestrian(0x2c4066, 0x1d2126, 9001, { preset: 'card_male', gender: 'm', age: 'young', height: 1.77, build: .93, topColor: 0x2c4066, pantsColor: 0x1d2126, shoeColor: 0x141518, hairStyle: 'short', hairColor: 0x15120f, messyHair: true, belt: true, beltColor: 0x17161a, watch: true, openCollar: true, rollSleeves: true, jacket: false, noExtras: true });
+    cardMan.position.set(rwX(640), .02, rwZ(498)); cardMan.rotation.y = -.12; g.add(cardMan);
+    dyn.npcs.city_man = { group: cardMan, x: 640, z: 498, baseY: .02, phase: 1.7 };
+    const cardWoman = makePedestrian(0xe793a8, 0x4a4d55, 9002, { preset: 'card_female', gender: 'f', age: 'young', height: 1.64, build: .87, topColor: 0xe793a8, pantsColor: 0x3a3d45, shoeColor: 0xe9c6cd, sneakers: true, hairStyle: 'bun', hairColor: 0x40291a, bunPins: true, sunglassesHead: true, necklace: true, earrings: true, jacket: true, jacketColor: 0xe793a8, jacketCropped: true, openJacket: true, cropTop: true, flare: true, belt: true, beltColor: 0xe793a8, beltRings: true, noExtras: true });
+    cardWoman.position.set(rwX(450), .02, rwZ(498)); cardWoman.rotation.y = .15; g.add(cardWoman);
+    dyn.npcs.city_woman = { group: cardWoman, x: 450, z: 498, baseY: .02, phase: 3.9 };
     // 黄赢的光环小灯
     const hyLight = new THREE.PointLight(0xf0cf93, .45, 7, 2); hyLight.position.set(rwX(1165), 2, rwZ(435)); g.add(hyLight);
 
