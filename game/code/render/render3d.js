@@ -403,6 +403,9 @@
       }
       // ---------- 玩家初始内置模型（按 4 套参考形象的配色/轮廓用 makePerson 生成的低模；混元3D GLB 就绪后自动替换） ----------
       case 'player_nv1': {
+        if (window.GameEarthAvatars) {
+          const eg = window.GameEarthAvatars.buildNv1(); eg.userData = Object.assign(eg.userData || {}, info); eg.userData.type = type; return eg;
+        }
         base({ height: 1.64, coat: 0xeef1f6, pants: 0xf3f4f7, shoes: 0xf6f2ea, shirt: 0xc6dff2, hair: 0x7f4d34, bun: true, female: true, brow: 0x5a3526, lips: 0xba6a72, smile: true });
         P(.175, .34, .42, lam(0xe9eef6), 0, .92, 0, 12); B(.2, .03, .3, lam(0x9fc3ea), 0, .73, .02);
         S(.055, lam(0x5e8fd6), .11, 1.82, .05, 1.25, .7, 1); S(.03, lam(0x5e8fd6), .03, 1.8, .1);
@@ -417,6 +420,9 @@
         break;
       }
       case 'player_nan1': {
+        if (window.GameEarthAvatars) {
+          const eg = window.GameEarthAvatars.buildNan1(); eg.userData = Object.assign(eg.userData || {}, info); eg.userData.type = type; return eg;
+        }
         base({ height: 1.8, coat: 0x55467e, pants: 0x2c2740, shoes: 0x16131c, shirt: 0x241f35, hair: 0x27223b, longHair: true, eyeColor: 0x9a7fd0, brow: 0x211b30 });
         P(.215, .3, .78, lam(0x4e4074), 0, .83, 0, 10);
         B(.26, .075, .03, lam(0x7a6aa6), 0, 1.04, .2);
@@ -1575,9 +1581,11 @@
       selfGroup.rotation.x = mv ? (running ? 0.07 : 0.04) : 0;
       selfGroup.rotation.z = mv ? Math.sin(sec * sp) * (running ? 0.05 : 0.035) : Math.sin(sec * 1.1) * 0.008;
     }
-    // 所有玩家形象（骨骼 GLB / 静态 GLB / 内置低模）通用：挥砍时整体前压，握持臂同步挥动
+    // 地球 Online 移植的白裙小提琴手/紫衣长发客：直接驱动肩、髋、裙摆与小提琴关节做行走和攻击
+    const earthPosed = !!(window.GameEarthAvatars && window.GameEarthAvatars.pose && window.GameEarthAvatars.pose(selfGroup, runtime, sec, dt || 0.016, state));
+    // 其余玩家形象（骨骼 GLB / 静态 GLB / 内置低模）通用：挥砍时整体前压，握持臂同步挥动
     const ca = runtime && runtime.combat && runtime.combat.action;
-    if (ca && ca.kind !== 'dodge') {
+    if (!earthPosed && ca && ca.kind !== 'dodge') {
       if (ca.phase === 'telegraph') selfGroup.rotation.x -= 0.15 * Math.min(1, ca.t / Math.max(0.08, ca.windup || 0.4));
       else if (ca.phase === 'recover') { const sw = Math.max(0, 1 - ca.t / Math.max(0.1, ca.recover || 0.45) * 3.2); selfGroup.rotation.x -= 0.25 * sw; selfGroup.rotation.z += (ca.kind === 'heavy' ? 0.08 : 0.045) * sw; }
     }

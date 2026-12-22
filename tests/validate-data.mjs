@@ -204,6 +204,12 @@ check(D.INTERIORS && D.REAL_BUILDINGS.every(b => D.INTERIORS[b.id] && D.INTERIOR
 }
 check(html.indexOf('game/code/render/render3d-indoors.js') > html.indexOf('game/code/render/render3d.js') && html.indexOf('game/code/render/render3d-indoors.js') < html.indexOf('game/code/render/render3d-apartment.js'), '室内渲染脚本在 render3d.js 后、公寓渲染前加载（纯本地 classic script）');
 check(html.includes('id="vitalHud"') && html.includes('id="equipBar"') && html.includes('id="enemyLabels"') && html.includes('id="windowAlert"'), '页面包含常驻生命条 / 装备栏 / 怪物头顶浮标层 / 黑盒窗口警告');
+{
+  const hp = html.indexOf('game/code/render/avatars-earth.js'), hr = html.indexOf('game/code/render/render3d.js'), hi = html.indexOf('game/code/render/render3d-indoors.js');
+  const src = fs.readFileSync(path.join(ROOT, 'game/code/render/avatars-earth.js'), 'utf8');
+  check(hp > 0 && hp > hr && hp < hi && /GameEarthAvatars/.test(src) && /buildNv1/.test(src) && /buildNan1/.test(src) && /地球online/.test(src), '地球 Online 白裙小提琴手/紫衣长发客移植模块在 render3d.js 后、室内/公寓渲染前加载，含两套模型与来源标记');
+  check(D.AVATARS.find(a => a.id === 'nv1').desc.includes('地球 Online') && D.AVATARS.find(a => a.id === 'nan1').desc.includes('地球 Online') && ['armR', 'armL', 'legL', 'legR', 'body', 'violin', 'hairBack'].every(k => src.includes("'" + k + "'")), '两个形象目录说明已标注地球 Online 来源，且两套模型具备肩/髋/躯干/小提琴/长发关节和攻击姿态函数');
+}
 
 console.log(`\n静态校验：${pass} 通过 / ${fail} 失败`);
 if (fail) { fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), 'FAIL\n' + errors.join('\n'), 'utf8'); process.exit(1); }

@@ -33,9 +33,9 @@
 
 ### 4. 融合版脚本与验证
 
-- 新增脚本：`game/code/core/fusion-rules.js`（纯规则）、`game/code/features/fusion.js`（经营/时间/档案/图鉴 UI）、`game/code/features/combat.js`（近战与怪物 AI）、`game/code/features/driving.js`（3D 城区驾驶；WebGL 失败时 Canvas 2D 回退）、`game/code/render/render3d-indoors.js`（32 个室内 3D 实例与热点）、`game/styles/fusion.css`。加载顺序见 `index.html` 与 [项目结构.md](项目结构.md)。
-- 新增测试：`node tests/fusion-rules.mjs`（94 项纯规则断言）、`node tests/fusion.mjs`（37 项浏览器验收：经营 UI / 战斗 / 死亡 / 黑盒 / 3D 驾驶 / 屠戮结局）、`node tests/city3d.mjs`（21 项 3D 城区验收：五片区建模 / 碰撞 / 门牌进入室内 / 昼夜光照 / 车流行人 / 3D 追尾与车内视角）、`node tests/overhaul.mjs`（32 项体验整改验收：常驻血条 / 装备栏 / 手持物 / 四形象手部攻击 / 32 个室内 / 怪物主动攻击与名字血条 / 跨层追击 / 午夜未赴约与 04:00 滞留惩罚）。`validate-data` 274 项通过；`core-rules`、`systems`、`playthrough`、`mechanics`、`danger-coop`、`firstperson`、`thirdperson`、`night`、`voice`、`file-open`、`xinghui-avatar`、`nearby-lan` 均保持通过。
-- **当前边界**：30 栋街道建筑与公交总站全部有可按 E 进入的可步行 3D 室内（另加出租屋老家，共 32 个独立 id、15 套主题布局与楼体/店名标识），柜门/病床/演出设备/研发终端/货箱等热点嵌在场景中；不同店铺会复用同一主题布局并更换标题与配色，尚未做到每栋建筑都是独一无二的全新房间几何。经营面板内部仍是文字卡片为主的 UI，但入口已嵌入 3D 室内热点；休息、诊疗、开面板/开箱等可直接在场景中操作。怪物全部为程序化低模（不是外部高模），各类型轮廓/配色/肢体不同并带程序化攻击动作；跨层追击只对已警觉且路径门禁允许的怪物生效。
+- 新增脚本：`game/code/core/fusion-rules.js`（纯规则）、`game/code/features/fusion.js`（经营/时间/档案/图鉴 UI）、`game/code/features/combat.js`（近战与怪物 AI）、`game/code/features/driving.js`（3D 城区驾驶；WebGL 失败时 Canvas 2D 回退）、`game/code/render/render3d-indoors.js`（32 个室内 3D 实例与热点）、`game/code/render/avatars-earth.js`（从《地球 Online》移植的白裙小提琴手/紫衣长发客与攻击关节动画）、`game/styles/fusion.css`。加载顺序见 `index.html` 与 [项目结构.md](项目结构.md)。
+- 新增测试：`node tests/fusion-rules.mjs`（94 项纯规则断言）、`node tests/fusion.mjs`（37 项浏览器验收：经营 UI / 战斗 / 死亡 / 黑盒 / 3D 驾驶 / 屠戮结局）、`node tests/city3d.mjs`（21 项 3D 城区验收：五片区建模 / 碰撞 / 门牌进入室内 / 昼夜光照 / 车流行人 / 3D 追尾与车内视角）、`node tests/overhaul.mjs`（32 项体验整改验收：常驻血条 / 装备栏 / 手持物 / 四形象手部攻击 / 32 个室内 / 怪物主动攻击与名字血条 / 跨层追击 / 午夜未赴约与 04:00 滞留惩罚）、`node tests/extra-avatars.mjs`（16 项地球 Online 形象移植验收：两套模型网格/配色/关节、第三人称显示、行走、轻重击、持械同步握持臂）。`validate-data` 276 项通过；`core-rules`、`systems`、`playthrough`、`mechanics`、`danger-coop`、`firstperson`、`thirdperson`、`night`、`voice`、`file-open`、`xinghui-avatar`、`nearby-lan` 均保持通过。
+- **当前边界**：30 栋街道建筑与公交总站全部有可按 E 进入的可步行 3D 室内（另加出租屋老家，共 32 个独立 id、15 套主题布局与楼体/店名标识），柜门/病床/演出设备/研发终端/货箱等热点嵌在场景中；不同店铺会复用同一主题布局并更换标题与配色，尚未做到每栋建筑都是独一无二的全新房间几何。经营面板内部仍是文字卡片为主的 UI，但入口已嵌入 3D 室内热点；休息、诊疗、开面板/开箱等可直接在场景中操作。怪物全部为程序化低模（不是外部高模），各类型轮廓/配色/肢体不同并带程序化攻击动作；跨层追击只对已警觉且路径门禁允许的怪物生效。玩家形象：`nv2` 荷花少女、`nan2` 星辉少年仍为真实 GLB；`nv1` 白裙小提琴手与 `nan1` 紫衣长发客已由《地球 Online》的内置低模替换，并新增肩/髋/提琴/宽袖/长发关节与攻击动画（仍是程序化低模，不是新扫描的高模 GLB）。
 
 ### 5. 五片区 3D 城区同步建模（BUILD 4.1）
 
@@ -55,6 +55,17 @@
 - **怪物重做**：外来畸变全部主动攻击、速度提升、攻击间隔缩短；19 种不同程序化外形与各自动态肢体；头顶浮标（名字、血条、护盾、状态）；怪物实例整夜持久存在并按楼层懒生成，已警觉者沿房门→走廊→楼梯井寻路跨层追玩家，换层不清空不重置；友善剧情 BOSS 在和平线仍可交谈。
 - **黑盒严格执法**：不再有 `strictCycle` 新手兼容例外（仅 `timeUnlocked` 前保留教学宽限）。00:00 后未进入里世界→画面顶部红色倒计时；04:00 未赴约→黑盒侵蚀；04:00 滞留→黑盒抹杀。两者均永久结算、强制次日清晨。
 - **2D 地图同步**：按 `M` 的老城区图改为五片区总图（片区分色、完整道路网、建筑轮廓、老北街地标与当前位置光点），与 3D 世界同坐标。
+
+### 7. 地球 Online 形象移植
+
+- **来源**：`C:\Users\Redmi\Desktop\ai编程仓库文件夹\地球online\js\avatars.js` 的 `buildNv1()` / `buildNan1()`；模型几何、尺寸比例与配色常量沿用该实现（白裙 0xf1f4fb / 蓝蝴蝶结 0x6a9fdf / 棕发 0x7b4a36 / 小提琴 0x8f4c2b；紫袍 0x4e4074 / 亮紫束腰 0x9a86cb / 黑紫长发 0x262033 / 金簪 0xd7c28e）。本项目新增 `game/code/render/avatars-earth.js`，通过 `makePerson('player_nv1' | 'player_nan1')` 替换原来的 generic 低模；`nv2 / nan2` 的 GLB 保持不变。
+- **更完整的动作关节**：白裙小提琴手拆出肩（armR/armL）、髋（legL/legR）、躯干（body）、小提琴（violin）关节；紫衣长发客拆出肩、髋、躯干与长发（hairBack）关节。模型不再只是一个僵直的静态壳子。
+- **待机/行走**：第三人称下走动时双腿交替迈步、双臂随步伐摆动；紫衣长发客的宽袖与后披长发有滞后摆动，白裙小提琴手的提琴随身体轻微晃动。
+- **攻击动作（徒手/持械均生效）**：
+  - 白裙小提琴手：轻击是右手拉弓臂后引→向前挥出，左手托琴随动、躯干先蓄力后前压；重击抬臂更高、挥出更猛、小提琴跟随扭动更大。
+  - 紫衣长发客：轻击双宽袖抬起蓄力→双掌前扫，长发滞后甩动；重击双袖同时抬得更高、前压更猛。
+  - 格挡时双臂收拢护身，闪避时双臂下压后摆；装备武器时新增的独立握持臂也会同步挥动短棍/刀/钢管等，不遮挡角色本身的掌击/弓手动作。
+- **验收**：`node tests/extra-avatars.mjs`（16 项），覆盖两套模型的网格数/配色/命名关节、游戏中切换显示、行走、轻重击阶段与持械同步；`node tests/overhaul.mjs` 的“四套形象都有手部攻击动作”同时保持通过。测试只读取本仓库模型与移植代码，不依赖《地球 Online》目录运行。
 
 ## 我的邻居们 · 原创便条支线
 
