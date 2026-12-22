@@ -307,10 +307,10 @@
   // 成长系统 · 可分配属性
   // ============================================================
   const ATTRS = [
-    { id: 'body', name: '体力', glyph: '体', base: 4, max: 30, desc: '每点：最大精神阈值 +6；移动速度 +2%；被追时精神流失 -2%（下限为原来的 50%）。', short: '精神上限 · 移速' },
-    { id: 'brain', name: '脑力', glyph: '脑', base: 6, max: 30, desc: '每点：镜神表情展示时间 +0.035 秒；手电耗电 -1.5%；镜神/楼长试炼中每高于 6 的 2 点，精神失误伤害 -1（最低 1）。', short: '解谜容错 · 手电续航' },
-    { id: 'charm', name: '魅力', glyph: '魅', base: -10, max: 30, desc: '每高于 -10 的 6 点：徐琴灶台全品价格 -1 香火（最低 1）；每高于 -10 的 2 点：安神汤、招牌菜额外恢复 +1 精神。', short: '商店折扣 · 餐食恢复' },
-    { id: 'luck', name: '幸运', glyph: '幸', base: 9, max: 30, desc: '每点：红烛不消耗概率 +1%；招魂成功率 +1%；钥匙暗格摸到招牌菜的概率 +0.3%。', short: '免费红烛 · 招魂 · 暗格' }
+    { id: 'body', name: '体力', glyph: '体', base: 4, max: 9999, desc: '每点：最大精神阈值 +6；移动速度 +2%；被追时精神流失 -2%（下限为原来的 50%）；近战伤害 +1.5%；战斗体力上限 +1。不设软上限。', short: '精神上限 · 近战 · 体力' },
+    { id: 'brain', name: '脑力', glyph: '脑', base: 6, max: 9999, desc: '每点：镜神表情展示时间 +0.035 秒；手电耗电 -1.5%；镜神/楼长试炼中每高于 6 的 2 点，精神失误伤害 -1（最低 1）；降低诅咒装备精神损耗并拉长招式预判窗口。不设软上限。', short: '解谜容错 · 诅咒抵抗' },
+    { id: 'charm', name: '魅力', glyph: '魅', base: -10, max: 9999, desc: '每高于 -10 的 6 点：徐琴灶台全品价格 -1 香火（最低 1）；每高于 -10 的 2 点：安神汤、招牌菜额外恢复 +1 精神；提高试镜与谈判成功率。不设软上限。', short: '商店折扣 · 事业 · 谈判' },
+    { id: 'luck', name: '幸运', glyph: '幸', base: 9, max: 9999, desc: '每点：红烛不消耗概率 +1%；招魂成功率 +1%；钥匙暗格摸到招牌菜的概率 +0.3%；还影响暴击、武器耐久保留、硬直与战利品品质。不设软上限。', short: '暴击 · 耐久 · 战利品' }
   ];
 
   // ============================================================
@@ -423,11 +423,182 @@
     { id: 'nan2', name: '星辉少年', gender: '男', ref: '玩家形象参考/裁剪/nan2_avatar.jpg', source: '玩家形象参考/形象4 星辉少年/efcbe8975f04aae988e481aa7d12cdef_720.jpg', views: { front: '玩家形象参考/裁剪/nan2_front.jpg', side: '玩家形象参考/裁剪/nan2_side.jpg', back: '玩家形象参考/裁剪/nan2_back.jpg' }, dir: '形象4 星辉少年', model: 'game/assets/models/players/nan2.glb', color: '#e7e2dc', desc: '银灰短发、白色镶金肩甲礼服、红围巾与黑色长靴（形象4 · 星辉少年）。已接入你新增的 FBX 高精 3D 模型：2.4 万三角面、1024 底色 + 法线贴图，1.72m 静态网格（无骨骼动画，游戏内以程序化步伐 / 蹲姿 / 跳跃驱动）。' }
   ];
 
+  // ============================================================
+  // 融合版 · 四梯度近战武器与传世遗物（独立于 20 项旧物品图鉴，避免破坏旧档计数）
+  // ============================================================
+  const WEAPONS = {
+    bare: { id: 'bare', name: '徒手', glyph: '拳', tier: 'none', tierName: '徒手', damage: 4, durability: 0, range: 56, repair: false, curse: 0, legacy: false, source: '初始', desc: '没有武器时只能徒手挣扎。伤害最低，不消耗耐久。', negative: '' },
+    cudgel: { id: 'cudgel', name: '封门短棍', glyph: '棍', tier: 'white', tierName: '白 · 普通搜刮', damage: 6, durability: 16, range: 62, repair: true, curse: 0, legacy: false, blockGuard: 1.25, source: '前期搜刮 / 邻居委托', desc: '门后找到的短木棍，握柄上缠着防滑布条。伤害平庸，但格挡时更省耐久。', negative: '' },
+    steel_pipe: { id: 'steel_pipe', name: '断裂钢管', glyph: '管', tier: 'white', tierName: '白 · 普通搜刮', damage: 7, durability: 18, range: 64, repair: true, curse: 0, legacy: false, source: '1–5F 外来畸变掉落', desc: '半截生锈钢管，挥动时带起沉闷风声。', negative: '' },
+    kitchen_knife: { id: 'kitchen_knife', name: '破旧菜刀', glyph: '刀', tier: 'white', tierName: '白 · 普通搜刮', damage: 8, durability: 14, range: 56, repair: true, curse: 0, legacy: false, source: '徐琴厨房 / 巡夜者掉落', desc: '卷刃的旧菜刀，对布料与表皮更有效。', negative: '' },
+    crowbar: { id: 'crowbar', name: '撬棍', glyph: '撬', tier: 'white', tierName: '白 · 普通搜刮', damage: 7, durability: 22, range: 62, repair: true, curse: 0, legacy: false, source: '储物间 / 旧家具区', desc: '沉重的铁撬棍，结实耐用。', negative: '' },
+    resentment_knife: { id: 'resentment_knife', name: '残怨餐刀', glyph: '怨', tier: 'blue', tierName: '蓝 · 低阶诅咒', damage: 9, durability: 20, range: 56, repair: false, curse: 1, legacy: false, source: '小怪 / 精英掉落', desc: '刀身映不出人影，只映出一张饥饿的嘴。', negative: '手持时持续消耗少量精神；攻击悲剧亡魂时精神消耗翻倍；离开里世界即销毁，不可修复。' },
+    bug_blade: { id: 'bug_blade', name: '虫蚀短刃', glyph: '虫', tier: 'blue', tierName: '蓝 · 低阶诅咒', damage: 12, durability: 16, range: 58, repair: false, curse: 1.2, legacy: false, source: '虫楼掉落', desc: '刃面布满蜂窝般的细孔，砍中时仿佛有虫在鞘里爬。', negative: '手持时持续消耗少量精神；离开里世界即销毁，不可修复。' },
+    rust_needle: { id: 'rust_needle', name: '锈蚀针刃', glyph: '针', tier: 'blue', tierName: '蓝 · 低阶诅咒', damage: 13, durability: 12, range: 62, repair: false, curse: 1.3, legacy: false, source: '针筒男掉落', desc: '细长如针的锈刃，刺入时会留下冰冷的腐蚀感。', negative: '手持时持续消耗少量精神；离开里世界即销毁，不可修复。' },
+    child_blade: { id: 'child_blade', name: '诅咒孩童短刃', glyph: '童', tier: 'purple', tierName: '紫 · 高阶诅咒', damage: 18, durability: 12, range: 56, repair: false, curse: 2, legacy: false, source: '屠戮 · 哭（贺雨槐）', desc: '一把只到成人手掌长的短刃，缠着写满名字的纸布。', negative: '手持时明显消耗精神；攻击悲剧亡魂代价更高；离开里世界即销毁，不可修复。' },
+    frost_apron: { id: 'frost_apron', name: '冻魂围裙', glyph: '霜', tier: 'purple', tierName: '紫 · 高阶诅咒', damage: 20, durability: 12, range: 58, repair: false, curse: 2.1, legacy: false, source: '屠戮 · 孟诗', desc: '冰柜雾气凝成的围裙，抽打时像一条冻硬的舌头。', negative: '手持时持续消耗精神；离开里世界即销毁，不可修复。' },
+    gluttony_knives: { id: 'gluttony_knives', name: '暴食餐刀套装', glyph: '餐', tier: 'purple', tierName: '紫 · 高阶诅咒', damage: 26, durability: 14, range: 60, repair: false, curse: 2.2, legacy: false, source: '屠戮 · 徐琴', desc: '餐刀在掌心绕成一圈，始终指向最饥饿的地方。', negative: '手持时持续消耗精神；离开里世界即销毁，不可修复。' },
+    eye_doll: { id: 'eye_doll', name: '瞳怨玩偶', glyph: '瞳', tier: 'purple', tierName: '紫 · 高阶诅咒', damage: 22, durability: 12, range: 58, repair: false, curse: 2.3, legacy: false, source: '屠戮 · 应月', desc: '布满纽扣眼睛的布偶，每道目光都像一枚暗钉。', negative: '手持时持续消耗精神；离开里世界即销毁，不可修复。' },
+    faceless_shard: { id: 'faceless_shard', name: '无面碎片刃', glyph: '面', tier: 'purple', tierName: '紫 · 高阶诅咒', damage: 24, durability: 16, range: 62, repair: false, curse: 2.5, legacy: false, source: '屠戮 · 无面鬼', desc: '从空白面孔里拔出的刀刃，没有刀名，也没有倒影。', negative: '手持时持续消耗精神；离开里世界即销毁，不可修复。' },
+    warden_coat: { id: 'warden_coat', name: '楼长刻痕大衣', glyph: '痕', tier: 'orange', tierName: '橙 · 传世屠戮遗物', damage: 32, durability: 30, range: 64, repair: false, curse: 1.5, legacy: true, source: '屠戮 · 楼长亡魂', desc: '沉甸甸的旧大衣，内衬密密麻麻刻着四十五道痕。可带回现实，反复携入副本。', negative: '移速 -8%；沉重衣物使闪避体力消耗 +20%；诅咒反噬较轻。' },
+    soul_cleaver: { id: 'soul_cleaver', name: '残魂屠刀', glyph: '屠', tier: 'orange', tierName: '橙 · 终极传世遗物', damage: 46, durability: 25, range: 68, repair: false, curse: 2.5, legacy: true, source: '屠戮 · 小八（八号）', desc: '刀身缠绕七道残魂，挥下时整间屋子的光都会暗一瞬。可带回现实反复携入副本。', negative: '每秒流失 0.35 精神；理智上限的压迫感不会消退；不可修复。' },
+    residual_guard: { id: 'residual_guard', name: '残念守护', glyph: '护', tier: 'orange', tierName: '橙 · 传世守护遗物', damage: 0, durability: 0, range: 0, kind: 'relic', repair: false, curse: 0, legacy: true, protect: true, source: '完美救赎 · 七魂归位', desc: '一枚温热的旧铜扣，被七位家人一起按进你的掌心。放在背包即生效。', negative: '无。死亡时少丢 1 件物品，属性扣减减半（向下取整）。' }
+  };
+
+  // ============================================================
+  // 融合版 · 26 种敌人（数值取自清单 §4.V.4；全部可配置）
+  // ============================================================
+  const A_BASE = [{ type: 'resent', min: 1, max: 1 }, { type: 'scrap', min: 1, max: 1, chance: 0.55 }, { type: 'weapon', chance: 0.22, pool: ['cudgel', 'steel_pipe', 'kitchen_knife', 'crowbar'] }];
+  const A_ELITE = [{ type: 'resent', min: 2, max: 3 }, { type: 'scrap', min: 2, max: 3 }, { type: 'weapon', chance: 0.45, pool: ['bug_blade', 'rust_needle', 'steel_pipe'] }, { type: 'weapon', chance: 0.2, pool: ['child_blade', 'faceless_shard'] }, { type: 'buff', attr: 'body', min: 1, max: 1, chance: 0.25 }];
+  const B_SALVE = [{ type: 'warm', min: 3, max: 5 }, { type: 'cash', min: 250, max: 650 }];
+  const ENEMIES = [
+    { id: 'roamer', no: 1, name: '楼道巡夜者', level: 'Lv1–3', category: 'alien', type: 'alien', tier: '普通', hp: 45, baseDmg: 12, defCoeff: 0.05, shieldDurability: 0, floor: [1, 2, 3, 4, 5], highFloor: [6, 7, 8, 9, 10], windup: 0.6, attackCd: 1.6, range: 48, moveSpeed: 86, aggro: 175, desc: '残破老旧外套，面部一片模糊，四肢关节反向扭曲，脚下拖拽湿漉漉水渍。', mechanics: ['听觉感知：脚步、关门会引它调查', '巡逻游荡：噪音会改变路线并连锁增援', '扑击与挥爪：前摇 0.7/0.5 秒'], weakness: '背身偷袭；绕家具隔断视线；蹲行与关灯降低察觉', drop_salvation: A_BASE, drop_slaughter: A_BASE, evilOnKill: 0, flagsOnKill: [], unlock: '遭遇 2 次后解锁' },
+    { id: 'chonglou', no: 2, name: '虫楼', level: 'Lv3–4', category: 'alien', type: 'alien', tier: '精英', hp: 130, baseDmg: 22, defCoeff: 0.12, shieldDurability: 30, floor: [6, 7, 8], windup: 0.75, attackCd: 1.8, range: 52, moveSpeed: 66, aggro: 190, desc: '人形躯体皮肤裂开，无数细小虫类在缝隙里蠕动；佝偻驼背，手臂细长。', mechanics: ['虫群散射：护盾可被高额爆发打穿', '诱饵识别：会被小号人蛹吸引 8 秒', '残血狂暴：低于 40% 攻速提升'], weakness: '火与强烈光线；狭窄处卡位；小号人蛹', drop_salvation: [{ type: 'item', id: 'cinema_pass', chance: 0.3 }, { type: 'scrap', min: 2, max: 4 }, ...A_ELITE], drop_slaughter: [...A_ELITE], evilOnKill: 1, flagsOnKill: [], unlock: '完成一次击杀或成功逃离后解锁' },
+    { id: 'needle', no: 3, name: '针筒男', level: 'Lv4–5', category: 'alien', type: 'alien', tier: '精英', hp: 160, baseDmg: 26, defCoeff: 0.15, shieldDurability: 25, floor: [6, 7], windup: 0.8, attackCd: 2.0, range: 54, moveSpeed: 78, aggro: 210, desc: '消瘦灰白人形，双手握着巨大生锈医用针筒，身体布满穿刺孔洞。', mechanics: ['远程注射：中距离投掷并造成持续精神腐蚀', '近身突刺：贴脸时切换高伤害刺击', '迂回走位：会绕开障碍'], weakness: '投掷间隙近身；背身弱点 1.5 倍；掩体遮挡', drop_salvation: [{ type: 'item', id: 'cursed_photo', chance: 0.3 }, { type: 'scrap', min: 3, max: 5 }, ...A_ELITE], drop_slaughter: [...A_ELITE], evilOnKill: 1, flagsOnKill: [], unlock: '观察到远程攻击招式后解锁' },
+    { id: 'tv_wraith', no: 4, name: 'TV 怨灵', level: 'Lv4', category: 'alien', type: 'alien', tier: '事件限定', hp: 180, baseDmg: 30, defCoeff: 0.10, shieldDurability: 60, floor: [4], windup: 0.7, attackCd: 1.5, range: 52, moveSpeed: 110, aggro: 999, desc: '从老旧电视机里爬出的半透明扭曲人形，周身闪烁雪花噪点。', mechanics: ['空间穿梭：可在附近屏幕闪现', '仪式机制：击杀可暴力终结 44 台仪式'], weakness: '在它爬出过程与闪现硬直期间集火；护盾可被爆发击碎', drop_salvation: [{ type: 'item', id: 'candle', min: 1, max: 2, chance: 0.8 }, { type: 'resent', min: 1, max: 2 }], drop_slaughter: [{ type: 'resent', min: 2, max: 3 }], evilOnKill: 2, flagsOnKill: ['tv_force_slain'], unlock: '经历电视仪式事件解锁' },
+    { id: 'ku', no: 5, name: '哭（贺雨槐）', level: 'Lv3–4', category: 'specter', type: 'specter', tier: '悲剧亡魂 BOSS', boss: true, hp: 200, baseDmg: 24, defCoeff: 0.14, shieldDurability: 110, floor: [3], windup: 0.85, attackCd: 1.9, range: 60, moveSpeed: 68, aggro: 155, desc: '矮小孩童黑影，白色浑浊眼球，不停抽泣；周身漂浮零碎纸人。', mechanics: ['哭声幻听：持续缓慢扣精神，可击碎屏障终止', '捉迷藏幻象：召唤多个孩童幻象', '执念护盾 110：可被高额输出直接打碎'], weakness: '灵坛线索可削弱护盾；护身符与孩子王能抵抗其哭声', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'child_blade' }, { type: 'resent', min: 5, max: 7 }, { type: 'cash', min: 500, max: 800 }], evilOnKill: 8, flagsOnKill: ['ku_slain'], destroyDocs: ['doc:song'], unlock: '收集灵坛回响解锁完整档案', bossMarks: true },
+    { id: 'meng', no: 6, name: '孟诗', level: 'Lv4', category: 'specter', type: 'specter', tier: '悲剧亡魂 BOSS', boss: true, hp: 240, baseDmg: 28, defCoeff: 0.16, shieldDurability: 140, floor: [3], windup: 0.95, attackCd: 2.1, range: 60, moveSpeed: 62, aggro: 150, desc: '灰白发髻，破旧围裙，双手沾满冰霜；孟晨的小男孩魂影伴随在侧。', mechanics: ['冰霜领域 130：压制精神恢复', '分魂召唤：召出孟晨幻影协同进攻', '执念护盾 140'], weakness: '读取冰柜线索可削弱护盾；击碎领域可解除压制', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'frost_apron' }, { type: 'resent', min: 6, max: 8 }, { type: 'cash', min: 650, max: 950 }], evilOnKill: 10, flagsOnKill: ['meng_slain'], destroyDocs: ['doc:meng', 'doc:meng_case'], unlock: '搜查 1031 冰柜并拾取回响解锁', bossMarks: true },
+    { id: 'xuqin', no: 7, name: '徐琴', level: 'Lv5', category: 'specter', type: 'specter', tier: '悲剧亡魂 BOSS', boss: true, hp: 320, baseDmg: 34, defCoeff: 0.20, shieldDurability: 180, floor: [5], windup: 0.8, attackCd: 1.7, range: 62, moveSpeed: 86, aggro: 170, desc: '容貌艳丽苍白，血红瞳孔；锈蚀餐刀漂浮四周，裙摆沾满暗红血迹。', mechanics: ['餐刀风暴：多段投射，可被爆发击碎屏障', '情绪狂暴：受到高额爆发后攻速与伤害提升', '执念护盾 180'], weakness: '完成饭局剧情可削弱；格挡与闪避化解连斩；减伤与精神上限可硬扛狂暴', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'gluttony_knives' }, { type: 'resent', min: 7, max: 9 }, { type: 'cash', min: 800, max: 1200 }], evilOnKill: 14, flagsOnKill: ['xq_slain', 'xq_friend'], destroyDocs: ['evi:xuqin_kitchen'], unlock: '参与徐琴饭局剧情解锁完整档案', bossMarks: true },
+    { id: 'yingyue', no: 8, name: '应月', level: 'Lv5–6', category: 'specter', type: 'specter', tier: '悲剧亡魂 BOSS', boss: true, hp: 360, baseDmg: 36, defCoeff: 0.22, shieldDurability: 200, floor: [8], windup: 0.9, attackCd: 2.0, range: 62, moveSpeed: 74, aggro: 170, desc: '红裙小女孩，无数眼睛虚影悬浮空中；身旁摆着破碎玩偶与鱼缸。', mechanics: ['万千眼瞳集群 220：锁定玩家、降低闪避', '鱼缸执念：交付鱼缸可大幅削弱本体', '执念护盾 200'], weakness: '高额范围输出可一次击碎全部眼瞳；鱼缸是她的执念', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'eye_doll' }, { type: 'resent', min: 8, max: 10 }, { type: 'cash', min: 900, max: 1300 }], evilOnKill: 16, flagsOnKill: ['yingyue_slain'], destroyDocs: ['doc:ying'], unlock: '搜查瞳屋线索解锁', bossMarks: true },
+    { id: 'warden', no: 9, name: '楼长亡魂', level: 'Lv6–7', category: 'specter', type: 'specter', tier: '悲剧亡魂大 BOSS', boss: true, hp: 480, baseDmg: 42, defCoeff: 0.26, shieldDurability: 260, floor: [9], windup: 1.0, attackCd: 2.2, range: 64, moveSpeed: 70, aggro: 180, desc: '陈旧楼长大衣，手臂布满刻痕，周身缠绕血丝与旧住户记忆碎片。', mechanics: ['四幕试炼幻象集群 280：轮番进攻', '血丝牢笼：禁锢移动，可被打碎', '执念护盾 260'], weakness: 'AOE 可打碎全部幻象；完成试炼可削弱；纯数值爆发可跳阶段', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'warden_coat' }, { type: 'resent', min: 12, max: 16 }, { type: 'cash', min: 2000, max: 3000 }], evilOnKill: 22, flagsOnKill: ['warden_slain', 'path_of_slaughter'], destroyDocs: ['doc:rules', 'doc:meng_case', 'doc:forest', 'doc:truth'], unlock: '进入 1091 房间触发试炼解锁', bossMarks: true, skipTrial: true },
+    { id: 'faceless', no: 10, name: '无面鬼', level: 'Lv5–6', category: 'specter', type: 'specter', tier: '剧情限定强力亡魂', boss: true, hp: 380, baseDmg: 40, defCoeff: 0.24, shieldDurability: 220, floor: [4, 5, 8, 9, 10], windup: 0.8, attackCd: 1.8, range: 62, moveSpeed: 116, aggro: 190, desc: '深蓝色旧外套，脸部完全空白；手指细长锋利，周身环绕暗红雾气。', mechanics: ['回头惩罚：不要回头事件中转身会即死', '暗红雾霭：持续消耗精神，可击碎屏障', '执念护盾 220'], weakness: '不回头；侧移躲开扑击；极高输出可正面破局', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'faceless_shard' }, { type: 'resent', min: 9, max: 12 }, { type: 'cash', min: 1200, max: 1800 }], evilOnKill: 12, flagsOnKill: ['faceless_slain'], destroyDocs: ['evi:no_look'], unlock: '触发不要回头事件解锁', bossMarks: true },
+    { id: 'xiaoba', no: 11, name: '小八（八号）', level: 'Lv7', category: 'specter', type: 'specter', tier: '终章终极悲剧亡魂', boss: true, hp: 600, baseDmg: 48, defCoeff: 0.30, shieldDurability: 350, floor: [4], windup: 1.05, attackCd: 2.3, range: 66, moveSpeed: 82, aggro: 190, desc: '孩童半透明魂影，七名拼图住户亡魂环绕；整个房间漂着回忆碎片。', mechanics: ['七魂护卫：七名幻影各有独立耐久', '集体执念护盾 350', '两条路线：救赎合魂，或以杀证道'], weakness: '集齐七拼图会削弱护盾；高额范围输出可清空护卫；数值足够可直接击杀', drop_salvation: B_SALVE, drop_slaughter: [{ type: 'weapon', id: 'soul_cleaver' }, { type: 'resent', min: 20, max: 30 }, { type: 'cash', min: 5000, max: 8000 }], evilOnKill: 30, flagsOnKill: ['xiaoba_slain', 'path_of_slaughter'], destroyDocs: ['doc:rules', 'doc:meng', 'doc:song', 'doc:meng_case', 'doc:forest', 'doc:ying', 'doc:truth', 'patch:p1', 'patch:p2', 'patch:p3', 'patch:p4', 'patch:p5', 'patch:p6', 'patch:p7'], unlock: '进入终章房间自动解锁', bossMarks: true, finalBoss: true },
+    { id: 'wet_footprints', no: 12, name: '湿脚印', level: 'Lv1', category: 'alien', type: 'alien', tier: '普通', hp: 30, baseDmg: 10, defCoeff: 0.03, shieldDurability: 0, floor: [1, 2], windup: 0.55, attackCd: 1.6, range: 46, moveSpeed: 70, aggro: 140, desc: '没有完整躯体，只有一串湿漉漉的赤脚脚印自行移动，经过处留下水渍。', mechanics: ['无体尾随：靠近后持续造成精神压迫', '水渍定位：关灯可让它暂时丢失方位', '无护盾，低耐久'], weakness: '任意武器直接驱散；保持距离或转身逼退', drop_salvation: [{ type: 'resent', min: 1, max: 1 }, { type: 'bottle', chance: 0.3 }], drop_slaughter: [{ type: 'resent', min: 1, max: 2 }], evilOnKill: 0, flagsOnKill: [], unlock: '首次被尾随受惊后解锁' },
+    { id: 'whisperer', no: 13, name: '墙角低语者', level: 'Lv1–2', category: 'alien', type: 'alien', tier: '普通', hp: 35, baseDmg: 11, defCoeff: 0.04, shieldDurability: 20, floor: [1, 2], windup: 0.65, attackCd: 1.8, range: 46, moveSpeed: 58, aggro: 160, desc: '贴在墙角阴影里的一团薄黑影，只露出一张不断开合的嘴。', mechanics: ['低语扰神：持续造成小额精神损耗', '方位误导：把玩家引向另一侧巡逻路线', '幻觉屏障 20'], weakness: '爆发可击碎屏障立即终止低语；背身偷袭', drop_salvation: A_BASE, drop_slaughter: [...A_BASE, { type: 'resent', min: 1, max: 2 }], evilOnKill: 0, flagsOnKill: [], unlock: '连续两次听到耳语后解锁' },
+    { id: 'rag_puppet', no: 14, name: '破布傀儡', level: 'Lv2', category: 'alien', type: 'alien', tier: '普通', hp: 50, baseDmg: 13, defCoeff: 0.06, shieldDurability: 30, floor: [2, 3], windup: 0.8, attackCd: 1.9, range: 50, moveSpeed: 54, aggro: 150, desc: '碎布、旧衣与稻草缝成的人形，关节僵硬错位，手臂过长。', mechanics: ['慢走扑抱：贴身环抱压制并持续扣精神', '布料减伤：钝器效率偏低，利刃更有效', '挣脱 30：连续攻击或闪避挣脱'], weakness: '利刃快速撕开布料；拉开距离让它重新转向', drop_salvation: [{ type: 'weapon', chance: 0.35, pool: ['cudgel', 'steel_pipe'] }, { type: 'scrap', min: 1, max: 2 }, { type: 'resent', min: 1, max: 1 }], drop_slaughter: A_BASE, evilOnKill: 0, flagsOnKill: [], unlock: '经历一次扑抱挣脱后解锁' },
+    { id: 'corridor_shade', no: 15, name: '走廊伪装影', level: 'Lv1–2', category: 'alien', type: 'alien', tier: '普通 · 教学', hp: 25, baseDmg: 9, defCoeff: 0.02, shieldDurability: 0, floor: [2, 3, 4], windup: 0.45, attackCd: 1.9, range: 44, moveSpeed: 64, aggro: 110, desc: '伪装成墙面剥落、杂物堆或一团深色阴影，轮廓比正常污渍略大。', mechanics: ['环境伪装：手电扫照或走近才显形', '贴脸突袭：显形后短促扑咬一次', '无护盾，耐久极低'], weakness: '手电提前照出；先手一击即可驱散', drop_salvation: [{ type: 'resent', min: 1, max: 1 }, { type: 'scrap', chance: 0.4 }], drop_slaughter: [{ type: 'resent', min: 1, max: 1 }], evilOnKill: 0, flagsOnKill: [], unlock: '识破一次伪装后解锁' },
+    { id: 'chandelier', no: 16, name: '吊灯影', level: 'Lv2', category: 'alien', type: 'alien', tier: '普通', hp: 40, baseDmg: 12, defCoeff: 0.05, shieldDurability: 25, floor: [2, 3], windup: 0.75, attackCd: 1.8, range: 56, moveSpeed: 60, aggro: 150, desc: '从吊灯或管线垂落的细长黑影，摆到最低点时探出爪击。', mechanics: ['悬垂摆动：弧线范围内会被扫中', '摆荡突袭：摆动加大是前摇', '悬挂掉落：受伤后短暂贴地'], weakness: '观察摆动节奏，在回摆间隙穿过；远程或长柄武器', drop_salvation: A_BASE, drop_slaughter: A_BASE, evilOnKill: 0, flagsOnKill: [], unlock: '观察一次摆荡突袭后解锁' },
+    { id: 'crawler', no: 17, name: '水渍爬行者', level: 'Lv2–3', category: 'alien', type: 'alien', tier: '普通', hp: 42, baseDmg: 12, defCoeff: 0.05, shieldDurability: 25, floor: [2, 3], windup: 0.6, attackCd: 1.5, range: 46, moveSpeed: 82, aggro: 150, desc: '贴地爬行的一滩湿黑影子，四肢像被拉长的水痕，沿墙根绕脚游走。', mechanics: ['贴地绕行：绕到腿侧或身后攻击', '缠脚减速：降低移动与闪避速度', '贴地难瞄：部分横扫效率低'], weakness: '下压视角或用范围攻击；击退后缩回湿暗处', drop_salvation: [...A_BASE, { type: 'resent', chance: 0.4 }], drop_slaughter: A_BASE, evilOnKill: 0, flagsOnKill: [], unlock: '被缠脚一次后解锁' },
+    { id: 'split_corpse', no: 18, name: '裂口皮尸', level: 'Lv3', category: 'alien', type: 'alien', tier: '普通', hp: 70, baseDmg: 16, defCoeff: 0.08, shieldDurability: 40, floor: [3, 4, 5], windup: 0.65, attackCd: 1.7, range: 50, moveSpeed: 78, aggro: 165, desc: '表皮沿躯干与手臂裂开黑缝，指甲粗长，走路时皮肤摩擦发出干裂声。', mechanics: ['连续抓挠：短前摇三连抓，末击击退', '破肤溅射：受击时溅出腐蚀黑液', '硬直窗口：三连抓后有收势间隙'], weakness: '格挡一次三连抓可解锁档案；收势间隙反打', drop_salvation: [{ type: 'resent', min: 1, max: 2 }, { type: 'scrap', min: 1, max: 2 }, { type: 'weapon', chance: 0.25, pool: ['kitchen_knife', 'steel_pipe'] }], drop_slaughter: [...A_BASE, { type: 'resent', min: 1, max: 2 }], evilOnKill: 1, flagsOnKill: [], unlock: '格挡一次三连抓后解锁' },
+    { id: 'eavesdropper', no: 19, name: '窃听耳', level: 'Lv3', category: 'alien', type: 'alien', tier: '普通', hp: 65, baseDmg: 15, defCoeff: 0.07, shieldDurability: 35, floor: [3, 4, 5], windup: 0.8, attackCd: 2.0, range: 54, moveSpeed: 60, aggro: 180, desc: '悬浮半空的一只巨耳，耳道暗红；转动耳廓锁定声源，随后猛然尖啸。', mechanics: ['耳鸣定位：跑动、开门会缩短察觉半径', '锁定尖啸：范围精神损耗并干扰方向感', '尖啸屏障 35'], weakness: '屏息与蹲下静音破坏锁定；爆发打断尖啸', drop_salvation: [...A_BASE, { type: 'resent', min: 1, max: 2 }], drop_slaughter: [...A_BASE, { type: 'resent', min: 1, max: 2 }], evilOnKill: 1, flagsOnKill: [], unlock: '被尖啸命中一次后解锁' },
+    { id: 'frost_wraith', no: 20, name: '凝霜怪', level: 'Lv3–4', category: 'alien', type: 'alien', tier: '普通', hp: 75, baseDmg: 17, defCoeff: 0.09, shieldDurability: 50, floor: [3, 4], windup: 0.8, attackCd: 1.9, range: 50, moveSpeed: 64, aggro: 155, desc: '冰雾与白霜凝成的模糊人形，走过地面泛白结霜。', mechanics: ['寒气领域：压制行动速度与精神回复', '霜晶外壳：减伤，击碎后本体变脆', '冰雾遮蔽：接近才看清轮廓'], weakness: '爆发打碎领域与外壳；保持机动', drop_salvation: [...A_BASE, { type: 'weapon', chance: 0.25, pool: ['rust_needle', 'kitchen_knife'] }], drop_slaughter: [...A_BASE, { type: 'resent', min: 1, max: 2 }], evilOnKill: 1, flagsOnKill: [], unlock: '看清凝霜本体后解锁' },
+    { id: 'spider', no: 21, name: '吐丝蛛', level: 'Lv4', category: 'alien', type: 'alien', tier: '普通', hp: 80, baseDmg: 17, defCoeff: 0.09, shieldDurability: 45, floor: [4, 5], windup: 0.8, attackCd: 2.0, range: 58, moveSpeed: 72, aggro: 170, desc: '墙顶或管线缝隙里的多肢黑蛛，腹端垂着黏丝，吐丝前腹部鼓胀发亮。', mechanics: ['垂丝缠绕：定身并向其方向拉扯', '伏击吐丝：封住走位，逼迫进入伏击范围', '丝囊 45：打爆可解除缠绕'], weakness: '优先击破丝囊；近身划击后它会翻墙上顶', drop_salvation: [...A_BASE, { type: 'resent', min: 1, max: 2 }], drop_slaughter: [...A_BASE, { type: 'resent', min: 1, max: 2 }], evilOnKill: 1, flagsOnKill: [], unlock: '被丝缠住一次后解锁' },
+    { id: 'mirror_shadow', no: 22, name: '镜中拓影', level: 'Lv4', category: 'alien', type: 'alien', tier: '精英', hp: 100, baseDmg: 20, defCoeff: 0.11, shieldDurability: 60, floor: [4, 5, 6], windup: 0.75, attackCd: 1.7, range: 54, moveSpeed: 92, aggro: 185, desc: '从镜面拓出的玩家暗色倒影，轮廓一致、动作镜像，表面有镜面裂纹。', mechanics: ['镜像复刻：延迟半拍复刻玩家招式', '镜像反击：玩家重击落空时反打', '镜面裂隙 60：击碎或打断复刻可削弱'], weakness: '重击后不要立刻收招；拉开距离中断复刻', drop_salvation: A_ELITE, drop_slaughter: A_ELITE, evilOnKill: 2, flagsOnKill: [], unlock: '遭遇镜像反击后解锁' },
+    { id: 'coffin_nailer', no: 23, name: '钉棺人', level: 'Lv4–5', category: 'alien', type: 'alien', tier: '精英', hp: 110, baseDmg: 21, defCoeff: 0.12, shieldDurability: 65, floor: [5, 6], windup: 1.0, attackCd: 2.3, range: 58, moveSpeed: 54, aggro: 175, desc: '扛着布满锈钉旧木板的高瘦人形，动作慢，每一下都沉重。', mechanics: ['锈钉板重击：范围大，命中附带破防硬直', '慢步压迫：需利用家具隔断拉长距离', '破甲素材：重击间隙是反打窗口'], weakness: '绕背输出；躲过钉板重击后从侧后反打', drop_salvation: A_ELITE, drop_slaughter: A_ELITE, evilOnKill: 2, flagsOnKill: [], unlock: '躲过一次钉板重击后解锁' },
+    { id: 'blood_walker', no: 24, name: '血渍行走者', level: 'Lv5', category: 'alien', type: 'alien', tier: '精英', hp: 105, baseDmg: 20, defCoeff: 0.11, shieldDurability: 55, floor: [5, 6, 7], windup: 0.8, attackCd: 1.9, range: 54, moveSpeed: 86, aggro: 185, desc: '由地板上一摊血渍聚合而成的人形，边缘滴落血线，被打散后会回流重聚。', mechanics: ['血渍聚合：离开血迹后本体变脆', '溅射腐蚀：挥击甩出血滴，落点持续伤害', '溃散重聚 55：数秒内未被再次打散会重聚'], weakness: '连续输出了结，或用手电/火照逼退重聚', drop_salvation: A_ELITE, drop_slaughter: A_ELITE, evilOnKill: 2, flagsOnKill: [], unlock: '见证一次溃散重聚后解锁' },
+    { id: 'grinder', no: 25, name: '楼道绞肉客', level: 'Lv5–6', category: 'alien', type: 'alien', tier: '精英', hp: 140, baseDmg: 25, defCoeff: 0.14, shieldDurability: 70, floor: [5, 6, 7, 8], windup: 0.65, attackCd: 1.45, range: 56, moveSpeed: 96, aggro: 195, desc: '手提钝刃与短锯的壮硕畸变体，皮肉松弛下垂，高速连斩时武器带风声。', mechanics: ['钝刃高速连斩：贴身连续挥砍', '追击压制：长走廊上提速追近', '残血狂暴：低于 35% 攻速与伤害提升'], weakness: '拐入房间隔断；格挡或闪避逐个化解连斩', drop_salvation: A_ELITE, drop_slaughter: A_ELITE, evilOnKill: 2, flagsOnKill: [], unlock: '撑过一轮连斩后解锁' },
+    { id: 'cocoon_hatcher', no: 26, name: '黑茧孵出者', level: 'Lv6', category: 'alien', type: 'alien', tier: '精英', hp: 150, baseDmg: 26, defCoeff: 0.15, shieldDurability: 75, floor: [7, 8, 9], windup: 0.85, attackCd: 1.9, range: 56, moveSpeed: 70, aggro: 180, desc: '从墙茧里钻出的多肢畸变体，背甲挂着茧丝，关节黑壳坚硬。', mechanics: ['多肢畸变：近身左右两侧同时扫击', '虫潮召唤：定时召唤低耐久小虫', '硬壳减伤 75：腹侧与无壳部位更有效'], weakness: '绕后攻击腹侧；范围输出清空虫群', drop_salvation: A_ELITE, drop_slaughter: A_ELITE, evilOnKill: 2, flagsOnKill: [], unlock: '清空一次虫群后解锁' }
+  ];
+  const ENEMY_MAP = {};
+  ENEMIES.forEach(e => { ENEMY_MAP[e.id] = e; });
+
+  // ============================================================
+  // 融合版 · 现实经营配置（数值初值，全部可调）
+  // ============================================================
+  const RESEARCH = [
+    { id: 'E1', series: '工程改造', name: '武器研磨', prereq: null, cash: 800, intel: 10, nights: 2, max: 5, effect: '武器伤害 +5% / 级（4 级起收益减半）' },
+    { id: 'E2', series: '工程改造', name: '耐久强化', prereq: 'E1', cash: 1200, intel: 15, nights: 2, max: 5, effect: '武器耐久损耗 -4% / 级（4 级起收益减半）' },
+    { id: 'E3', series: '工程改造', name: '词条铭刻', prereq: 'E2', cash: 2500, intel: 25, nights: 3, max: 2, effect: '附加 1 条战斗词条 / 级（暴击率、格挡减伤或偷袭倍率）' },
+    { id: 'E4', series: '工程改造', name: '装备强化', prereq: 'E2', cash: 2000, intel: 20, nights: 3, max: 4, effect: '饰品 / 护具强度 +6% / 级' },
+    { id: 'E5', series: '工程改造', name: '灵魂锚定', prereq: 'E4', cash: 3200, intel: 30, nights: 3, max: 1, effect: '死亡装备丢失概率降低，优先保护高阶武器' },
+    { id: 'S1', series: '灵性增幅', name: '符器强化', prereq: null, cash: 800, intel: 10, nights: 2, max: 4, effect: '符器 / 道具时长与强度 +8% / 级' },
+    { id: 'S2', series: '灵性增幅', name: '安神阵列', prereq: 'S1', cash: 1500, intel: 15, nights: 2, max: 3, effect: '下一次里世界开局精神上限 +5 / 级' },
+    { id: 'S3', series: '灵性增幅', name: '残响过滤', prereq: 'S2', cash: 2000, intel: 20, nights: 3, max: 3, effect: '怨念反噬概率 -10% / 级' },
+    { id: 'A1', series: '安防反制', name: '反跟踪', prereq: null, cash: 1000, intel: 10, nights: 2, max: 3, effect: '现实事件概率 -6% / 级' },
+    { id: 'A2', series: '安防反制', name: '居所加固', prereq: 'A1', cash: 1500, intel: 15, nights: 2, max: 2, effect: '居所安防度上限 +5 / 级' },
+    { id: 'A3', series: '安防反制', name: '应急撤离', prereq: 'A1', cash: 1800, intel: 15, nights: 2, max: 1, effect: '现实危险脱身与物证转运余地提升' },
+    { id: 'I1', series: '情报分析', name: '档案解析', prereq: null, cash: 800, intel: 15, nights: 2, max: 4, effect: '洞察值 +5 / 级' },
+    { id: 'I2', series: '情报分析', name: '生物扫描', prereq: 'I1', cash: 1500, intel: 20, nights: 3, max: 1, effect: '怪物弱点提示档位 +1' },
+    { id: 'I3', series: '情报分析', name: '线索追踪', prereq: 'I1', cash: 1200, intel: 15, nights: 2, max: 3, effect: '隐藏物 / 回响高亮范围 +10% / 级' }
+  ];
+  const CAREER_ROLES = [
+    { id: 'extra', name: '群众演员', threshold: 1, repReq: 0, material: '', materialCost: 0, pay: [100, 300], rep: [0, 2], pub: [0, 0], desc: '无素材门槛，低片酬，少量现金与片场经验。无风险，攒履历。' },
+    { id: 'support', name: '配角', threshold: 2, repReq: 10, material: 'any', materialCost: 3, pay: [500, 1200], rep: [5, 10], pub: [0, -2], desc: '需要对应素材 ×3 与口碑 ≥10。温情戏稳公众形象，反派戏涨演技但压形象。' },
+    { id: 'lead', name: '主角', threshold: 4, repReq: 30, material: 'any', materialCost: 6, pay: [2000, 4000], rep: [10, 15], pub: [0, -8], desc: '需要匹配素材成组 ×6 与口碑 ≥30。高片酬与稳定人脉，反派角色会情绪反噬。' },
+    { id: 'auteur', name: '名导合作', threshold: 6, repReq: 60, material: 'any', materialCost: 8, pay: [6000, 10000], rep: [15, 20], pub: [0, -5], desc: '需要演技造诣 6、口碑 ≥60 与代表作。高额片酬与调查人脉，同时提高曝光与警戒。' }
+  ];
+  const CAREER_EXPRESSIONS = [
+    { id: 'restrain', name: '克制', genre: 'warm', desc: '把情绪压在小动作里，适合正剧与普通人角色。' },
+    { id: 'outward', name: '外放', genre: 'warm', desc: '情绪鲜明，适合温情戏与商业片。' },
+    { id: 'empathy', name: '共情', genre: 'warm', desc: '消耗温情碎片，稳定口碑与现实精神。' },
+    { id: 'villain', name: '反派阴沉', genre: 'villain', desc: '消耗怨念残响，片酬与演技见长，但压低公众形象并损耗现实精神。' }
+  ];
+  const FURNITURE = {
+    normal: { name: '普通家具', cost: 200, cap: 8, effect: '舒适 +2 · 档案完整度 +2%', glyph: '柜' },
+    security: { name: '安防家具', cost: 400, cap: 6, effect: '安防 +3', glyph: '锁' },
+    spiritual: { name: '灵性家具', cost: 500, cap: 8, effect: '灵性 +3 · 道具效果 +3%', glyph: '香' }
+  };
+  const HOMES = {
+    rental: { name: '出租屋 · 基础改造', cost: 0, comfort: 0, security: 0, spiritual: 0, chapter: 1, desc: '局促但安全。可做基础家装与安防改造，不能买房、开店或研发高阶科技。' },
+    commodity: { name: '城市高层商品房', cost: 10000, comfort: 25, security: 25, spiritual: 5, chapter: 2, desc: '现代安防与监控密布，精神恢复快；难以承接旧时代亡魂记忆，灵性家具效果弱。' },
+    oldhouse: { name: '老城区独栋老宅', cost: 8000, comfort: 15, security: 8, spiritual: 25, chapter: 2, desc: '最易承接里世界记忆回响，可搭私人密室；原生安防差，灵性过高会招来异象。' }
+  };
+  const VEHICLES = [
+    { id: 'commuter', name: '通勤代步车', cost: 1500, convenience: 10, stealth: 0, protection: 0, alert: 0, stats: { speed: '低', accel: '低', handling: '中', stealth: '中', protection: '低' }, desc: '日常通勤、走访采购；机动平平，被跟踪时难以脱身。' },
+    { id: 'safe', name: '改装安全车', cost: 6000, convenience: 10, stealth: 15, protection: 15, alert: 0, stats: { speed: '中', accel: '中', handling: '中', stealth: '高', protection: '中高' }, desc: '隐藏储物、车厢防护、反跟踪与应急改装；偏自保与物证转运。' },
+    { id: 'performance', name: '高性能车', cost: 10000, convenience: 15, stealth: 10, protection: 5, alert: 5, stats: { speed: '高', accel: '高', handling: '高', stealth: '低', protection: '中' }, desc: '极速与操控出众，快速摆脱跟踪；高调出行会抬高警戒值。' }
+  ];
+  const VEHICLE_MODS = [
+    { id: 'engine', name: '引擎调校', cost: 1200, effect: '驾驶极速与加速提升' },
+    { id: 'armor', name: '防护加固', cost: 1500, effect: '碰撞损耗降低，现实事件防护 +4' },
+    { id: 'stealth', name: '隐蔽套件', cost: 1500, effect: '反跟踪与隐蔽 +4' }
+  ];
+  const STORES = [
+    { id: 'antique', name: '古董旧物店', cost: 3000, baseRevenue: 420, operating: 120, desc: '收购旧书信、老照片与遗物，掩护里世界物证；需密室封存怨念旧物。', risk: '普通' },
+    { id: 'studio', name: '表演工作室', cost: 6000, baseRevenue: 560, operating: 180, desc: '稳定现金流与娱乐圈人脉，可自主投资项目；大量使用怨念素材会让员工失眠。', risk: '中' },
+    { id: 'agency', name: '私家侦探事务所', cost: 8000, baseRevenue: 720, operating: 260, desc: '合法调阅公开档案、接受委托；调查连环悬案极易引起真凶注意，需要安保预算。', risk: '高' }
+  ];
+  const EMPLOYEES = [
+    { role: 'clerk', name: '店员', salary: 150, hire: 300, desc: '维持店铺营收与库存', glyph: '店' },
+    { role: 'security', name: '安保', salary: 300, hire: 500, desc: '反跟踪、防破坏、押运物证', glyph: '安' },
+    { role: 'assistant', name: '助理', salary: 200, hire: 350, desc: '走访证人、整理线索、分担调查风险', glyph: '助' },
+    { role: 'researcher', name: '研发员', salary: 400, hire: 600, desc: '加快研发周期、提升改造产能', glyph: '研' }
+  ];
+  const COMPANY_LEVELS = [
+    { level: 0, name: '个体经营', deptSlots: 0, employeeCap: 2, projectSlots: 1, researchMul: 1.0 },
+    { level: 1, name: '初创', deptSlots: 1, employeeCap: 2, projectSlots: 1, researchMul: 1.0 },
+    { level: 2, name: '成长期', deptSlots: 2, employeeCap: 4, projectSlots: 2, researchMul: 1.3 },
+    { level: 3, name: '中型', deptSlots: 3, employeeCap: 7, projectSlots: 3, researchMul: 1.6 },
+    { level: 4, name: '集团', deptSlots: 4, employeeCap: 12, projectSlots: 4, researchMul: 2.0 }
+  ];
+  const DEPARTMENTS = [
+    { id: 'business', name: '业务部', desc: '接项目 / 委托 / 演出，增加项目基础营收 8%' },
+    { id: 'research', name: '研发部', desc: '研发速度 +15%，提高改造产能' },
+    { id: 'security', name: '安保部', desc: '现实风险事件概率 -12%' },
+    { id: 'hr', name: '人事行政', desc: '雇佣成本 -10%，雇员忠诚度更稳定' }
+  ];
+  const PROJECTS = [
+    { id: 'commercial', name: '商业短片', base: 650, nights: 1, cost: 150, desc: '短周期，稳定小额营收' },
+    { id: 'investigation', name: '旧案走访委托', base: 1200, nights: 2, cost: 300, desc: '周期两夜，稍高营收' },
+    { id: 'feature', name: '长片 / 大型委托', base: 2600, nights: 3, cost: 600, desc: '周期三夜，高营收但占用资金' }
+  ];
+  const DISTRICTS = [
+    { id: 'oldcore', name: '老城核心 · 北街片区', chapter: 1, desc: '出租屋、片场、派出所、体验馆、街坊小店。开局活动区。' },
+    { id: 'residential', name: '住宅与邻里片区', chapter: 2, desc: '老公寓、独栋住宅、茶馆、小公园与走访住所。' },
+    { id: 'commercial', name: '商业服务片区', chapter: 2, desc: '古董店、旧货市场、车行汽修、餐馆夜宵与诊所。' },
+    { id: 'public', name: '公共文化片区', chapter: 3, desc: '社区医院、邮局、社区中心、学校与福利院旧址。' },
+    { id: 'industry', name: '产业与城郊片区', chapter: 4, desc: '事务所、工作室、公司办公楼、旧厂仓库与城郊公路。' }
+  ];
+  const SLAUGHTER_DOC_LABELS = {
+    'evi:xuqin_kitchen': '徐琴的灶台与饭局证词',
+    'evi:no_look': '不要回头事件的现场记录',
+    'patch:p1': '拼图物证 · 崔天赐', 'patch:p2': '拼图物证 · 崔彩依', 'patch:p3': '拼图物证 · 肖晴', 'patch:p4': '拼图物证 · 张灵梵', 'patch:p5': '拼图物证 · 阿美', 'patch:p6': '拼图物证 · 魏有福', 'patch:p7': '拼图物证 · 谷烨'
+  };
+  const SLAUGHTER_ENDING = {
+    id: 'slaughter', kicker: 'ENDING · 以杀证道', title: '血色黎明', sub: '你把所有悲剧都杀成了静音。',
+    paragraphs: [
+      '你收回刀。小八的魂影在最后一声哭泣里碎成七片，七位家人的残魂围着你转了一圈，也像被风吹散的纸灰，彻底消失在1044最深处的卧室。',
+      '系统没有播放《相亲相爱一家人》。屏幕上只剩一行冰冷的血字：检测到玩家「00000」以屠戮完成终章。物证栏一一灰化，所有尚未说出口的名字，都被你亲手按进了黑暗。',
+      '!你活下来了。你也变得很强。强到再也不必听谁讲完一个故事。',
+      '回到现实，厉雪的电话一遍遍响起，又一遍遍自动挂断。孟诗的冰柜、八号的短歌、应月的生日礼物——那些原本可以被法律与记忆接住的东西，如今只剩卷宗里被墨迹涂黑的空洞。',
+      '黑盒在你心口轻轻震动。它没有合上。它只是在等下一次，等你再次举起刀。',
+      '清晨的窗外，新沪依旧车水马龙。你照常去片场，照常试镜，照常对每个人微笑。只是镜子里的人，眼睛里再也没有光了。'
+    ]
+  };
+  const HISTORY_META = [
+    { id: 'front', no: '结局 01', name: '醒来的演员', desc: '只打开正面的盖子，找到离开的路。' },
+    { id: 'back', no: '结局 02', name: '第四十六次', desc: '只打开反面的盖子——和上任楼长一样的路。' },
+    { id: 'both', no: '真结局', name: '这个世界的家人', desc: '完成现实调查、七块拼图与楼长继承后，同时打开黑盒的两面。' },
+    { id: 'slaughter', no: '屠戮结局', name: '血色黎明', desc: '以杀证道，亲手斩断七魂。与真结局并列收录。' }
+  ];
+
   window.GameData = {
     W, H, APT_W, APT_H, RW_W, RW_H, FLOOR_H, APT_SPAWN, FLOOR_META, APT_GATES,
     floorTop, floorAtY,
     ECHOES, PATCHES, SHOP_ITEMS, STARTING_INVENTORY, DOCS, ENDING_META, ENDINGS, PROFILE,
     WATCHERS, MAPS, INTERACTABLES, DIALOGUES,
-    ITEMS, ATTRS, SKILLS, LEVELS, CHAT_444, AVATARS
+    ITEMS, ATTRS, SKILLS, LEVELS, CHAT_444, AVATARS,
+    WEAPONS, ENEMIES, ENEMY_MAP, RESEARCH, CAREER_ROLES, CAREER_EXPRESSIONS, FURNITURE, HOMES, VEHICLES, VEHICLE_MODS,
+    STORES, EMPLOYEES, COMPANY_LEVELS, DEPARTMENTS, PROJECTS, DISTRICTS, SLAUGHTER_DOC_LABELS, SLAUGHTER_ENDING, HISTORY_META
   };
 })();

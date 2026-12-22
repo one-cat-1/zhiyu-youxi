@@ -4,6 +4,8 @@
   const { SKILL_FLAG_MAP, levelFromFlags, maxSanityFor } = window.GameProgression;
   const { collidesAt } = window.GameWorld;
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function intIn(v, a, b, d) { const n = Number(v); return Number.isFinite(n) ? clamp(Math.floor(n), a, b) : d; }
+  function strList(v, max = 400) { return Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string').map(x => x.slice(0, 160)))].slice(-max) : []; }
   function neighbors(raw = {}) {
     const count = (x, max = 999999) => clamp(Math.floor(Number(x) || 0), 0, max);
     return {
@@ -14,6 +16,133 @@
         return { trust: count(p.trust, 100), gifts: count(p.gifts), jobs: count(p.jobs),
           last: ['soup','candle','bottle'].includes(p.last) ? p.last : '' };
       })
+    };
+  }
+  function career(raw = {}) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    return {
+      cash: intIn(raw.cash, 0, 999999999, 300),
+      sp: intIn(raw.sp, 0, 200, 100), spMax: intIn(raw.spMax, 100, 125, 100),
+      rep: intIn(raw.rep, -100, 100, 0), pub: intIn(raw.pub, -100, 100, 0),
+      intel: intIn(raw.intel, 0, 100, 0), alert: intIn(raw.alert, 0, 100, 0),
+      warm: intIn(raw.warm, 0, 999999, 0), resent: intIn(raw.resent, 0, 999999, 0),
+      actedDay: intIn(raw.actedDay, -1, 999999, -1), resentUses: intIn(raw.resentUses, 0, 9999, 0),
+      scandal: intIn(raw.scandal, 0, 9999, 0), totalEarned: intIn(raw.totalEarned, 0, 999999999, 0),
+      lastResult: raw.lastResult && typeof raw.lastResult === 'object' ? raw.lastResult : null,
+      log: Array.isArray(raw.log) ? raw.log.slice(-20) : []
+    };
+  }
+  function estate(raw = {}) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    const f = raw.furniture && typeof raw.furniture === 'object' ? raw.furniture : {};
+    const home = D.HOMES && D.HOMES[raw.home] ? raw.home : 'rental';
+    return {
+      home,
+      rentalTier: intIn(raw.rentalTier, 0, 3, 0),
+      furniture: { normal: intIn(f.normal, 0, 8, 0), security: intIn(f.security, 0, 6, 0), spiritual: intIn(f.spiritual, 0, 8, 0) },
+      secretRoom: intIn(raw.secretRoom, 0, 2, 0),
+      lastProperty: typeof raw.lastProperty === 'string' ? raw.lastProperty.slice(0, 40) : ''
+    };
+  }
+  function vehicle(raw = {}) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    const mods = raw.mods && typeof raw.mods === 'object' ? raw.mods : {};
+    const owned = D.VEHICLES && D.VEHICLES.some(v => v.id === raw.owned) ? raw.owned : '';
+    return {
+      owned, mods: { engine: intIn(mods.engine, 0, 3, 0), armor: intIn(mods.armor, 0, 3, 0), stealth: intIn(mods.stealth, 0, 3, 0) },
+      condition: intIn(raw.condition, 0, 100, 100), fuel: intIn(raw.fuel, 0, 100, 100),
+      hiddenStorage: intIn(raw.hiddenStorage, 0, 3, 0), trips: intIn(raw.trips, 0, 999999, 0),
+      lastDestination: typeof raw.lastDestination === 'string' ? raw.lastDestination.slice(0, 40) : ''
+    };
+  }
+  function company(raw = {}) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    const storeIds = (D.STORES || []).map(x => x.id);
+    const stores = [];
+    for (const st of Array.isArray(raw.stores) ? raw.stores : []) {
+      if (!st || !storeIds.includes(st.id) || stores.some(x => x.id === st.id)) continue;
+      stores.push({ id: st.id, level: intIn(st.level, 1, 3, 1), openedDay: intIn(st.openedDay, 0, 999999, 0) });
+    }
+    const deptIds = (D.DEPARTMENTS || []).map(x => x.id);
+    const departments = [...new Set((Array.isArray(raw.departments) ? raw.departments : []).filter(x => deptIds.includes(x)))].slice(0, 4);
+    const empRoles = (D.EMPLOYEES || []).map(x => x.role);
+    const employees = (Array.isArray(raw.employees) ? raw.employees : []).filter(e => e && empRoles.includes(e.role)).slice(0, 12).map((e, i) => ({
+      uid: typeof e.uid === 'string' && e.uid ? e.uid.slice(0, 40) : 'emp' + i + '_' + (e.role || ''),
+      role: e.role, name: typeof e.name === 'string' ? e.name.slice(0, 16) : ((D.EMPLOYEES.find(x => x.role === e.role) || {}).name || '雇员'),
+      loyalty: intIn(e.loyalty, 0, 100, 70), skill: intIn(e.skill, 1, 5, 1)
+    }));
+    const projectIds = (D.PROJECTS || []).map(x => x.id);
+    const projects = (Array.isArray(raw.projects) ? raw.projects : []).filter(p => p && projectIds.includes(p.id)).slice(0, 6).map((p, i) => {
+      const def = D.PROJECTS.find(x => x.id === p.id);
+      return { uid: typeof p.uid === 'string' && p.uid ? p.uid.slice(0, 40) : 'prj' + i + '_' + p.id, id: p.id, name: def.name, nightsLeft: intIn(p.nightsLeft, 1, 6, def.nights), base: intIn(p.base, 50, 999999, def.base), invested: intIn(p.invested, 0, 999999, 0) };
+    });
+    return {
+      registered: !!raw.registered, level: intIn(raw.level, 0, 4, 0), stores, departments, employees, projects,
+      monthRevenue: intIn(raw.monthRevenue, 0, 99999999, 0), totalRevenue: intIn(raw.totalRevenue, 0, 999999999, 0),
+      negativeNights: intIn(raw.negativeNights, 0, 99, 0), bankruptcies: intIn(raw.bankruptcies, 0, 99, 0),
+      lastReport: raw.lastReport && typeof raw.lastReport === 'object' ? raw.lastReport : null,
+      log: Array.isArray(raw.log) ? raw.log.slice(-20) : []
+    };
+  }
+  function research(raw = {}) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    const src = raw.levels && typeof raw.levels === 'object' ? raw.levels : {};
+    const levels = {};
+    for (const def of D.RESEARCH || []) levels[def.id] = intIn(src[def.id], 0, def.max, 0);
+    let active = null;
+    if (raw.active && typeof raw.active === 'object') {
+      const def = (D.RESEARCH || []).find(x => x.id === raw.active.id);
+      if (def && levels[def.id] < def.max) active = { id: def.id, left: intIn(raw.active.left, 1, 12, def.nights), startedDay: intIn(raw.active.startedDay, 0, 999999, 0), twisted: !!raw.active.twisted };
+    }
+    return {
+      levels, active, completed: strList(raw.completed, 100),
+      twistedCount: intIn(raw.twistedCount, 0, 99, 0)
+    };
+  }
+  function bestiary(raw = {}) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const def of D.ENEMIES || []) {
+      const b = raw[def.id]; if (!b || typeof b !== 'object') continue;
+      out[def.id] = { seen: intIn(b.seen, 0, 9999, 0), kills: intIn(b.kills, 0, 9999, 0), unlocked: !!b.unlocked };
+    }
+    return out;
+  }
+  function weapons(rawList, rawEquipped, rawWeaponId) {
+    const out = [], seen = new Set();
+    for (const w of Array.isArray(rawList) ? rawList : []) {
+      if (!w || typeof w !== 'object') continue;
+      const def = D.WEAPONS && D.WEAPONS[w.id]; if (!def || w.id === 'bare') continue;
+      let uid = typeof w.uid === 'string' && w.uid ? w.uid.slice(0, 48) : '';
+      if (!uid || seen.has(uid)) uid = 'w' + out.length + '_' + w.id;
+      if (seen.has(uid)) continue;
+      seen.add(uid);
+      out.push({ uid, id: w.id, dur: intIn(w.dur, 0, def.durability || 0, def.durability || 0) });
+      if (out.length >= 32) break;
+    }
+    let eq = typeof rawEquipped === 'string' ? rawEquipped : '';
+    if (eq && !seen.has(eq)) {
+      const byId = out.find(w => w.id === eq) || (!seen.has(rawWeaponId) ? out.find(w => w.id === rawWeaponId) : null);
+      eq = byId ? byId.uid : '';
+    }
+    return { list: out, equipped: eq };
+  }
+  function fusion(raw = {}) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    const rf = raw.rewardFlags && typeof raw.rewardFlags === 'object' ? raw.rewardFlags : {};
+    const rewardFlags = {};
+    Object.keys(rf).forEach(k => { if (rf[k]) rewardFlags[k] = true; });
+    return {
+      timeUnlocked: !!raw.timeUnlocked, day: intIn(raw.day, 1, 999999, 1), prepWarned: !!raw.prepWarned,
+      strictCycle: !!raw.strictCycle,
+      prepDay: intIn(raw.prepDay, 0, 999999, 0), purgeCount: intIn(raw.purgeCount, 0, 999, 0),
+      recentSettlement: raw.recentSettlement && typeof raw.recentSettlement === 'object' ? raw.recentSettlement : null,
+      lastLoss: raw.lastLoss && typeof raw.lastLoss === 'object' ? raw.lastLoss : null,
+      nightStart: raw.nightStart && typeof raw.nightStart === 'object' ? raw.nightStart : null,
+      rewardFlags, resentActivity: intIn(raw.resentActivity, 0, 100, 0),
+      kills: intIn(raw.kills, 0, 999999, 0), combatUnlocked: !!raw.combatUnlocked,
+      tutorialDeath: !!raw.tutorialDeath, tutorialCycle: !!raw.tutorialCycle,
+      xiaobaSlain: !!raw.xiaobaSlain, lastNightResentGain: intIn(raw.lastNightResentGain, 0, 99999, 0)
     };
   }
   function newState() {
@@ -27,11 +156,17 @@
       progress: { levelSeen: 1, attrPoints: 0, skillPoints: 0 },
       skills: { acting: 1, cooking: 1 },
       skillSlots: ['acting', 'cooking'],
-      equipped: { ring: null, amulet: null, trinket: null },
+      equipped: { ring: null, amulet: null, trinket: null, weapon: '' },
       cooldowns: {}, gateForce: {}, cineSeen: [],
       lastApt: { x: D.APT_SPAWN.x, y: D.APT_SPAWN.y },
       playTime: 0, worldMinutes: 20 * 60 + 40,
-      stats: { steps: 0, caught: 0, collapses: 0, echoesFound: 0, trialDeaths: 0, attrAllocated: 0, skillsUpgraded: 0, itemsUsed: 0, skillsUsed: 0, deaths: 0, tvRituals: 0, hidesSurvived: 0 }
+      stats: { steps: 0, caught: 0, collapses: 0, echoesFound: 0, trialDeaths: 0, attrAllocated: 0, skillsUpgraded: 0, itemsUsed: 0, skillsUsed: 0, deaths: 0, tvRituals: 0, hidesSurvived: 0, kills: 0, elites: 0, bosses: 0, purges: 0, auditions: 0, projects: 0, researchDone: 0, itemsLost: 0, attrsLost: 0, slaughters: 0 },
+      weapons: [], weapon: 'bare', weaponDurability: 0,
+      killedEnemyIds: [], destroyedEvidence: [],
+      slaughterPath: { active: false, completed: false, pathOfSlaughter: false, killedBosses: [] },
+      realEstate: estate(), vehicle: vehicle(), career: career(), company: company(), research: research(), archive: { filed: [] }, bestiary: {},
+      fusion: fusion(), permanentBuff: { strBonus: 0, mindBonus: 0, charmBonus: 0, luckBonus: 0 },
+      gameHour: 20, nightWindowActive: false, blackboxWarnStage: 0, blackboxMissPenaltyTriggered: false, nightDeathCount: 0
     };
   }
 
@@ -61,6 +196,22 @@
     s.progress = Object.assign({}, base.progress, raw.progress || {});
     s.skills = Object.assign({}, base.skills, raw.skills || {});
     s.equipped = Object.assign({}, base.equipped, raw.equipped || {});
+    // —— 融合版嵌套状态：全部补默认/限幅，旧 v2 存档缺省即安全 ——
+    s.realEstate = estate(raw.realEstate);
+    s.vehicle = vehicle(raw.vehicle);
+    s.career = career(raw.career);
+    s.company = company(raw.company);
+    s.research = research(raw.research);
+    s.archive = { filed: strList(raw.archive && raw.archive.filed, 80) };
+    s.bestiary = bestiary(raw.bestiary);
+    s.fusion = fusion(raw.fusion);
+    s.permanentBuff = Object.assign({}, base.permanentBuff, raw.permanentBuff && typeof raw.permanentBuff === 'object' ? raw.permanentBuff : {});
+    ['strBonus', 'mindBonus', 'charmBonus', 'luckBonus'].forEach(k => { s.permanentBuff[k] = intIn(s.permanentBuff[k], 0, 999, 0); });
+    s.killedEnemyIds = strList(raw.killedEnemyIds, 600);
+    s.destroyedEvidence = strList(raw.destroyedEvidence, 100);
+    const sp0 = raw.slaughterPath && typeof raw.slaughterPath === 'object' ? raw.slaughterPath : {};
+    s.slaughterPath = { active: !!sp0.active, completed: !!sp0.completed, pathOfSlaughter: !!sp0.pathOfSlaughter, killedBosses: strList(sp0.killedBosses, 100) };
+    if (s.slaughterPath.completed) s.fusion.xiaobaSlain = true;
     s.cooldowns = Object.assign({}, raw.cooldowns || {});
     s.gateForce = Object.assign({}, raw.gateForce || {});
     s.cineSeen = Array.isArray(raw.cineSeen) ? raw.cineSeen.slice() : [];
@@ -72,13 +223,13 @@
     s.lastApt = Object.assign({}, base.lastApt, raw.lastApt || {});
     s.stats = Object.assign({}, base.stats, raw.stats || {});
     s.echoes = Array.isArray(raw.echoes) ? [...new Set(raw.echoes.filter(id => D.ECHOES.some(e => e.id === id)))] : [];
-    // 属性校验与旧档迁移
-    const clampInt = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(a, Math.min(b, Math.floor(n))) : d; };
-    s.attrs.body = clampInt(s.attrs.body, 4, 30, 4);
-    s.attrs.brain = clampInt(s.attrs.brain, 6, 30, 6);
-    s.attrs.charm = clampInt(s.attrs.charm, -20, 30, -10);
-    s.attrs.luck = clampInt(s.attrs.luck, 9, 30, 9);
-    s.attrs.evil = clampInt(s.attrs.evil, 0, 99, 0);
+    // 属性校验与旧档迁移：融合版取消软上限，但保留“不跌到 0”的死亡下限
+    const clampInt = intIn;
+    s.attrs.body = clampInt(s.attrs.body, 1, 9999, 4);
+    s.attrs.brain = clampInt(s.attrs.brain, 1, 9999, 6);
+    s.attrs.charm = clampInt(s.attrs.charm, -20, 9999, -10);
+    s.attrs.luck = clampInt(s.attrs.luck, 1, 9999, 9);
+    s.attrs.evil = clampInt(s.attrs.evil, 0, 9999, 0);
     D.SKILLS.forEach(def => { const cur = Number(s.skills[def.id]); s.skills[def.id] = def.kind === 'active' && !def.unlockFlag ? clampInt(cur, 1, def.levels.length, 1) : clampInt(cur, 0, def.levels.length, 0); });
     SKILL_FLAG_MAP.forEach(([fl, id]) => { if (s.flags[fl] && !(s.skills[id] >= 1)) s.skills[id] = 1; });
     // 成长点：旧存档没有 progress 时按已达等级补发属性点与技能点
@@ -90,8 +241,8 @@
     } else {
       s.progress.levelSeen = clampInt(s.progress.levelSeen, 1, 7, 1);
       if (s.progress.levelSeen > lvNow) s.progress.levelSeen = lvNow;
-      s.progress.attrPoints = clampInt(s.progress.attrPoints, 0, 99, 0);
-      s.progress.skillPoints = clampInt(s.progress.skillPoints, 0, 99, 0);
+      s.progress.attrPoints = clampInt(s.progress.attrPoints, 0, 9999, 0);
+      s.progress.skillPoints = clampInt(s.progress.skillPoints, 0, 9999, 0);
     }
     // 旧档：持有小号人蛹但旧格式 inventory 里根本没有 pupa 字段时补 1（新档里 pupa:0 表示已全部掷出，不能靠读档刷回来）
     const hadPupaField = !!(raw.inventory && Object.prototype.hasOwnProperty.call(raw.inventory, 'pupa'));
@@ -105,6 +256,18 @@
     if (s.flags.talisman_broken && s.equipped.amulet === 'talisman') s.equipped.amulet = null;
     if (s.equipped.trinket === 'cinema_pass' && !s.flags.cinema_pass) s.equipped.trinket = null;
     if (s.equipped.trinket === 'teacher_pass' && !s.flags.teacher_pass) s.equipped.trinket = null;
+    // 武器槽：uid 校验；旧档没有武器栏时补徒手，不误报错
+    const wq = weapons(raw.weapons, s.equipped.weapon, raw.weapon);
+    s.weapons = wq.list; s.equipped.weapon = wq.equipped;
+    const curW = s.weapons.find(w => w.uid === s.equipped.weapon);
+    s.weapon = curW ? curW.id : 'bare'; s.weaponDurability = curW ? curW.dur : 0;
+    // 生存时间与状态镜像
+    s.worldMinutes = Number.isFinite(Number(raw.worldMinutes)) ? ((Number(raw.worldMinutes) % 1440) + 1440) % 1440 : 20 * 60 + 40;
+    s.gameHour = Math.floor(s.worldMinutes / 60) % 24;
+    s.nightWindowActive = s.worldMinutes < 240;
+    s.blackboxWarnStage = clampInt(raw.blackboxWarnStage, 0, 3, 0);
+    s.blackboxMissPenaltyTriggered = !!raw.blackboxMissPenaltyTriggered;
+    s.nightDeathCount = clampInt(raw.nightDeathCount, 0, 9999, 0);
     // 过期的冷却/强制开门记录
     const nowMs = Date.now();
     Object.keys(s.cooldowns).forEach(k => { if (!(Number(s.cooldowns[k]) > nowMs)) delete s.cooldowns[k]; });

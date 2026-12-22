@@ -610,6 +610,14 @@
     defs.forEach(d => { const npc = makePerson(d.type); const pos = K.apos(d.x, d.y, 0); npc.position.copy(pos); if (d.type === 'ku') npc.position.y += .05; g.add(npc); dyn.people[d.type] = { group: npc, def: d, floor: D.floorAtY(d.y), phase: hash(d.x, d.y) * 6.28 }; });
     // 无面鬼
     const watcher = makePerson('faceless'); watcher.visible = false; g.add(watcher); dyn.watcher = watcher;
+    // 融合版：怪物/亡魂 BOSS 的动态模型池（按 runtime.enemies 同步；不改变原有无面鬼 watcher）
+    dyn.fusionMeshes = new Map();
+    function fusionModelFor(id) {
+      if (id === 'ku' || id === 'meng' || id === 'xuqin' || id === 'yingyue' || id === 'faceless') return id;
+      if (id === 'xiaoba') return 'chenchen';
+      if (id === 'rag_puppet') return 'puppet';
+      return 'faceless';
+    }
     // 44 台里爬出来的怨灵（实时危险事件：看电视仪式与诡异暴动时出现，体型随暴动急剧变大）
     const tvGhostMesh = makePerson('faceless'); tvGhostMesh.visible = false;
     const tvGhostRed = glowSprite(0xff2b2b, 2.6, 0); tvGhostRed.position.set(0, 1.25, 0.18); tvGhostMesh.add(tvGhostRed); tvGhostMesh.userData.redAura = tvGhostRed;
@@ -734,6 +742,40 @@
       Object.keys(dyn.people).forEach(k => { const p = dyn.people[k]; const active = p.def.active(state); const near = Math.abs(p.floor - f) <= 1; p.group.visible = active && near; if (p.group.visible) { const bpos = K.apos(p.def.x, p.def.y, 0); p.group.position.x = bpos.x; p.group.position.z = bpos.z; p.group.position.y = bpos.y + (k === 'ku' ? .05 : 0) + (k !== 'yingyue' ? Math.sin(time * 1.6 + p.phase) * .012 : 0); } });
       if (dyn.people.ku) { const k = dyn.people.ku; k.group.rotation.y = Math.sin(time * .45) * .12; }
       if (dyn.watcher) { const w = (runtime.watchers || [])[0]; if (w && state.map === 'apartment') { const wp = K.apos(w.x, w.y, 0); dyn.watcher.visible = Math.abs(D.floorAtY(w.y) - f) <= 1; dyn.watcher.position.set(wp.x, wp.y + Math.sin(time * 2.1) * .025, wp.z); dyn.watcher.rotation.y = Math.atan2(state.player.x - w.x, state.player.y - w.y); dyn.watcher.rotation.x = .08; const gg = dyn.watcher.userData.aura; if (gg) gg.material.opacity = w.state === 'chase' ? .26 + .1 * Math.sin(time * 7) : .05; } else dyn.watcher.visible = false; }
+      // 融合版敌人：前摇红影、受击后仰、硬直踉跄、BOSS/精英放大；其余按楼层隐藏
+      if (dyn.fusionMeshes) {
+        const alive = new Set();
+        for (const e of runtime.enemies || []) {
+          if (!e || e.dead) continue;
+          alive.add(e.uid);
+          let mesh = dyn.fusionMeshes.get(e.uid);
+          if (!mesh) {
+            mesh = makePerson(fusionModelFor(e.defId));
+            const aura = glowSprite(e.def && e.def.category === 'specter' ? 0xff5a4a : 0xff8c4a, e.boss ? 2.7 : 1.7, 0.12);
+            aura.position.set(0, 1.2, 0.05); mesh.add(aura); mesh.userData.fusionAura = aura;
+            g.add(mesh); dyn.fusionMeshes.set(e.uid, mesh);
+          }
+          const pos = K.apos(e.x, e.y, 0);
+          const sameFloor = Math.abs(D.floorAtY(e.y) - f) <= 1;
+          mesh.visible = sameFloor;
+          if (sameFloor) {
+            const hitSway = (e.hitFlash || 0) > 0 ? Math.sin(time * 48) * (e.hitFlash || 0) * 0.1 : 0;
+            const stagger = e.state === 'stagger' ? 1 : 0;
+            const tele = e.state === 'telegraph' ? 1 + Math.sin(time * 26) * 0.035 : 1;
+            const sc = (e.boss ? 1.28 : e.elite ? 1.13 : 0.98) * (e.enraged ? 1.06 : 1);
+            mesh.position.set(pos.x + hitSway, pos.y + Math.sin(time * 2.1 + (e.phase || 0)) * 0.025 - (stagger ? 0.08 : 0), pos.z);
+            mesh.rotation.y = Math.atan2(state.player.x - e.x, state.player.y - e.y);
+            mesh.rotation.x = e.state === 'stagger' ? -0.28 : e.state === 'telegraph' ? -0.14 : 0.05;
+            mesh.rotation.z = hitSway * 0.4;
+            mesh.scale.set(sc, sc * tele, sc);
+            const au = mesh.userData.fusionAura;
+            if (au) au.material.opacity = Math.min(0.75, (e.alerted ? 0.26 + 0.1 * Math.sin(time * 7 + (e.phase || 0)) : 0.05) + (e.hitFlash || 0) * 0.35 + (e.state === 'telegraph' ? 0.16 : 0));
+          }
+        }
+        for (const [uid, mesh] of dyn.fusionMeshes) {
+          if (!alive.has(uid)) { g.remove(mesh); dyn.fusionMeshes.delete(uid); }
+        }
+      }
       // 交互标记
       const activeApi = window.__WMRS__ && window.__WMRS__.isInteractableActive;
       dyn.markers.forEach((m, i) => { const on = activeApi ? !!activeApi(m.userData.itId) : false; m.visible = on; if (on) { m.position.y = m.userData.baseY + Math.sin(time * 2.5 + i * 1.3) * .055; m.rotation.y = time * 1.2; } });

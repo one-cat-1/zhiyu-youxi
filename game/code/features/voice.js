@@ -135,7 +135,9 @@
       activeUtt = null; speaking = true; mode = 'clip'; spokenCount++; clipCount++;
       const pr = a.play();
       if (pr && typeof pr.then === 'function') {
-        pr.catch(function () {
+        pr.catch(function (err) {
+          // 切句/暂停时浏览器可能以 AbortError 中断尚未完成的 play()：这是正常打断，不是坏文件。
+          if (err && err.name === 'AbortError') return;
           // 自动播放策略拒绝或文件读取失败 → 这一句改走浏览器语音 / 逐字音色
           clipFailed[url] = true;
           if (mode === 'clip' && lastUtterance === cleanText(raw)) { speaking = false; fallbackSpeak(cleanText(raw), p); }

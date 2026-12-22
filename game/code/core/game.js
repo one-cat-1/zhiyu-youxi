@@ -36,6 +36,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     viewMode: 'first', cam3p: null, myRunning: false };
   let ui = { screen: 'title', modal: null, collapsed: null, dialog: null, ending: null, keys: {}, mirror: null, trial: null, bannerT: null, overlayT: null, journalTab: 'tasks', bpFilter: 'all', bpSel: 'candle', seenCine: {} };
   let meta = { endings: [], avatar: null, playerName: '' };
+  let fusion = null, combat = null, driving = null;
 
   // —— 鼠标灵敏度（第一/第三人称环视）：0.3×–2.5×，持久化在 wmrs_look_v1 ——
   const LOOK_KEY = 'wmrs_look_v1', LOOK_SENS_MIN = 0.3, LOOK_SENS_MAX = 2.5;
@@ -132,7 +133,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function loadMeta() {
     try {
       const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
-      if (m && Array.isArray(m.endings)) meta.endings = [...new Set(m.endings.filter(id => D.ENDINGS[id]))];
+      if (m && Array.isArray(m.endings)) meta.endings = [...new Set(m.endings.filter(id => D.ENDINGS[id] || id === 'slaughter'))];
       if (m && typeof m.avatar === 'string' && D.AVATARS.some(a => a.id === m.avatar)) meta.avatar = m.avatar;
       if (m && typeof m.playerName === 'string') meta.playerName = m.playerName.slice(0, 16);
     } catch (e) { meta.endings = []; }
@@ -202,12 +203,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     return { name: '表世界 · 新沪老城区', sub: '白天的真相，夜里的诡计', zone: 'home', floor: 0 };
   }
   function updateTitleMeta() {
-    const count = meta.endings.length;
+    const count = meta.endings.filter(id => D.ENDINGS[id]).length;
     $('endingCount').textContent = `${count} / 3`;
     const dots = $('endingDots');
     if (dots) dots.innerHTML = D.ENDING_META.map(e => `<i class="${meta.endings.includes(e.id) ? 'on' : ''}"></i>`).join('');
     const cont = $('continueBtn');
     if (cont) { cont.classList.toggle('disabled', !hasSave()); cont.setAttribute('aria-disabled', hasSave() ? 'false' : 'true'); }
+    const st = $('slaughterTag'); if (st) st.classList.toggle('on', meta.endings.includes('slaughter'));
   }
 
   // ============================================================
@@ -295,10 +297,19 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === scene3d; if (pointerLocked) { dragLook = null; runtime.wantResumeLock = false; runtime.lockHintDone = true; } updatePointerHud(); });
   document.addEventListener('pointerlockerror', () => { pointerLocked = false; runtime.wantResumeLock = false; updatePointerHud(); });
   document.addEventListener('mousedown', e => {
+    if (use3D && pointerLocked && ui.screen === 'playing' && !ui.modal && !ui.dialog && !runtime.dying) {
+      if (e.button === 0) { if (combat) combat.input('light'); e.preventDefault(); return; }
+      if (e.button === 2) { if (combat) combat.input('heavy'); return; }
+      if (e.button === 1 || e.button === 3 || e.button === 4) { if (combat) combat.blockDown(); return; }
+    }
     if (!use3D || pointerLocked || (ui.screen !== 'playing' && ui.screen !== 'dialog') || modalBlocksWorld()) return;
     if (e.target === scene3d) dragLook = { x: e.clientX, y: e.clientY };
   });
-  document.addEventListener('mouseup', () => { dragLook = null; });
+  document.addEventListener('mouseup', e => {
+    if (e && (e.button === 1 || e.button === 3 || e.button === 4) && combat) combat.blockUp();
+    dragLook = null;
+  });
+  document.addEventListener('contextmenu', e => { if (use3D && (e.target === scene3d || e.target === canvas) && (ui.screen === 'playing' || ui.screen === 'dialog')) e.preventDefault(); });
   document.addEventListener('mousemove', e => {
     if (!use3D || (ui.screen !== 'playing' && ui.screen !== 'dialog') || modalBlocksWorld()) return;
     if (pointerLocked) { applyMouseLook(e.movementX || 0, e.movementY || 0, 0.0022, 0.0020); return; }
@@ -314,6 +325,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     // 危险事件计时（即使面板被收起/对话打开也要继续走）
     if (ui.screen === 'playing' || ui.screen === 'dialog' || ui.screen === 'ending') { try { updateDangerEvents(dt, now); } catch (e) { console.warn('危险事件更新出错', e); } }
     if (ui.modal) {
+      if (ui.modal.type === 'driving') { if (driving) driving.update(dt); return; }
       if (ui.modal.type === 'mirror') { updateMirror(dt); return; }
       if (isDockedModal(ui.modal)) { if (ui.screen === 'dialog') updateDialog(dt); if (ui.screen === 'playing' || ui.screen === 'dialog') updatePlaying(dt, time); return; }
       return;
@@ -385,6 +397,52 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // 无面鬼（楼梯间追逐）
   // ============================================================
   const night = window.GameNight.create({ runtime, ui, toast: showToast, save: saveGame, audio: A, syncWatchers });
+  // ============================================================
+  // 融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供）
+  // ============================================================
+  const fusionHost = {
+    getState: () => state, getRuntime: () => runtime, getUi: () => ui,
+    toast: showToast, audio: A, save: saveGame, updateHUD, renderModal, closeModal, openModal, modalHead,
+    getObjective, patchesCount, teleport,
+    damageSanity, healSanity, maxSanity, effectiveAttr, skillLevel, buffActive, lightOn, collidesAt, hasLOS, stageShake,
+    playItemFx, playPulseFx,
+    hitFx(kind, text, crit) {
+      if (kind === 'hurt') { playPulseFx('red', text); return; }
+      playPulseFx(crit || kind === 'break' || kind === 'heavy' ? 'gold' : 'teal', text);
+      if (crit || kind === 'break' || kind === 'heavy') stageShake();
+    },
+    startDriving() { if (driving) return driving.start(); showToast('驾驶模块未加载', 'red'); },
+    stopDriving() { if (driving) return driving.tryExit(); closeModal(true); },
+    onTvWraithSlain(tw, res) {
+      if (runtime.tvRitual) runtime.tvRitual.active = false;
+      runtime.tvRitual = null; runtime.tvGhost = null; runtime.myTvSeated = false; runtime.tvWraith = null; runtime.dangerDirty = true; clearKeys();
+      state.flags.tv_force_slain = true;
+      if (!state.flags.tv_done) {
+        state.flags.tv_done = true; state.flags.ring = true; state.flags.key = true; state.flags.human_pupa = true;
+        state.inventory.pupa = (state.inventory.pupa || 0) + 1; if (!state.equipped.ring) state.equipped.ring = 'ring'; state.currency += 2;
+      }
+      if (window.GameFusionRules) window.GameFusionRules.syncStoryRewards(state);
+      showToast('44 台 · 仪式被强行终止', 'gold', 'TV 怨灵被你击杀。跳过第二阶段，照常获得戒指、钥匙、小号人蛹与香火。');
+      updateDangerPanel(); saveGame(false); updateHUD(true);
+    },
+    onNoLookBreak(res) {
+      runtime.noLook = null; runtime.dangerDirty = true;
+      if (ui.modal && ui.modal.type === 'choice') closeModal(true);
+      if (ui.collapsed) ui.collapsed = null;
+      updateDangerPanel(); updateHUD(true);
+    },
+    showSlaughterEnding(res) {
+      setTimeout(() => {
+        if ((ui.screen !== 'playing' && ui.screen !== 'dialog') || runtime.dying) return;
+        if (ui.modal) closeModal(true);
+        if (ui.dialog) { dialogBox.classList.add('hidden'); ui.dialog = null; ui.screen = 'playing'; }
+        showEnding('slaughter');
+      }, 420);
+    }
+  };
+  fusion = window.GameFusion ? window.GameFusion.create(fusionHost) : null;
+  combat = window.GameCombat ? window.GameCombat.create(fusionHost) : null;
+  driving = window.GameDriving ? window.GameDriving.create(fusionHost) : null;
   function watcherActive(def) {
     if (def.requiresFlag && !state.flags[def.requiresFlag]) return false;
     if (def.disableFlag && state.flags[def.disableFlag]) return false;
@@ -527,14 +585,19 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function triggerCollapse() {
     state.stats.collapses++;
     runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.noLook = null; runtime.eventGhost = null;
+    const inApt = state.map === 'apartment';
     state.sanity = Math.min(maxSanity(), 48 + 2 * calcLevel()); // 回魂：等级越高，醒来时保留的精神越多（Lv.1 = 50）
     try { A.collapse(); } catch (e) { /* ignore */ }
     showCaughtOverlay('你忘了自己是怎么回到这里的', '精神阈值耗尽。你在1044的旧床上醒来，手心全是掐痕。');
     stageShake();
-    if (state.map === 'apartment') respawnToHome();
+    if (inApt) {
+      if (fusion) fusion.onDeath(state, runtime, { collapse: true });
+      respawnToHome();
+    }
     else { state.sanity = Math.min(maxSanity(), 55); updateHUD(true); saveGame(false); }
   }
   function respawnToHome() {
+    if (combat) combat.reset();
     night.reset();
     state.map = 'apartment'; state.player.x = D.APT_SPAWN.x; state.player.y = D.APT_SPAWN.y; state.player.moving = false; state.player.yaw = 0; state.player.pitch = 0; state.player.dirX = 0; state.player.dirY = -1;
     runtime.invulnT = 3.6; runtime.chase = false; runtime.stairFloor = null; runtime.decoy = null; runtime.regenT = 0; if (chaseAlert) chaseAlert.classList.add('hidden'); try { A.setTension(false); } catch (e) { /* ignore */ } 
@@ -723,6 +786,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.stats.deaths = (state.stats.deaths || 0) + 1;
     runtime.dying = null; runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.eventGhost = null; runtime.eventGhostUntil = 0; runtime.noLook = null; runtime.lastChaseAt = 0; runtime.myTvSeated = false;
     state.sanity = Math.min(maxSanity(), 50); state.currency = Math.max(0, state.currency - 1);
+    if (state.map === 'apartment' && fusion) fusion.onDeath(state, runtime, { cause: cause });
     if (ui.modal && isDockedModal(ui.modal)) closeModal(true); discardCollapsed();
     const msg = cause === 'tv' ? '你离开了 44 台的沙发。电视机里的怨灵从屏幕里爬出来，把你整个人拖回了雪花深处。'
       : cause === 'nolook' ? '你在楼梯间回头了。那张没有五官的脸，一直就贴在你的背后。'
@@ -734,6 +798,24 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: cause }); } catch (e) { /* ignore */ }
     discardCollapsed(); runtime.dangerDirty = true; updateDangerPanel();
     saveGame(false); updateHUD(true);
+  }
+  function triggerBlackboxPurge() {
+    if (runtime.dying) return;
+    if (window.GameFusionRules) {
+      const result = window.GameFusionRules.blackboxPurge(state, Math.random);
+      if (window.GameCinematics) { try { window.GameCinematics.stop(); } catch (e) { /* ignore */ } }
+      resetDangerRuntime();
+      state.lastApt = state.lastApt || { x: D.APT_SPAWN.x, y: D.APT_SPAWN.y };
+      state.map = 'realworld'; state.player.x = 235; state.player.y = 500; state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false;
+      runtime.invulnT = 1.2; runtime.watchers = []; runtime.enemies = []; setChaseState(false); clearKeys();
+      updateCamera(0, true); A.setZone('home'); A.setTension(false); A.startAmbient();
+      const loss = result.loss || {};
+      showCaughtOverlay('黑盒抹杀', '04:00 已过，你仍滞留在里世界。黑盒收回了它的馈赠。');
+      showBanner('表世界 · 现实清晨', '你在出租屋惊醒，身上少了几样东西。', '黑盒抹杀');
+      showToast('黑盒抹杀 · 第 ' + state.stats.purges + ' 次', 'red', (loss.message || '永久代价已写入存档') + ' · 按 Y 查看损失清单');
+      try { if (window.GameMP && window.GameMP.notifyDeath) window.GameMP.notifyDeath({ cause: 'blackbox' }); } catch (e) { /* ignore */ }
+      saveGame(false); updateHUD(true);
+    }
   }
   function updateDangerEvents(dt, now) {
     const ms = Date.now();
@@ -816,6 +898,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function resetDangerRuntime() {
     night.reset();
+    if (driving && driving.isActive && driving.isActive()) { try { driving.exit(true); } catch (e) { /* ignore */ } }
+    if (combat) combat.reset();
+    if (fusion) fusion.refreshView();
     runtime.tvRitual = null; runtime.tvGhost = null; runtime.hideEvent = null; runtime.dying = null; runtime.eventGhost = null; runtime.eventGhostUntil = 0; runtime.noLook = null; runtime.lastChaseAt = 0; runtime.dangerDirty = true; runtime.myTvSeated = false; runtime.myEmote = null; runtime.cam3p = null; runtime.myRunning = false;
     ui.collapsed = null; const chip = $('eventChip'); if (chip) chip.classList.add('hidden');
     const dp = $('dangerPanel'); if (dp) { dp.classList.add('hidden'); dp.innerHTML = ''; }
@@ -832,13 +917,17 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (runtime.collapseCd > 0) runtime.collapseCd -= dt;
     if (runtime.gateHintT > 0) runtime.gateHintT -= dt;
     state.playTime += dt;
-    if (state.map === 'apartment') { state.worldMinutes += dt * 1.15; if (state.worldMinutes > 4 * 60 + 5) state.worldMinutes = 4 * 60 + 5; }
-    else { state.worldMinutes += dt * 0.18; if (state.worldMinutes > 23 * 60 + 55) state.worldMinutes = 20 * 60 + 40; }
+    if (fusion) {
+      const fev = fusion.tick(dt, time, state, runtime);
+      if (fev && fev.purge) { triggerBlackboxPurge(); return; }
+      if (ui.modal && !isDockedModal(ui.modal)) return;
+    }
     // 第一人称移动：W/S 沿视线前进后退，A/D 相对镜头横移；转向由鼠标（或 look API）完成
     const kk = night.hidden ? {} : ui.keys;
     const fwd = (kk.KeyW || kk.ArrowUp ? 1 : 0) - (kk.KeyS || kk.ArrowDown ? 1 : 0);
     const strafe = (kk.KeyD || kk.ArrowRight ? 1 : 0) - (kk.KeyA || kk.ArrowLeft ? 1 : 0);
-    const moving = fwd !== 0 || strafe !== 0;
+    const moveMul = combat ? combat.moveMul() : 1;
+    const moving = (fwd !== 0 || strafe !== 0) && moveMul > 0;
     p.moving = moving;
     runtime.myRunning = !!(moving && isSprinting());
     if (moving) {
@@ -858,8 +947,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       let mx = fwd * fx + strafe * rx, my = fwd * fy + strafe * ry;
       const len = Math.hypot(mx, my) || 1; mx /= len; my /= len;
       const dx = mx * speed * dt, dy = my * speed * dt;
-      if (!collidesAt(p.x + dx, p.y, 13, state.map)) p.x += dx;
-      if (!collidesAt(p.x, p.y + dy, 13, state.map)) p.y += dy;
+      if (!collidesAt(p.x + dx * moveMul, p.y, 13, state.map)) p.x += dx * moveMul;
+      if (!collidesAt(p.x, p.y + dy * moveMul, 13, state.map)) p.y += dy * moveMul;
       p.dirX = fx; p.dirY = fy;
       p.anim += dt * (state.crouch ? 0.5 : isSprinting() ? 1.25 : 0.85);
       runtime.stepT -= dt;
@@ -875,6 +964,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     updateCamera(dt, false);
     syncWatchers();
     night.tick(state, dt);
+    if (combat) combat.tick(dt, time);
     updateWatchers(dt, time);
     if (!((ui.screen === 'playing' || ui.screen === 'dialog') && (!ui.modal || isDockedModal(ui.modal)))) return;
     // 手电与烛光
@@ -1176,6 +1266,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const before = { sanity: state.sanity, battery: state.battery, currency: state.currency };
     let msgTitle = it.name, msgSub = '', kind = 'teal', fx = 'teal', consumed = false, ok = true;
     const lv = calcLevel();
+    const ib = window.GameFusionRules ? window.GameFusionRules.itemEffectBonus(state) : 0;
     switch (id) {
       case 'candle': {
         const keep = Math.random() * 100 < effectiveAttr('luck'); // 幸运：概率触发“烛泪不灭”，不消耗
@@ -1187,13 +1278,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       case 'soup': {
         state.inventory.soup--; consumed = true;
-        const gain = 35 + cookingHealBonus() + charmHealBonus(); state.sanity = Math.min(maxSanity(), state.sanity + gain);
+        const gain = Math.round((35 + cookingHealBonus() + charmHealBonus()) * (1 + ib)); state.sanity = Math.min(maxSanity(), state.sanity + gain);
         A.ui('pickup'); msgTitle = '喝下了安神汤'; msgSub = `精神阈值 +${round(state.sanity - before.sanity)}（${round(state.sanity)} / ${maxSanity()}）` + (gain > 35 ? ` · 厨艺/魅力加成 +${gain - 35}` : '');
         break;
       }
       case 'special': {
         state.inventory.special--; consumed = true;
-        const gain = 60 + cookingHealBonus() + charmHealBonus(); state.sanity = Math.min(maxSanity(), state.sanity + gain);
+        const gain = Math.round((60 + cookingHealBonus() + charmHealBonus()) * (1 + ib)); state.sanity = Math.min(maxSanity(), state.sanity + gain);
         let charmDown = false;
         if (!state.flags.ate_special) { state.attrs.charm = Math.max(-20, state.attrs.charm - 1); state.flags.ate_special = true; charmDown = true; }
         A.ui('pickup'); kind = 'gold'; fx = 'gold'; msgTitle = '吃下了徐琴的招牌菜';
@@ -1202,7 +1293,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       case 'ring': {
         if (state.equipped.ring !== 'ring') state.equipped.ring = 'ring';
-        setCooldown(cdKey, 20000);
+        setCooldown(cdKey, Math.round(20000 * (1 + ib)));
         let info; try { info = ringPulseInfo(); } catch (e) { info = { found: false, dist: 0, text: '戒指微微发凉。' }; }
         A.ui('power'); fx = 'teal'; msgTitle = '灵视脉冲'; msgSub = info.text;
         runtime.ringPulse = { until: now + 2600, info }; playPulseFx(info.found ? 'teal' : 'gold', info.text);
@@ -1224,8 +1315,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       case 'talisman': {
         if (state.equipped.amulet !== 'talisman') state.equipped.amulet = 'talisman';
-        setCooldown(cdKey, 25000);
-        state.sanity = Math.min(maxSanity(), state.sanity + 8); runtime.guardUntil = now + 20000;
+        setCooldown(cdKey, Math.round(25000 * (1 + ib)));
+        state.sanity = Math.min(maxSanity(), state.sanity + Math.round(8 * (1 + ib))); runtime.guardUntil = now + Math.round(20000 * (1 + ib));
         A.ui('chime'); fx = 'teal'; msgTitle = '握紧护身符';
         msgSub = `精神 +${round(state.sanity - before.sanity)}（${round(state.sanity)} / ${maxSanity()}）· 获得「护身」：20 秒内下一次精神伤害减半`;
         break;
@@ -1256,18 +1347,18 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         break;
       }
       case 'goldfish': {
-        setCooldown(cdKey, 45000);
-        state.sanity = Math.min(maxSanity(), state.sanity + 10);
+        setCooldown(cdKey, Math.round(45000 * (1 + ib)));
+        state.sanity = Math.min(maxSanity(), state.sanity + Math.round(10 * (1 + ib)));
         A.ui('chime'); fx = 'blue'; msgTitle = '看着金鱼游动';
         msgSub = `精神 +${round(state.sanity - before.sanity)}（${round(state.sanity)} / ${maxSanity()}）· 两条金鱼在玻璃缸里转了一圈，呼吸慢了下来`;
         break;
       }
       case 'film_script': {
-        setCooldown(cdKey, 45000);
-        state.sanity = Math.min(maxSanity(), state.sanity + 4);
+        setCooldown(cdKey, Math.round(45000 * (1 + ib)));
+        state.sanity = Math.min(maxSanity(), state.sanity + Math.round(4 * (1 + ib)));
         // 默戏只提供 ×0.75 的入戏；如果当前已有更强的入戏效果，则不被覆盖
         const curAct = runtime.buffs.acting;
-        if (!curAct || curAct.until <= now || (curAct.mult || 1) > 0.75) runtime.buffs.acting = { until: now + 30000, mult: 0.75, level: Math.max(1, skillLevel('acting')), source: 'script' };
+        if (!curAct || curAct.until <= now || (curAct.mult || 1) > 0.75) runtime.buffs.acting = { until: now + Math.round(30000 * (1 + ib)), mult: 0.75, level: Math.max(1, skillLevel('acting')), source: 'script' };
         A.ui('chime'); kind = 'gold'; fx = 'violet'; msgTitle = '默戏 · 入戏 30 秒';
         msgSub = `精神 +${round(state.sanity - before.sanity)}（${round(state.sanity)} / ${maxSanity()}）· 无面鬼察觉范围 ×0.75（可与其他入戏效果覆盖）`;
         break;
@@ -1440,10 +1531,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   function pendingReports() {
     const f = state.flags, out = [];
-    if (f.meng_truth && !f.case_meng) out.push('meng');
-    if (f.eight_song && !f.case_forest) out.push('forest');
-    if (f.ying_clues && !f.goldfish) out.push('ying');
-    if (f.case_meng && f.case_forest && f.case_yingyue && !f.real_truth) out.push('final');
+    const blocked = k => (window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, k) : '');
+    if (f.meng_truth && !f.case_meng && !blocked('meng')) out.push('meng');
+    if (f.eight_song && !f.case_forest && !blocked('forest')) out.push('forest');
+    if (f.ying_clues && !f.goldfish && !blocked('ying')) out.push('ying');
+    if (f.case_meng && f.case_forest && f.case_yingyue && !f.real_truth && !blocked('final')) out.push('final');
     return out;
   }
   function hasPendingReport() { return pendingReports().length > 0; }
@@ -1535,6 +1627,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     }
     updateVoiceTag();
     if (chaseAlert) chaseAlert.classList.toggle('hidden', !runtime.chase);
+    if (fusion) { try { fusion.updateHUD(state, runtime); } catch (e) { console.warn('融合版 HUD 更新失败', e); } }
+    if (combat) { try { combat.updateHUD(); } catch (e) { console.warn('战斗 HUD 更新失败', e); } }
+    if (stage) stage.classList.toggle('skin-real', state.map === 'realworld');
     if (ui.screen === 'playing' || ui.screen === 'dialog') hud.classList.remove('hidden'); else hud.classList.add('hidden');
   }
 
@@ -1599,6 +1694,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // 模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局
   // ============================================================
   function openModal(obj) {
+    if ((obj.type === 'dayplan' || obj.type === 'prep') && state && state.fusion) state.fusion.strictCycle = true;
     if (pointerLocked && use3D && ui.screen === 'playing') runtime.wantResumeLock = true;
     releasePointerLock();
     if (obj.type === 'choice') ui.collapsed = null;
@@ -1689,17 +1785,19 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>先运行「开始联机.bat」。打开标题界面「联机模式 · 双人」会自动搜索同一局域网里运行本游戏的附近设备：一方点「让附近设备找到我」，另一方在「附近设备」列表点「⚡ 一键匹配」即直接配对并一起进入游戏；也可仍用「4 位房间号」手动创建/加入（手动创建的房间也会出现在附近设备的「一键加入」里）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：全量台词由 MiMo 语音合成预先配音、随仓库离线打包（每个角色有专属音色与情绪表演，听得出是谁在说、也听得出他在怕还是在疼）；<b>旁白（叙述文字）只显示不出声</b>，只给人物要说的话配音（整句都是引号对白的人物原话仍会播）。台词表以外的句子回退到浏览器内置中文语音合成，再没有就降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-fusion"><h4>融合版 · 战斗 / 管理 / 昼夜</h4><p><b>近战：</b>装备武器后，锁定鼠标时左键轻击、右键重击、鼠标侧键/中键格挡、Shift 短按闪避；体力不足会拒绝动作。蹲行未被察觉时从背后偷袭伤害 ×2。怪物不显示血条，只有精英与 BOSS 会出现「执念护盾」条；攻击悲剧亡魂会永久毁坏对应物证并锁死真结局，并走屠戮专属结局。武器耐久耗尽碎裂，普通武器可在 1044 工具台（N）用零件修复。</p><p><b>现实经营（Y）：</b>按 Y 打开今日待办，进入演员事业、置业装修、车库、店铺与公司、四系研发、档案墙与怪物图鉴。白昼休整期可试镜、买家具/房产/车辆、开店、雇人、立项与研发；从里世界带回的温情碎片/怨念残响决定戏路。手动归档每份证据可提高完整度与洞察，不满不自动整理。</p><p><b>昼夜与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，白昼 06:00–23:59 经营准备，午夜 00:00–04:00 黑盒窗口开启（按 Y → 休整至 23:55，等窗口开启后戴头盔）；里世界 HUD 显示撤离倒计时，04:00 仍滞留将触发黑盒抹杀。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉，残念守护与研发「灵魂锚定」可减轻损失。驾驶：购车后从车库亲自驾驶，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
-    return modalHead('结局回廊', '你留下了什么？', `已解锁 ${meta.endings.length} / 3`, true) + `<div class="modal-body"><div class="gallery-grid">${cards}</div><div class="save-line" style="margin-top:18px"><span class="save-dot"></span><span>结局图鉴会随本地存档保留。重新开始不会清空它。</span></div></div>`;
+    const su = meta.endings.includes('slaughter');
+    const sc = `<div class="gallery-slaughter-card ${su ? 'unlocked' : 'locked'}"><div class="gallery-no">屠戮结局</div><h3>${su ? esc(D.SLAUGHTER_ENDING.title) : '？？？'}</h3><p>${su ? esc(D.SLAUGHTER_ENDING.desc) : '以杀证道，亲手斩断七魂后解锁；与真结局并列收录。'}</p></div>`;
+    return modalHead('结局回廊', '你留下了什么？', `原主线结局 ${meta.endings.filter(id => D.ENDINGS[id]).length} / 3 · 屠戮结局 ${su ? '已解锁' : '未解锁'}`, true) + `<div class="modal-body"><div class="gallery-grid">${cards}</div>${sc}<div class="save-line" style="margin-top:18px"><span class="save-dot"></span><span>结局图鉴会随本地存档保留。重新开始不会清空它。</span></div></div>`;
   }
   function pauseHTML() {
     const au = A.getState();
     const vo = V ? V.getState() : { enabled: false, rate: 1, zhVoices: [], ttsAvailable: false };
     const voiceMode = (vo.clips && vo.clips.available) ? `MiMo 本地配音 · ${vo.clips.size} 条` : (vo.ttsAvailable ? `浏览器中文语音 · ${vo.zhVoices.length} 个` : '程序化角色音色（未找到中文 TTS）');
-    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音 · 语音 · 操作手感</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><div class="setting-row"><span>鼠标灵敏度 <b id="lookSensVal">${lookSens.toFixed(2)}×</b></span><input id="lookSensSlider" type="range" min="${Math.round(LOOK_SENS_MIN * 100)}" max="${Math.round(LOOK_SENS_MAX * 100)}" step="5" value="${Math.round(lookSens * 100)}"></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用随游戏打包的 MiMo 配音（离线可用、带情绪与角色声线），<b>旁白只显示文字、不出声</b>，只给人物台词配音；未命中时回退到浏览器内置中文语音，再没有则切换为每个角色不同的程序化音色。当前：${esc(voiceMode)}。建议佩戴耳机。<br>鼠标灵敏度同时作用于指针锁定环视、按住左键拖动回退与第三人称镜头（0.30×–2.50×，实时生效并立即保存）。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
+    return modalHead('暂停', '一号公寓 · 静谧时刻', state.map === 'apartment' ? `里世界 · ${formatClock(state.worldMinutes)} · 停留 ${formatTime(state.playTime)}` : `表世界 · 已游戏 ${formatTime(state.playTime)}`, true) + `<div class="modal-body"><div class="pause-grid"><div class="pause-menu"><button class="ghost-btn" data-action="resume">继续探索</button><button class="ghost-btn" data-action="open-dayplan-from-pause">休整 · 经营 · 待办（Y）</button><button class="ghost-btn" data-action="toggle-view">切换视角（当前：${runtime.viewMode === 'third' ? '第三人称' : '第一人称'}）</button><button class="ghost-btn" data-action="open-journal-from-pause">打开手记</button><button class="ghost-btn" data-action="open-backpack-from-pause">打开背包</button><button class="ghost-btn" data-action="open-map-from-pause">查看地图</button><button class="ghost-btn" data-action="open-avatar-from-pause">更换玩家形象</button><button class="ghost-btn" data-action="open-help-from-pause">生存须知</button><button class="ghost-btn" data-action="save-now">保存进度</button><button class="ghost-btn" data-action="return-title">保存并回到标题</button><button class="ghost-btn" data-action="restart">重新开始游戏</button></div><div class="settings-box"><h3>声音 · 语音 · 操作手感</h3><div class="setting-row"><span>环境音量</span><input id="volSlider" type="range" min="0" max="100" value="${Math.round((au.volume || 0.6) * 100)}"></div><div class="setting-row"><span>程序化环境音</span><button class="ghost-btn small" data-action="toggle-sound">${au.muted ? '已静音 · 点击恢复' : '已开启 · 点击静音'}</button></div><div class="setting-row"><span>角色语音</span><button class="ghost-btn small" id="voiceToggleBtn" data-action="toggle-voice">${vo.enabled ? '已开启 · 点击关闭' : '已关闭 · 点击开启'}</button></div><div class="setting-row"><span>角色语速</span><input id="voiceRateSlider" type="range" min="70" max="150" value="${Math.round((vo.rate || 1) * 100)}"></div><div class="setting-row"><span>鼠标灵敏度 <b id="lookSensVal">${lookSens.toFixed(2)}×</b></span><input id="lookSensSlider" type="range" min="${Math.round(LOOK_SENS_MIN * 100)}" max="${Math.round(LOOK_SENS_MAX * 100)}" step="5" value="${Math.round(lookSens * 100)}"></div><p class="setting-note">环境音、心跳与脚步由 WebAudio 程序化生成。角色语音优先使用随游戏打包的 MiMo 配音（离线可用、带情绪与角色声线），<b>旁白只显示文字、不出声</b>，只给人物台词配音；未命中时回退到浏览器内置中文语音，再没有则切换为每个角色不同的程序化音色。当前：${esc(voiceMode)}。建议佩戴耳机。<br>鼠标灵敏度同时作用于指针锁定环视、按住左键拖动回退与第三人称镜头（0.30×–2.50×，实时生效并立即保存）。</p><div class="save-line"><span class="save-dot"></span><span>${hasSave() ? '本地存档可用' : '尚未写入存档'}</span></div></div></div></div>`;
   }
 
   // ---------- 手记 ----------
@@ -1862,7 +1960,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'chat': cls = 'modal-card large'; html = chatHTML(); break;
       case 'avatar': cls = 'modal-card wide'; html = avatarHTML(m); break;
       case 'avatarPreview': cls = 'modal-card wide'; html = avatarPreviewHTML(m); break;
-      default: html = '';
+      default:
+        if (m.type === 'driving' && driving) { cls = 'modal-card wide fusion-modal driving-modal'; html = driving.modalHTML(m); }
+        else if (fusion && window.GameFusion && window.GameFusion.MODALS.includes(m.type)) { cls = 'modal-card wide fusion-modal'; html = fusion.modalHTML(m, state); }
+        else html = '';
     }
     modalCard.className = cls; modalCard.innerHTML = html;
     if (m.type === 'choice' && ui.mpAdvice) {
@@ -1876,6 +1977,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     }
     if (m.type === 'map') { const cv = $('mapCanvas'); if (cv) R.drawMap(cv, state); }
     if (m.type === 'mirror') updateMirrorDom();
+    if (m.type === 'driving' && driving) { try { driving.mount(); } catch (e) { console.warn('驾驶初始化失败', e); } }
     if (m.type === 'avatarPreview') { try { if (window.GameAvatarPreview) window.GameAvatarPreview.mount($('avatarPreviewCanvas'), m.avatar || 'nv1'); } catch (e) { console.warn('动作预览初始化失败', e); } }
   }
 
@@ -1921,8 +2023,20 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (selId === 'cursed_homework') actionLabel = '写下一页';
     else if (selId === 'cursed_photo') actionLabel = '凝视合照';
     const eqSlots = ['ring', 'amulet', 'trinket'].map(sl => { const nm = { ring: '戒指', amulet: '护身符', trinket: '饰品' }[sl]; const id = state.equipped[sl]; return `${nm}：${id ? itemDef(id).name : '空'}`; }).join(' · ');
+    const wDefs = window.GameData.WEAPONS || {};
+    const curW = window.GameFusionRules ? window.GameFusionRules.getWeapon(state) : null;
+    const wChips = (state.weapons || []).filter(w => (wDefs[w.id] || {}).kind !== 'relic').map(w => {
+      const wd = wDefs[w.id] || {}; const on = state.equipped.weapon === w.uid;
+      return `<button class="weapon-chip ${on ? 'active' : ''} ${wd.tier || ''}" data-action="equip-weapon" data-uid="${esc(w.uid)}"><b>${esc(wd.name || w.id)}</b><small>${esc(wd.tierName || '')} · 伤害 ${wd.damage || 0} · 耐久 ${w.dur}/${wd.durability || 0}${wd.curse ? ' · 诅咒' : ''}</small></button>`;
+    }).join('');
+    const relicChips = (state.weapons || []).filter(w => (wDefs[w.id] || {}).kind === 'relic').map(w => {
+      const wd = wDefs[w.id] || {};
+      return `<span class="weapon-chip relic"><b>${esc(wd.name || w.id)}</b><small>${esc(wd.tierName || '')} · 被动生效</small></span>`;
+    }).join('');
     return modalHead('系统 · 物品栏', '背包', `Lv.${lv} ${levelTitle(lv)} · 香火 ${state.currency} · 已使用道具 ${state.stats.itemsUsed || 0} 次 · 装备槽：${eqSlots}`, true) +
-      `<div class="bp-layout"><div class="bp-main"><div class="bp-filters">${filters.map(f => `<button class="bp-filter ${active === f[0] ? 'active' : ''}" data-action="bp-filter" data-filter="${f[0]}">${f[1]} <small style="opacity:.6">${f[0] === 'all' ? all.length : all.filter(id => (itemDef(id) || {}).category === f[0]).length}</small></button>`).join('')}</div><div class="bp-grid">${cards || '<div class="bp-empty">这个分类里还是空的。继续探索一号公寓，任务奖励会自动放进背包。</div>'}</div><div class="bp-quick">快捷栏：<span><kbd>1</kbd> 红烛</span><span><kbd>2</kbd> 安神汤</span><span><kbd>3</kbd> 招牌菜</span><span><kbd>4</kbd> 灵视脉冲</span><span><kbd>5</kbd> 护身符</span><span><kbd>Q</kbd>/<kbd>R</kbd> 主动技能</span></div></div>
+      `<div class="bp-layout"><div class="bp-main"><div class="bp-filters">${filters.map(f => `<button class="bp-filter ${active === f[0] ? 'active' : ''}" data-action="bp-filter" data-filter="${f[0]}">${f[1]} <small style="opacity:.6">${f[0] === 'all' ? all.length : all.filter(id => (itemDef(id) || {}).category === f[0]).length}</small></button>`).join('')}</div>
+      <div class="bp-weapons"><span class="bp-weapons-label">近战武器（左键轻击 / 右键重击 / 侧键或中键格挡 / Shift 短按闪避）</span><button class="weapon-chip ${(!curW || curW.id === 'bare') ? 'active' : ''}" data-action="equip-weapon" data-uid=""><b>徒手</b><small>伤害 4 · 无耐久</small></button>${wChips || '<span class="bp-weapons-empty">尚无制式武器；完成「看电视」后可在门后找到封门短棍。</span>'}${relicChips}</div>
+      <div class="bp-grid">${cards || '<div class="bp-empty">这个分类里还是空的。继续探索一号公寓，任务奖励会自动放进背包。</div>'}</div><div class="bp-quick">快捷栏：<span><kbd>1</kbd> 红烛</span><span><kbd>2</kbd> 安神汤</span><span><kbd>3</kbd> 招牌菜</span><span><kbd>4</kbd> 灵视脉冲</span><span><kbd>5</kbd> 护身符</span><span><kbd>Q</kbd>/<kbd>R</kbd> 主动技能</span></div></div>
       <aside class="bp-detail"><div class="bp-detail-glyph">${sel.glyph}</div><div class="bp-detail-name">${esc(sel.name)}</div><div class="bp-detail-sub">${esc(sel.grade || '')} · ${sel.category === 'equip' ? '可佩戴装备' : sel.category === 'consumable' ? '消耗品' : sel.category === 'patch' ? '拼图 / 剧情道具' : '奇物 / 主动道具'} · 持有 ×${selN}${equippedNow ? ' · 佩戴中' : ''}</div><p class="bp-detail-desc">${esc(sel.desc)}</p><div class="bp-effect">${esc(sel.effect)}</div><button class="bp-action ${sel.category === 'equip' ? 'equip' : ''}" data-action="use-item" data-item="${selId}" ${canUse ? '' : 'disabled'}>${esc(actionLabel)}</button>${selCd > 0 ? `<div class="bp-cd-note">冷却剩余 ${selCd} 秒（继续探索或整理装备时计时）</div>` : ''}${sel.category === 'equip' && sel.slot === 'trinket' ? '<div class="bp-cd-note" style="color:rgba(180,204,208,.55)">同时只能佩戴一件饰品，切换会立刻改变加成。</div>' : ''}</aside></div>`;
   }
 
@@ -1986,6 +2100,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.inventory.pupa = (state.inventory.pupa || 0) + 1;
     if (!state.equipped.ring) state.equipped.ring = 'ring';
     state.currency += 2; A.ui('good');
+    if (window.GameFusionRules) { const sr = window.GameFusionRules.syncStoryRewards(state); if (sr.granted.length) showToast('武器与素材已入账', 'teal', sr.msgs.join(' · ')); }
     startDialog('系统 / 44台', [
       '“G级新手任务——看电视，已完成。”',
       '“升级奖励：可分配属性点 +2、技能点 +1。物品「房东的戒指」「房东的钥匙」「小号人蛹」已放入背包——按 B 打开背包，装备戒指或使用道具。”',
@@ -2456,9 +2571,20 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       choices: [
         { label: '一手拽出女孩，一手把拼图填回怪物胸口', desc: '第七块嵌进缺口，怪物的形状终于完整了。', true: true, onPick: openFinaleScene2 },
         { label: '先把七块拼图拼回魏有福', desc: '你想先让那个总挡在别人前面的男人完整起来。', onPick: () => { damageSanity(8); openFinaleScene('血肉不肯融合。黑线从缺口里伸出来，把拼图又吐回了地上。先救那个女孩——她才是关键。'); } },
-        { label: '退出去，叫徐琴来帮忙', desc: '这张脸才是症结。', onPick: () => { damageSanity(6); openFinaleScene('你刚退到门口，房门就消失在墙里。七道痛苦的视线一齐落在你身上——这里没有退路。'); } }
+        { label: '退出去，叫徐琴来帮忙', desc: '这张脸才是症结。', onPick: () => { damageSanity(6); openFinaleScene('你刚退到门口，房门就消失在墙里。七道痛苦的视线一齐落在你身上——这里没有退路。'); } },
+        { label: '以杀证道：不碰拼图，直接拔刀屠戮七魂', desc: '跳过合魂剧情，开启终章 BOSS 战。击杀小八后，拼图物证全部永久灰化，只能走向屠戮结局。', onPick: startXiaobaDuel }
       ]
     });
+  }
+  function startXiaobaDuel() {
+    closeModal(true);
+    runtime.wantResumeLock = true;
+    if (ui.dialog) { dialogBox.classList.add('hidden'); ui.dialog = null; ui.screen = 'playing'; }
+    const e = combat ? combat.spawnEnemy('xiaoba', 430, D.floorTop(4) + 140, { uid: 'duel:xiaoba:d' + state.fusion.day + ':' + Date.now(), awake: true }) : null;
+    if (e) { e.alerted = true; e.dormantBoss = false; e.state = 'chase'; }
+    runtime.invulnT = Math.max(runtime.invulnT || 0, 1.2);
+    showToast('以杀证道 · 终章 BOSS 战', 'red', '小八与七魂护卫显形。靠近它并出手；死亡会留下永久代价，拼图物证也会在你胜利时全部灰化。');
+    A.stinger(); updateHUD(true);
   }
   function openFinaleScene2(note) {
     showChoice({
@@ -2563,7 +2689,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       case 'deep': {
         if (f.family_restored) { startDialog('最深处卧室', ['七个人并排坐在床边，小八夹在中间，脚够不到地面。魏有福抬头看见你，朝旁边挪了挪，给你留出一个位置。', '阿美把手里的梳子递给你，崔彩依和崔天赐在抢一只玩具熊，肖晴在讲一个只有大学生才听得懂的笑话。', '“今晚的电视演什么？”魏有福问。', '你坐下来，第一次觉得，44 台的信号似乎也没那么差了。']); break; }
-        if (f.warden_done && patchesCount() >= 7) { openFinaleScene(''); break; }
+        if (f.warden_done && patchesCount() >= 7 && !(state.fusion && state.fusion.xiaobaSlain)) { openFinaleScene(''); break; }
         startDialog('最深处卧室的门', ['门缝里透出针一样的冷气。七道背影并排坐在床边，老式电视的声音从门板里渗出来。', '你下意识摸了摸口袋：拼图 ' + patchesCount() + ' / 7。' + (patchesCount() >= 7 ? '\n七块都齐了，可你总觉得还少一个关键。也许要先弄清楚楼长的事。' : '\n还不到时候。先把七块拼图找齐，再去会一会楼上的东西。')]);
         break;
       }
@@ -2573,7 +2699,15 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         showToast('你在旧床上躺了一会儿', 'gold', `精神阈值 +${round(state.sanity - before)}${calcLevel() >= 7 ? '（家人特权：恢复翻倍）' : ''} · 进度已保存`);
         break;
       }
-      case 'headset': enterApartmentFromReal(); break;
+      case 'headset': {
+        const gate = window.GameFusionRules ? window.GameFusionRules.canEnterApartment(state) : { ok: true };
+        if (!gate.ok) {
+          A.ui('deny');
+          startDialog('出租屋 · 游戏头盔', ['“' + gate.reason + '。”', '黑盒只在午夜零点到凌晨四点打开通道。现在是 ' + formatClock(state.worldMinutes) + '（' + (window.GameFusionRules ? window.GameFusionRules.timePhase(state.worldMinutes) : '') + '）。\n先按 Y 打开今日待办，处理现实经营；在出租屋休整到 23:55，等午夜窗口开启后再戴上头盔。']);
+          break;
+        }
+        enterApartmentFromReal(); break;
+      }
       case 'helmet': {
         if (!f.tv_done) {
           if (!f.know_wei_wish) { startDialog('游戏头盔 / 系统', ['退出键是灰色的。\n“游戏时长超过三小时，并且至少完成一件任务后，才可以退出游戏。”', '你低头看着手里那枚冰凉的头盔，忽然想起：你甚至不知道魏有福是谁，不知道他想要什么。', '先回现实，去北街21号院问问他的父亲吧。\n（你摘下头盔，把连接线一根根拔掉。）'], () => exitToRealworld()); }
@@ -2584,7 +2718,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       case 'blackbox': openBlackBoxChoice(); break;
       case 'npcspecial': interactNpc(it.npc); break;
-      case 'kitchen': openShop(); break;
+      case 'kitchen': { if (state.flags.xq_slain) { startDialog('1052 · 熄灭的灶台', ['灶台已经冷了。徐琴不在了，砂锅里只余一层发黑的药渣。', '这里再也没有人能换给你红烛和安神汤。']); break; } openShop(); break; }
       case 'eatroom': {
         if (!f.no_look_done) startDialog('1051 · 吃人的房间', ['1051的门虚掩着。里面比楼道还要黑，像整间屋子的光都被吞干净了。', '黑暗深处，慢慢睁开两只猩红的眼睛。鼻尖同时涌来一股停尸房般的恶臭。', '你的戒指冻得发痛。你本能地退后——现在，最好别进去。']);
         else startDialog('1051 · 吃人的房间', ['黑暗里的两点猩红慢慢眯了起来，像吃饱了的猫。', '它伸出一缕黑雾，把门边一只空盘子卷了回去。“咀嚼”声很轻，听着竟有点心满意足。', '你悄悄把1051的门掩上。至少今晚，它不会再饿了。']);
@@ -2745,10 +2879,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const f = state.flags;
     const reports = pendingReports();
     const opts = [];
-    if (reports.includes('meng')) opts.push({ label: '汇报：孟诗上锁卧室里的冰柜', desc: '三个养子、一个流浪汉、一只脑中的“蝴蝶”，以及冬花造冰厂。', true: true, onPick: () => reportMeng() });
-    if (reports.includes('forest')) opts.push({ label: '汇报：八号的短歌', desc: '森林、黑房子、新衣裳、翅膀。而韩非本人，也来自幸福福利院。', true: true, onPick: () => reportForest() });
-    if (reports.includes('ying')) opts.push({ label: '汇报：应月的三条线索', desc: '发偶、画册、床底刻痕。她一直在等一份“生日礼物”。', true: true, onPick: () => reportYing() });
-    if (reports.includes('final')) opts.push({ label: '收网：把三段真相串起来', desc: '孟家三兄弟、应青梅一家，还有那个叫“蝴蝶”的东西。', true: true, onPick: () => reportFinal() });
+    const reportLabels = { meng: ['汇报：孟诗上锁卧室里的冰柜', '三个养子、一个流浪汉、一只脑中的“蝴蝶”，以及冬花造冰厂。', reportMeng], forest: ['汇报：八号的短歌', '森林、黑房子、新衣裳、翅膀。而韩非本人，也来自幸福福利院。', reportForest], ying: ['汇报：应月的三条线索', '发偶、画册、床底刻痕。她一直在等一份“生日礼物”。', reportYing], final: ['收网：把三段真相串起来', '孟家三兄弟、应青梅一家，还有那个叫“蝴蝶”的东西。', reportFinal] };
+    for (const k of ['meng', 'forest', 'ying', 'final']) {
+      const r = reportLabels[k], block = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, k) : '';
+      if (reports.includes(k)) opts.push({ label: r[0], desc: r[1], true: true, onPick: r[2] });
+      else if (block && ((k === 'meng' && f.meng_truth && !f.case_meng) || (k === 'forest' && f.eight_song && !f.case_forest) || (k === 'ying' && f.ying_clues && !f.goldfish) || (k === 'final' && f.case_meng && f.case_forest && f.case_yingyue && !f.real_truth))) opts.push({ label: '线索缺失 · ' + r[0].slice(3), desc: block, disabled: true });
+    }
     opts.push({ label: '聊聊近况', desc: '案子之外，她也关心你最近有没有好好吃饭。', onPick: () => { closeModal(true); chatLixueSmall(); } });
     opts.push({ label: '我先走了', desc: '合上手记，离开派出所门前。', onPick: () => closeModal() });
     const body = reports.length
@@ -2765,6 +2901,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     startDialog('厉雪', lines);
   }
   function reportMeng() {
+    const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'meng') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
     startDialog('厉雪', [
       '“你是说……孟诗家冰柜里藏着一具男尸？而且是她的小儿子孟长安杀的？”厉雪飞快地记着，笔尖几乎戳破纸面。',
@@ -2778,6 +2915,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     });
   }
   function reportForest() {
+    const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'forest') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
     startDialog('厉雪', [
       '“八号？那个身份查不到的女孩？”厉雪的表情一下严肃起来，“短歌里的森林、黑房子、新衣服、翅膀……”',
@@ -2792,6 +2930,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     });
   }
   function reportYing() {
+    const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'ying') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
     startDialog('厉雪', [
       '“应月，七岁，红裙，眼疾，老城区北街失踪。”厉雪很快调出了寻人启事，“发布人叫应青梅——是她姨母。”',
@@ -2807,6 +2946,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     });
   }
   function reportFinal() {
+    const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'final') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
     playCineOnce('raid');
     startDialog('厉雪', [
@@ -2832,24 +2972,25 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     showEnding(id);
   }
   function showEnding(id) {
-    if (!D.ENDINGS[id]) return;
+    const entry = id === 'slaughter' ? D.SLAUGHTER_ENDING : D.ENDINGS[id];
+    if (!entry) return;
     resetDangerRuntime();
     ui.ending = id; state.flags.final_choice_done = true;
-    playCine('ending_' + id);
+    playCine(id === 'slaughter' ? 'ending_back' : 'ending_' + id);
     runtime.wantResumeLock = false;
     if (!meta.endings.includes(id)) { meta.endings.push(id); saveMeta(); }
     if (ui.modal) { modalLayer.classList.add('hidden'); modalCard.innerHTML = ''; ui.modal = null; }
     if (ui.dialog) { dialogBox.classList.add('hidden'); ui.dialog = null; }
-    ui.screen = 'ending'; clearKeys(); setChaseState(false); A.ending(id === 'both' ? 'truth' : id === 'front' ? 'stay' : 'other');
+    ui.screen = 'ending'; clearKeys(); setChaseState(false); A.ending(id === 'both' ? 'truth' : id === 'front' ? 'stay' : id === 'slaughter' ? 'other' : 'other');
     hud.classList.add('hidden'); chaseAlert.classList.add('hidden');
     saveGame(false);
     openModal({ type: 'ending', ending: id });
   }
   function endingHTML(id) {
-    const e = D.ENDINGS[id]; if (!e) return '';
+    const e = id === 'slaughter' ? D.SLAUGHTER_ENDING : D.ENDINGS[id]; if (!e) return '';
     const had = meta.endings.includes(id);
     const paras = e.paragraphs.map(p => { const em = p.startsWith('!') || p.startsWith('！'); return `<p class="${em ? 'em' : ''}">${esc(em ? p.slice(1) : p).replace(/\n/g, '<br>')}</p>`; }).join('');
-    const stats = [['等级', 'Lv.' + calcLevel()], ['拼图', patchesCount() + ' / 7'], ['回响', state.echoes.length + ' / ' + D.ECHOES.length], [id === 'back' ? '抉择' : '轮回死亡', id === 'back' ? '反面' : (state.stats.trialDeaths || 45)]];
+    const stats = [['等级', 'Lv.' + calcLevel()], ['拼图', patchesCount() + ' / 7'], ['回响', state.echoes.length + ' / ' + D.ECHOES.length], [id === 'back' ? '抉择' : id === 'slaughter' ? '屠戮' : '轮回死亡', id === 'back' ? '反面' : id === 'slaughter' ? (state.stats.kills || 0) + ' 杀' : (state.stats.trialDeaths || 45)]];
     return `<div class="ending-body"><div class="ending-kicker">阶段结局 · ${esc(e.kicker)}</div><h2 class="ending-title">${esc(e.title)}</h2><div class="ending-sub">${esc(e.sub)}</div><div class="ending-text">${paras}</div><div class="ending-stats">${stats.map(s => `<div class="ending-stat"><b>${esc(s[1])}</b><span>${esc(s[0])}</span></div>`).join('')}</div><div class="ending-tbc"><strong>未完待续</strong><span>第一阶段的故事到这里暂告一段落。《完美人生：一号公寓》仍在持续更新中——这不是整个游戏的终点，你不必急着离开。黑盒已经合上，走廊里的灯还亮着。</span></div><div class="ending-actions"><button class="solid-btn" data-action="ending-continue">继续探索这一夜</button><button class="ghost-btn" data-action="ending-title">回到标题</button><button class="ghost-btn" data-action="ending-restart">重新开始</button></div></div>`;
   }
   // 打开黑盒后不再直接“游戏结束”：提示未完待续，并可立刻回到当前存档继续探索
@@ -3043,6 +3184,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     runtime.wantResumeLock = false;
     runtime.lockHintDone = false;
     state = newState(); state.avatar = meta.avatar || null; runtime.watchers = []; runtime.chase = false; runtime.prompt = null; runtime.nearest = null; runtime.invulnT = 0; runtime.lastFloor = 0; runtime.stairFloor = null;
+    if (combat) combat.reset(); if (fusion) fusion.refreshView();
     runtime.buffs = {}; runtime.decoy = null; runtime.stunUntil = 0; runtime.guardUntil = 0; runtime.revealUntil = 0; runtime.regenT = 0; runtime.ringPulse = null; runtime.chatNotified = false;
     chaseAlert.classList.add('hidden'); clearKeys();
     titleScreen.classList.add('hidden'); hud.classList.add('hidden');
@@ -3060,6 +3202,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     ui.screen = 'playing'; runtime.invulnT = 1.0; runtime.lastFloor = 0; runtime.stairFloor = null;
     state = newState(); state.avatar = meta.avatar || state.avatar || null;
     resetDangerRuntime();
+    if (combat) combat.reset(); if (fusion) fusion.refreshView();
     if (meta.avatar && state) state.avatar = meta.avatar;
     runtime.buffs = {}; runtime.decoy = null; runtime.stunUntil = 0; runtime.guardUntil = 0; runtime.revealUntil = 0; runtime.regenT = 0; runtime.ringPulse = null; runtime.chatNotified = false;
     runtime.watchers = []; updateCamera(0, true); updateHUD(true); saveGame(false);
@@ -3072,6 +3215,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (!loadGame()) { A.ui('deny'); showToast('旧存档无法读取', 'red', '它可能属于上一版《里世界》。开始新的夜晚吧。'); return; }
     closeModal(true); modalLayer.classList.add('hidden'); titleScreen.classList.add('hidden'); introScreen.classList.add('hidden'); dialogBox.classList.add('hidden'); ui.dialog = null;
     resetDangerRuntime();
+    if (combat) combat.reset();
     runtime.wantResumeLock = false;
     ui.screen = 'playing'; clearKeys(); runtime.invulnT = 1.8; runtime.chase = false; chaseAlert.classList.add('hidden'); runtime.prompt = null; runtime.nearest = null; runtime.lastFloor = 0; runtime.stairFloor = null;
     if (meta.avatar && state) state.avatar = meta.avatar;
@@ -3093,17 +3237,27 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     clearTimeout(ui.bannerT); clearTimeout(ui.overlayT); zoneBanner.classList.remove('show'); caughtOverlay.classList.remove('show'); toastsEl.innerHTML = ''; chaseAlert.classList.add('hidden');
     updateTitleMeta();
   }
-  function enterApartmentFromReal() {
+  function enterApartmentFromReal(opts) {
+    opts = opts || {};
+    const gate = window.GameFusionRules ? window.GameFusionRules.canEnterApartment(state) : { ok: true };
+    if (!gate.ok && !opts.force) {
+      A.ui('deny');
+      showToast(gate.reason, 'amber', '按 Y 打开今日待办，在出租屋休整至 23:55，等午夜窗口开启后再戴头盔。');
+      return false;
+    }
+    if (ui.modal) closeModal(true);
     flashFade(); A.ui('open');
     resetDangerRuntime();
     const first = !state.flags.visited_apt;
     state.night = { doors: {}, searched: {}, bottles: state.night.bottles };
     window.GameNeighbors.start(state);
+    if (fusion) fusion.onEnterApartment(state, runtime);
     state.map = 'apartment';
     if (first || !state.lastApt || collidesAt(state.lastApt.x, state.lastApt.y, 13, 'apartment')) { state.player.x = D.APT_SPAWN.x; state.player.y = D.APT_SPAWN.y; }
     else { state.player.x = state.lastApt.x; state.player.y = state.lastApt.y; }
     state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false; state.flashlight = true;
     state.worldMinutes = 0.2; runtime.invulnT = 2.0; runtime.lastFloor = 0; runtime.stairFloor = null; clearKeys(); runtime.watchers = []; syncWatchers(); setChaseState(false);
+    if (combat) { combat.reset(); combat.syncEntities(true); }
     runtime.chatNotified = false; runtime.regenT = 0; runtime.decoy = null; runtime.stunUntil = 0;
     updateCamera(0, true); A.setZone('inside');
     if (first) state.flags.visited_apt = true;
@@ -3122,17 +3276,23 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       const t = state.flags.family_restored ? '欢迎回家。' : '欢迎回来。';
       showToast('你戴上头盔，画面被血色吞没', 'red', t + ' 1044的电视还亮着');
     }
+    return true;
   }
-  function exitToRealworld() {
+  function exitToRealworld(opts) {
+    opts = opts || {};
     if (ui.modal) closeModal(true); if (ui.dialog) { dialogBox.classList.add('hidden'); ui.dialog = null; }
     resetDangerRuntime();
     flashFade(); A.ui('close');
     state.lastApt = { x: state.player.x, y: state.player.y };
+    let settlement = null;
+    if (fusion) settlement = fusion.onExitApartment(state, runtime, opts);
+    else state.worldMinutes = 18 * 60 + 10;
     state.map = 'realworld'; state.player.x = 235; state.player.y = 500; state.player.dirX = 0; state.player.dirY = -1; state.player.yaw = 0; state.player.pitch = 0; state.player.moving = false; state.crouch = false;
-    state.worldMinutes = 18 * 60 + 10; runtime.invulnT = 1.2; runtime.lastFloor = 0; runtime.stairFloor = null; runtime.watchers = []; setChaseState(false); clearKeys(); updateCamera(0, true);
+    runtime.invulnT = 1.2; runtime.lastFloor = 0; runtime.stairFloor = null; runtime.watchers = []; runtime.enemies = []; setChaseState(false); clearKeys(); updateCamera(0, true);
     A.setZone('home'); updateHUD(true); saveGame(false);
     showBanner('表世界 · 新沪老城区', '你摘下头盔。街灯刚刚亮起来。', '表世界');
     showToast('已退出游戏 · 今夜结算', 'teal', window.GameNeighbors.report(state));
+    return settlement;
   }
 
   // ============================================================
@@ -3147,6 +3307,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         // 停靠式事件面板：WASD/Shift 仍然驱动角色，数字键选择，X/Esc 收起面板（事件继续）
         if (MOVE_CODES.includes(code)) ui.keys[code] = true;
         if (code === 'KeyX' && !e.repeat) { collapseChoice(); return; }
+      }
+      if (ui.modal.type === 'driving' && driving) {
+        if (driving.key(e)) return;
+        e.preventDefault(); return;
       }
       handleModalKey(e); return;
     }
@@ -3194,6 +3358,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'KeyM') openMap();
     else if (code === 'Tab' || code === 'KeyJ') { e.preventDefault(); openJournal(); }
     else if (code === 'KeyX') { if (ui.collapsed) restoreChoice(); }
+    else if (code === 'KeyY') openModal({ type: 'dayplan' });
     else if (code === 'Escape') openPause();
     else if (code === 'Digit1' || code === 'Numpad1') useItem('candle', false);
     else if (code === 'Digit2' || code === 'Numpad2') useItem('soup', false);
@@ -3201,7 +3366,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'Digit4' || code === 'Numpad4') useItem('ring', false);
     else if (code === 'Digit5' || code === 'Numpad5') useItem('talisman', false);
   });
-  window.addEventListener('keyup', e => { ui.keys[e.code] = false; });
+  window.addEventListener('keyup', e => { ui.keys[e.code] = false; if (driving) { try { driving.keyUp(e.code); } catch (err) { /* ignore */ } } });
   window.addEventListener('blur', clearKeys);
 
   function handleModalKey(e) {
@@ -3257,6 +3422,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'dialog-dismiss': dismissDialog(); break;
       case 'collapse-choice': collapseChoice(); break;
       case 'restore-choice': restoreChoice(); break;
+      case 'open-dayplan': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); break;
+      case 'open-last-loss': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'deathLoss', loss: state.fusion.lastLoss }); break;
       case 'open-backpack': openBackpack(); break;
       case 'use-skill': useSkillSlot(Number(btn.dataset.slot)); break;
       case 'toggle-voice': toggleVoiceFromButton(); break;
@@ -3295,6 +3462,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function handleModalAction(action, btn) {
     const m = ui.modal; if (!m) return;
+    if (action === 'fusion') { if (fusion) fusion.handleAction(btn, m); return; }
+    if (action === 'equip-weapon') { if (combat) combat.equipWeapon(btn.dataset.uid || ''); renderModal(); return; }
     if (action === 'close-modal') { closeModal(); return; }
     if (m.type === 'print') {
       if (action === 'turn') m.angle = (m.angle + 90) % 360;
@@ -3331,6 +3500,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     switch (action) {
       case 'confirm-accept': { const fn = m.onConfirm, act = m.confirmAction; closeModal(true); if (typeof fn === 'function') fn(); else if (act === 'begin-new' || act === 'restart') openAvatarPicker('start'); break; }
       case 'resume': closeModal(); break;
+      case 'open-dayplan-from-pause': closeModal(true); openModal({ type: 'dayplan' }); break;
       case 'toggle-view': toggleViewMode(); if (ui.modal && ui.modal.type === 'pause') renderModal(); break;
       case 'journal-tab': ui.journalTab = btn.dataset.tab || 'tasks'; if (m) m.tab = ui.journalTab; renderModal(); break;
       case 'use-item': useItem(btn.dataset.item, true); renderModal(); break;
@@ -3395,7 +3565,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
 
   window.__WMRS__ = {
     get state() { return state; }, get ui() { return ui; }, get runtime() { return runtime; }, get meta() { return meta; },
-    teleport, interact, enterApartmentFromReal, exitToOverworld: exitToRealworld, startDialog, advanceDialog, openMap, openJournal, openPause, openHelp, openShop, openGallery,
+    get fusion() { return fusion; }, get combat() { return combat; }, get driving() { return driving; }, get rules() { return window.GameFusionRules; },
+    teleport, interact, enterApartmentFromReal: () => enterApartmentFromReal({ force: true }), enterApartmentStrict: () => enterApartmentFromReal({ force: false }), exitToRealworld, exitToOverworld: exitToRealworld, startDialog, advanceDialog, openMap, openJournal, openPause, openHelp, openShop, openGallery,
+    openDayPlan() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); }, openFusionModal(type) { if (ui.screen === 'playing' && !ui.modal) openModal({ type }); },
+    spawnEnemy(id, x, y, opts) { return combat ? combat.spawnEnemy(id, x, y, opts) : null; }, startXiaobaDuel, triggerBlackboxPurge,
     openBackpack, toggleBackpack, closeModal, openChatRoom, allocateAttr, upgradeSkill, assignSkillSlot, useSkill, useSkillSlot, toggleEquip, itemCount, itemDef, ownedItemIds,
     maxSanity, effectiveAttr, skillLevel, skillName, shopPrice, syncGrowth, playCine, playCineOnce, ringPulseInfo,
     damageSanity, damageMul, chaseDrainMul, cooldownLeft, setCooldown, isEquipped, toggleVoice: toggleVoiceFromButton,

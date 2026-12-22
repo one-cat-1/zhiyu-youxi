@@ -55,6 +55,16 @@
       for (const [id,label] of Object.entries(upgrades)) add(id, label+(h[id]?' · 已修好':' · 3 零件'), !h[id] && h.scraps>=3, ()=>{ h.scraps-=3; h[id]=true; });
       if (h.drawer && !v.stocked) add('stock','取出红烛',true,()=>{ v.stocked=true; inv.candle++; });
       add('brew','调配安神汤 · 2 零件 + 1 玻璃瓶',h.scraps>=2 && n.bottles>0,()=>{ h.scraps-=2; n.bottles--; inv.soup++; });
+      // 融合版：普通近战武器修复（诅咒武器不可修）。每次 2 零件，恢复 8 点耐久。
+      const wDefs = (window.GameData && window.GameData.WEAPONS) || {};
+      for (const w of s.weapons || []) {
+        const def = wDefs[w.id];
+        if (!def || !def.repair || w.dur >= def.durability) continue;
+        add('repair_' + w.uid, '修复 ' + def.name + '（耐久 ' + w.dur + '/' + def.durability + ' · 2 零件）', h.scraps >= 2, () => {
+          h.scraps -= 2; w.dur = Math.min(def.durability, w.dur + 8);
+          if (s.equipped && s.equipped.weapon === w.uid) s.weaponDurability = w.dur;
+        });
+      }
     }
     return actions;
   }

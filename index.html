@@ -8,6 +8,7 @@
   <meta name="description" content="《完美人生：一号公寓》——依据《我的治愈系游戏》前一百章重构的第一人称 3D 大世界同人探索游戏。第一人称走在表世界新沪老城区查案，夜里进入十层里世界幸福小区一号公寓，找回七块人体拼图、继承楼长、打开黑盒的两面。">
   <link rel="stylesheet" href="game/styles/main.css">
   <link rel="stylesheet" href="game/styles/ui-theme.css">
+  <link rel="stylesheet" href="game/styles/fusion.css">
 </head>
 <body>
   <div id="viewport">
@@ -26,6 +27,7 @@
           <div class="hud-kicker">表世界 · 新沪老城区</div>
           <div id="zoneName" class="hud-zone">表世界 · 新沪老城区</div>
           <div class="hud-zoneline"><span id="zoneSub">白天的真相，夜里的诡计</span><i></i><span id="clock">20:40</span></div>
+          <div class="hud-fusion-row"><button id="dayPlanBtn" class="dayplan-btn hidden" data-action="open-dayplan" title="打开今日待办（Y）"><kbd>Y</kbd> 今日待办</button><span id="fusionClock" class="fusion-clock">黄昏 · 距午夜黑盒开启 03:20</span></div>
         </div>
 
         <div class="hud-objective">
@@ -56,9 +58,11 @@
             <span class="hud-level" id="hudLevel">Lv.1 初入完美人生</span>
             <span class="hud-points" id="hudPoints">属性点 0 · 技能点 0</span>
           </div>
+          <button id="lossChip" class="loss-chip hidden" data-action="open-last-loss">查看损失</button>
         </div>
 
         <div id="nightSense" hidden></div>
+        <div id="blackboxCountdown" class="blackbox-countdown hidden">黑盒撤离 03:48</div>
         <div class="hud-state">
           <button class="hud-bp-btn" data-action="open-backpack" title="打开背包（B）"><kbd>B</kbd> 背包</button>
           <span id="lightState" class="pill on">手电 开</span>
@@ -94,6 +98,13 @@
           <span class="eye"></span>
           <span>无面鬼正跟着你</span>
           <em>关掉手电 · 蹲下潜行 · 离开它的视线</em>
+        </div>
+        <div id="weaponCard" class="weapon-card hidden" aria-live="off">
+          <div class="wc-head"><span id="weaponName">徒手</span><em id="combatStateText">警戒</em></div>
+          <div class="wc-row"><span>武器耐久</span><b id="weaponDur">—</b><span class="wc-sep">·</span><span>战斗体力</span><div class="stat-bar stamina"><i id="combatStaminaFill"></i></div><b id="combatStaminaText">100 / 100</b></div>
+          <div id="shieldRow" class="shield-row hidden"><span id="shieldLabel">执念护盾</span><div class="shield-bar"><i id="shieldFill"></i></div></div>
+          <div id="weaponNearest" class="wc-nearest"></div>
+          <div class="wc-help">左键轻击 · 右键重击 · 侧键/中键格挡 · Shift 短按闪避 · 背后偷袭 ×2</div>
         </div>
       </div>
 
@@ -157,6 +168,7 @@
             <span>结局图鉴</span>
             <div id="endingDots" class="ending-dots"><i></i><i></i><i></i></div>
             <span id="endingCount">0 / 3</span>
+            <span id="slaughterTag" class="slaughter-tag">屠戮结局 · 未解锁</span>
           </div>
         </div>
 
@@ -165,7 +177,7 @@
           <span>系统状态：内测进行中 · 权限编号 00000</span>
         </div>
         <div class="title-disclaimer">灵感来源：《我的治愈系游戏》前一百章 · 非商业同人互动作品</div>
-        <div class="title-version">BUILD 3.0 · 第一人称 3D 大世界 · 成长觉醒版 · 建议佩戴耳机 · 键鼠操作</div>
+        <div class="title-version">BUILD 3.0 → BUILD 4.0 · 融合版 · 第一人称 3D 大世界 · 战斗 / 经营 / 昼夜轮回 · 建议佩戴耳机 · 键鼠操作</div>
         <div class="title-scan"></div>
       </section>
 
@@ -225,7 +237,11 @@
   <script src="game/code/features/neighbors.js"></script>
   <script src="game/code/features/night.js"></script>
   <script src="game/code/core/progression.js"></script>
+  <script src="game/code/core/fusion-rules.js"></script>
   <script src="game/code/core/state.js"></script>
+  <script src="game/code/features/fusion.js"></script>
+  <script src="game/code/features/combat.js"></script>
+  <script src="game/code/features/driving.js"></script>
   <script src="game/code/core/game.js"></script>
 </body>
 </html>

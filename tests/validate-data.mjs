@@ -170,6 +170,17 @@ check(html.indexOf('game/assets/voice/index.js') > html.indexOf('game/code/core/
   check(!/https?:\/\//.test(idxSrc) && vlines.every(e => e.text && e.say && e.dir && e.voice), '配音索引/清单无外链，每条都有台词、朗读文本、导演提示与音色');
   check(fs.existsSync(path.join(ROOT, 'game/code/features/voice.js')) && fs.readFileSync(path.join(ROOT, 'game/code/features/voice.js'), 'utf8').includes('GameVoiceIndex'), 'voice.js 接入 GameVoiceIndex（命中优先播本地配音）');
 }
+// 融合版静态检查：新表、脚本顺序、本地化与样式入口
+check(D.ENEMIES.length === 26 && D.ENEMIES.filter(e => e.category === 'specter').length === 7 && D.ENEMIES.every(e => e.hp > 0 && e.baseDmg > 0 && e.drop_slaughter), '融合版怪物表 26 种（19 外来畸变 + 7 悲剧亡魂），数值与屠戮掉落池完整');
+check(Array.isArray(D.RESEARCH) && D.RESEARCH.length >= 14 && D.RESEARCH.every(r => r.prereq === null || D.RESEARCH.some(p => p.id === r.prereq)), '融合版研发树节点完整且前置引用有效');
+check(['bare', 'cudgel', 'resentment_knife', 'gluttony_knives', 'warden_coat', 'soul_cleaver'].every(id => D.WEAPONS[id]) && Object.values(D.WEAPONS).some(w => w.tier === 'orange' && w.legacy), '融合版徒手 / 白 / 蓝 / 紫 / 橙武器与传世遗物定义完整');
+check(D.CAREER_ROLES.length === 4 && D.STORES.length === 3 && D.VEHICLES.length === 3 && D.HOMES.commodity && D.HOMES.oldhouse, '融合版事业 / 店铺 / 车辆 / 两种购房方案配置完整');
+check(['core/progression.js', 'core/fusion-rules.js', 'core/state.js', 'features/fusion.js', 'features/combat.js', 'features/driving.js', 'core/game.js'].map(f => html.indexOf('game/code/' + f)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])), '融合版脚本顺序：progression → fusion-rules → state → fusion → combat → driving → game');
+check(html.includes('game/styles/fusion.css') && html.indexOf('game/styles/fusion.css') > html.indexOf('game/styles/ui-theme.css'), '融合版样式 fusion.css 在 main.css / ui-theme.css 之后加载');
+for (const rel of ['game/code/core/fusion-rules.js', 'game/code/features/fusion.js', 'game/code/features/combat.js', 'game/code/features/driving.js']) {
+  const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  check(txt.length > 500 && txt.includes('Game') && !/https?:\/\//.test(txt), `${rel} 存在、离线可用且无外链资源`);
+}
 
 console.log(`\n静态校验：${pass} 通过 / ${fail} 失败`);
 if (fail) { fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), 'FAIL\n' + errors.join('\n'), 'utf8'); process.exit(1); }
