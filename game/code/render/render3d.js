@@ -1198,6 +1198,129 @@
       const winWarm = new THREE.MeshBasicMaterial({ color: 0xffcf83, transparent: true, opacity: 0, depthWrite: false });
       const winCool = new THREE.MeshBasicMaterial({ color: 0xc5e0ff, transparent: true, opacity: 0, depthWrite: false });
       dyn.windowMats = [{ mat: winWarm, base: .82, speed: 1.0 }, { mat: winCool, base: .58, speed: .65 }];
+    const glassDayMat = lam(0x1b2836);
+    function styleHex(v) { return typeof v === 'string' && v.charCodeAt(0) === 35 ? parseInt(v.slice(1), 16) : (Number(v) || 0x3a3f45); }
+    // 每栋楼的临街面：与最近道路相邻的那一侧（门牌交互面 y1 恒定在内）
+    function streetFacesOf(b) {
+      const f = [];
+      // 老城核心街（出租屋一排）不在 REAL_ROADS 里，但视觉上是一条街：补进临街判定
+      const faceRoads = D.REAL_ROADS.concat([{ dir: 'h', x0: 0, x1: 2600, y0: 350, y1: 806 }]);
+      for (const r of faceRoads) {
+        if (r.dir === 'h') {
+          if (b.x1 < r.x0 - 60 || b.x0 > r.x1 + 60) continue; // 必须与道路横向重叠
+          if (b.y0 >= r.y1 && b.y0 - r.y1 <= 130) f.push('n');
+          if (r.y0 >= b.y1 && r.y0 - b.y1 <= 130) f.push('s');
+        } else {
+          if (b.y1 < r.y0 - 60 || b.y0 > r.y1 + 60) continue; // 必须与道路纵向重叠
+          if (b.x0 >= r.x1 && b.x0 - r.x1 <= 130) f.push('w');
+          if (r.x0 >= b.x1 && r.x0 - b.x1 <= 130) f.push('e');
+        }
+      }
+      if (!f.includes('s')) f.push('s');
+      return [...new Set(f)];
+    }
+    // BUILD 4.8 立面精装：与出租屋那排同级的 3D 窗框/玻璃/亮窗、店招雨棚、门头、空调外机、落水管、阳台、竖招与临街侧招牌
+    function dressStreetFace(b, style, face) {
+      const h = b.height, horizontal = face === 'n' || face === 's';
+      const out = (face === 's' || face === 'e') ? 1 : -1;
+      const u0 = horizontal ? b.x0 : b.y0, u1 = horizontal ? b.x1 : b.y1, spanPx = u1 - u0, spanM = spanPx * RW_S;
+      const plane = horizontal ? (face === 's' ? b.y1 : b.y0) : (face === 'e' ? b.x1 : b.x0);
+      const ry = face === 's' ? 0 : face === 'n' ? Math.PI : face === 'e' ? Math.PI / 2 : -Math.PI / 2;
+      const seedN = Math.abs((b.x0 * 13 + b.y0 * 7 + face.charCodeAt(0) * 31) | 0);
+      const R2 = mulberry(seedN + 991);
+      const P = (u, y, o) => horizontal ? [rwX(u), y, rwZ(plane) + out * o * RW_S] : [rwX(plane) + out * o * RW_S, y, rwZ(u)];
+      const put = (uw, uh, ud, mat, u, y, o) => { const p = P(u, y, o); return box(g, horizontal ? uw : ud, uh, horizontal ? ud : uw, mat, p[0], p[1], p[2]); };
+      const uMid = (u0 + u1) / 2, frameMat = lam(styleHex(style.trim));
+      // 1) 勒脚
+      put(spanM, .5, .18, lam(0x24272c), uMid, .25, 3).userData.facade = 'base';
+      // 2) 与贴图窗格对齐的 3D 窗框 + 玻璃 + 夜里亮窗（底层留给门头店招）
+      const rows = style.rows, cols = style.cols, cellU = spanPx / cols, cellH = h / rows;
+      const cells = [];
+      for (let r = 0; r < rows - 1; r++) {
+        const y = h - (r + .5) * cellH;
+        if (y < 3.0 || y > h - .6) continue;
+        for (let c = 0; c < cols; c++) cells.push([u0 + (c + .5) * cellU, y]);
+      }
+      const step = Math.max(1, Math.ceil(cells.length / 18)); // 每面最多精修 18 樘窗，低层楼全量覆盖
+      for (let i = 0; i < cells.length; i += step) {
+        const u = cells[i][0], y = cells[i][1];
+        if (face === 's' && Math.abs(u - uMid) < spanPx * .3 && y < 5.4) continue;
+        const winW = Math.max(.7, Math.min(1.6, cellU * RW_S * .62)), winH = Math.max(.55, Math.min(1.5, cellH * .5));
+        put(winW + .26, winH + .26, .1, frameMat, u, y, 2).userData.facade = 'frame';
+        put(winW, winH, .05, glassDayMat, u, y, 4).userData.facade = 'glass';
+        const hv = hash(seedN + Math.round(u) * 7 + Math.round(y) * 13, 3);
+        if (hv < .65) put(winW, winH, .03, hv < .38 ? winWarm : winCool, u, y, 5.5).userData.facade = 'lit';
+        put(winW + .36, .1, .17, frameMat, u, y - winH / 2 - .17, 3).userData.facade = 'sill';
+      }
+      const shopStyles = ['market', 'shop', 'wood', 'loft', 'garage'];
+      const doorU = (b.x0 + b.x1) / 2 + (((b.x0 + b.x1) % 5) - 2) * .4;
+      const hasDoorHere = face === 's' && b.door;
+      // 3) 商业样式：展示橱窗 + 雨棚（避开正门）
+      if (shopStyles.includes(b.style)) {
+        const su = hasDoorHere ? u0 + spanPx * .74 : (face !== 's' ? u0 + spanPx * .72 : uMid);
+        const dispW = Math.min(spanM * .34, 3.4);
+        put(dispW + .3, 2.3, .12, frameMat, su, 1.5, 3).userData.facade = 'frame';
+        put(dispW, 2.0, .06, glassDayMat, su, 1.5, 5).userData.facade = 'glass';
+        put(dispW, 2.0, .03, winWarm, su, 1.5, 6.5).userData.facade = 'lit';
+        const aw = put(dispW + .5, .14, 1.0, lam(styleHex(style.base)), su, 2.9, 12); aw.userData.facade = 'awning';
+        aw.rotation[horizontal ? 'x' : 'z'] = out * .2;
+        for (const sOff of [-dispW * .4, dispW * .4]) { const br = put(.07, .07, .9, lam(0x3a3028), su + sOff, 2.62, 10); br.rotation[horizontal ? 'x' : 'z'] = out * .5; }
+      }
+      // 4) 门头加深 / 临街面装饰门
+      if (hasDoorHere) {
+        put(.18, 2.6, .3, frameMat, doorU - 1.42, 1.3, 5); put(.18, 2.6, .3, frameMat, doorU + 1.42, 1.3, 5);
+        put(3.4, .16, .9, lam(0x565b61), doorU, .08, 14);
+        put(.2, .28, .2, bas(0xffd9a0), doorU + 1.75, 2.75, 5).userData.facade = 'lamp';
+        const gp = P(doorU + 1.75, 2.75, 8); const lsp = glowSprite(0xffcf8a, 1.5, .5); lsp.position.set(gp[0], gp[1], gp[2]); g.add(lsp); dyn.glows.push({ sp: lsp, base: .5, ph: R2() * 6.28, size: 1.5 });
+        put(.5, .3, .06, lam(0x8b929a), doorU - 1.75, 2.1, 4);
+      } else if (face !== 's') {
+        put(1.7, 2.4, .14, lam(0x241f1c), uMid, 1.2, 4);
+        put(2.1, .18, .5, frameMat, uMid, 2.55, 6);
+        put(.14, 2.4, .26, frameMat, uMid - 1.05, 1.2, 5); put(.14, 2.4, .26, frameMat, uMid + 1.05, 1.2, 5);
+        put(2.6, .14, .7, lam(0x565b61), uMid, .07, 12);
+        const gp2 = P(uMid + 1.3, 2.6, 7); const g2 = glowSprite(0xffcf8a, 1.3, .45); g2.position.set(gp2[0], gp2[1], gp2[2]); g.add(g2); dyn.glows.push({ sp: g2, base: .45, ph: R2() * 6.28, size: 1.3 });
+      }
+      // 5) 空调外机（玻璃/写字楼除外）
+      if (!['glass', 'office'].includes(b.style) && spanPx > 240) {
+        for (let i = 0; i < (spanPx > 360 ? 2 : 1); i++) {
+          let au = u0 + spanPx * (.2 + R2() * .58);
+          const ay = 4.2 + Math.floor(R2() * Math.max(1, Math.floor((h - 5) / 3.4))) * 3.4;
+          if (ay > h - 1.4) continue;
+          if (Math.abs(au - uMid) < spanPx * .32 && ay < 5.4) au = u0 + spanPx * (.08 + R2() * .1); // 避开招牌/门头
+          put(.95, .55, .34, lam(0x9aa3a8), au, ay, 8).userData.facade = 'ac';
+          put(.8, .1, .36, lam(0x3d444a), au, ay - .16, 9);
+        }
+      }
+      // 6) 落水管
+      const pu = u0 + (R2() < .5 ? 14 : spanPx - 14), pp = P(pu, (h - .6) / 2, 5);
+      cyl(g, .07, .07, h - .6, lam(0x3d454d), pp[0], pp[1], pp[2], 6).userData.facade = 'pipe';
+      // 7) 阳台（住宅/砖木/loft）
+      if (['brick', 'residential', 'oldhouse', 'wood', 'loft'].includes(b.style) && h > 6) {
+        const bRows = [];
+        for (let r = 1; r < rows - 1; r++) { const y = h - (r + .5) * cellH; if (y > 4.2 && y < h - 2) bRows.push(y); }
+        bRows.slice(0, 2).forEach((y, i) => {
+          const bu = u0 + spanPx * (i ? .68 : .3), by = y - cellH * .3;
+          put(1.9, .12, .8, lam(0x4a4f55), bu, by, 11).userData.facade = 'balcony';
+          put(1.9, .55, .07, lam(0x3a3f45), bu, by + .33, 19);
+          put(.07, .55, .8, lam(0x3a3f45), bu - .92, by + .33, 11);
+          put(.07, .55, .8, lam(0x3a3f45), bu + .92, by + .33, 11);
+        });
+      }
+      // 8) 竖向店招（商铺约一半概率）
+      if (shopStyles.includes(b.style) && R2() < .5) {
+        const bu = u0 + spanPx * (.2 + R2() * .6), bp = P(bu, 3.6, 15);
+        box(g, horizontal ? .14 : .8, 1.5, horizontal ? .8 : .14, lam(styleHex(style.base)), bp[0], bp[1], bp[2]).userData.facade = 'blade';
+        const bsp = glowSprite(0xffb46a, 1.6, .4); bsp.position.set(bp[0], bp[1], bp[2]); g.add(bsp); dyn.glows.push({ sp: bsp, base: .4, ph: R2() * 6.28, size: 1.6 });
+      }
+      // 9) 临街侧招牌（s 面主招由主循环绘制）
+      if (face !== 's') {
+        const sw = Math.min(spanM * .6, 8.5), sh = Math.max(.5, sw * .13);
+        const sText = b.name.length > 10 ? 44 : b.name.length > 7 ? 52 : 60;
+        const sgn = signBoard(b.name, 0, 0, 0, sw, sh, { w: 720, h: 96, bg: b.style === 'glass' || b.style === 'office' ? 'rgba(7,22,32,.95)' : b.style === 'hospital' ? 'rgba(12,36,48,.95)' : 'rgba(10,10,12,.94)', border: b.style === 'glass' || b.style === 'office' ? 'rgba(120,210,235,.65)' : 'rgba(223,181,115,.55)', lines: [{ text: b.name, size: sText, color: b.style === 'glass' || b.style === 'office' || b.style === 'hospital' ? '#d5edf4' : '#f0ddbd', glow: true }] });
+        const sp2 = P(uMid, Math.max(3.3, Math.min(4.6, h - .9)), 6);
+        sgn.position.set(sp2[0], sp2[1], sp2[2]); sgn.rotation.y = ry; sgn.userData.facade = 'sign';
+      }
+    }
       for (const b of D.REAL_BUILDINGS) {
         const cx = rwX((b.x0 + b.x1) / 2), cz = rwZ((b.y0 + b.y1) / 2), w = (b.x1 - b.x0) * RW_S, d = (b.y1 - b.y0) * RW_S, h = b.height, frontZ = rwZ(b.y1) + .02;
         const style = facadeStyles[b.style] || facadeStyles.residential;
@@ -1212,12 +1335,6 @@
         }
         const mat = facadeMaterial(b.style, b.id);
         const shell = new THREE.Mesh(boxGeo(w, h, d), mat); shell.position.set(cx, h / 2, cz); g.add(shell);
-        // 夜里住户/店铺楼上亮起的窗灯（错落开灯，部分冷白、部分暖黄；白天自动隐藏）
-        if (h >= 6.2 && b.style !== 'warehouse') {
-          const rows = []; for (let wy = 5.15; wy < h - .9 && rows.length < 5; wy += 2.75) rows.push(wy);
-          const cols = Math.max(3, Math.min(7, Math.round(w / 2.35))), s0 = (b.id.length + b.x0) % 7;
-          rows.forEach((wy, r) => { for (let col = 0; col < cols; col++) { if ((col * 3 + r * 5 + s0) % 8 === 0) continue; const wx = cx - w * .41 + (cols > 1 ? col * (w * .82 / (cols - 1)) : 0); const isCool = ((col + r * 2 + s0) % 5 === 0); box(g, 1.05, .88, .055, isCool ? winCool : winWarm, wx, wy, frontZ + .045); } });
-        }
         box(g, w + .55, .32, d + .55, lam(style.roof), cx, h + .16, cz);
         if (h > 7) {
           box(g, w * .3, 1.0, d * .26, lam(0x2b3035), cx - w * .2, h + .8, cz + d * .08);
@@ -1248,6 +1365,7 @@
           const smoke = glowSprite(0x7b7f7c, 2.6, .12); smoke.position.set(cx + w * .32, h + h * .72, cz - d * .2); g.add(smoke);
           for (let k = 0; k < 6; k++) box(g, .34, .05, .12, lam(0x1c2124), cx - w * .36, 1 + k * .8, frontZ + .07);
         }
+        for (const face of streetFacesOf(b)) dressStreetFace(b, style, face);
       }
       // 4. 邻里公园、广场与景观
       floorPlane(g, 20.8, 16, lam(0x3a5942), rwX(1040), 0.004, rwZ(1740));

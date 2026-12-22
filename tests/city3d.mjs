@@ -81,6 +81,10 @@ try {
   const after = await ev(`(()=>{const w=__WMRS__,s=w.state; return {active:w.driving.isActive(),drive:s.player&&s.map, modal:w.ui.modal, stage:document.getElementById('stage').classList.contains('driving'), x:s.player.x, y:s.player.y, fuel:s.vehicle.fuel};})()`);
   check(!after.active && after.modal === null && !after.stage && Math.abs(after.x - turn.x) < 30 && after.fuel < 100, '低速下车退出驾驶：回到下车点步行，3D 世界与存档状态保持连续', after);
 
+  log('\n=== 4.5 临街立面精装 ===');
+  const fac = await ev(`(()=>{const g=Game3D.engine.built.realworld.group; const roles={}; let tagged=0; g.traverse(o=>{if(o.isMesh&&o.userData&&o.userData.facade){tagged++; roles[o.userData.facade]=(roles[o.userData.facade]||0)+1;}}); return {tagged,roles};})()`);
+  check(fac.tagged >= 700 && fac.roles.frame >= 150 && fac.roles.glass >= 200 && fac.roles.lit >= 120 && fac.roles.sign >= 10 && fac.roles.base >= 28 && fac.roles.pipe >= 25 && fac.roles.lamp >= 20, '临街面精装：与贴图对齐的 3D 窗框/玻璃/夜窗、临街侧招牌、勒脚、落水管、门头壁灯全部就位', fac);
+  check((fac.roles.awning || 0) >= 6 && (fac.roles.ac || 0) >= 8 && (fac.roles.balcony || 0) >= 8 && (fac.roles.blade || 0) >= 4, '商业立面有雨棚/橱窗/竖招，住宅有阳台，非玻璃立面有空调外机', fac.roles);
   log('\n=== 5. 运行时错误 ===');
   const errs = page.errors.filter(x => !/favicon|net::ERR_FILE_NOT_FOUND/i.test(x));
   check(errs.length === 0, '3D 城区验收全程无 JavaScript 运行时错误', errs.slice(0, 5));
