@@ -31,9 +31,14 @@ try {
   await clickJS('#equipPop .equip-pick[data-uid=""]'); await waitFor('!Game3D.engine.fpRig.group.visible', 1800);
   const bare = await ev(`({name:document.getElementById('equipWeaponName').textContent,popHidden:document.getElementById('equipPop').classList.contains('hidden'),rig:Game3D.engine.fpRig.group.visible,weapon:__WMRS__.state.equipped.weapon,heldVisual:__WMRS__.runtime.heldVisual,until:__WMRS__.runtime.heldVisualUntil,rigId:Game3D.engine.fpRig.currentId,frames:Game3D.engine.debug.frames,third:Game3D.engine.thirdPerson})`);
   check(bare.name === '徒手' && bare.popHidden && !bare.rig, '在装备栏选择徒手后立即切换武器并隐藏手持模型', bare);
+  // BUILD 4.10：点击快捷栏第一次只拿起（不消耗），再次点击同一格才使用
+  await ev('__WMRS__.state.battery=10; __WMRS__.state.flashlight=false; __WMRS__.updateHUD(true);');
   await clickJS('[data-action="quick-item"][data-item="candle"]'); await waitFor('Game3D.engine.fpRig.currentId==="candle" && Game3D.engine.fpRig.group.visible', 2000);
-  const held = await ev(`(()=>{const r=Game3D.engine.fpRig; return {candle:__WMRS__.state.inventory.candle, held:__WMRS__.runtime.heldVisual, until:__WMRS__.runtime.heldVisualUntil>Date.now(), rigId:r.currentId, rigVisible:r.group.visible};})()`);
-  check(held.held === 'candle' && held.until && held.rigId === 'candle' && held.rigVisible, '装备栏点击红烛即使用并让第一人称手中真实举起红烛模型（红烛成功时可能被幸运保留数量）', held);
+  const picked = await ev(`(()=>{const r=Game3D.engine.fpRig; const el=document.querySelector('#equipBar .equip-item[data-item="candle"]'); return {candle:__WMRS__.state.inventory.candle, battery:__WMRS__.state.battery, held:__WMRS__.runtime.heldVisual, quick:__WMRS__.runtime.quickSelected, selected:el.classList.contains('selected'), rigId:r.currentId, rigVisible:r.group.visible};})()`);
+  check(picked.candle === 2 && picked.battery === 10 && picked.held === 'candle' && picked.quick === 'candle' && picked.selected && picked.rigId === 'candle' && picked.rigVisible, '快捷栏第一次点击红烛只拿起物品并高亮选中：数量/烛光未变化，第一人称手中真实举起红烛模型', picked);
+  await clickJS('[data-action="quick-item"][data-item="candle"]'); await sleep(240);
+  const held = await ev(`(()=>{const r=Game3D.engine.fpRig; return {candle:__WMRS__.state.inventory.candle, battery:__WMRS__.state.battery, held:__WMRS__.runtime.heldVisual, until:__WMRS__.runtime.heldVisualUntil>Date.now(), quick:__WMRS__.runtime.quickSelected, rigId:r.currentId, rigVisible:r.group.visible};})()`);
+  check(held.battery >= 89 && held.candle < 2 && held.quick === null && held.held === 'candle' && held.until && held.rigId === 'candle' && held.rigVisible, '选中红烛后再次点击才真正使用并消耗（幸运保留时数量可不减），烛光 +80、选中态清除、手持动作保留', held);
 
   log('\n=== 2. 所有玩家形象的手部攻击动作 ===');
   // 切进里世界（draw calls 低，软件 WebGL 也能稳定出帧），用 combat.tick 确定性推进动作阶段

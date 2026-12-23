@@ -3,28 +3,28 @@
    战斗数值 / 武器 / 敌人掉落与屠戮后果 / 现实经营 / 研发 / 档案 / 时间与死亡惩罚
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：1023 行 · 分区 9 · 小节 0 · 函数 89
+   行号：1025 行 · 分区 9 · 小节 0 · 函数 89
    ── 分区 ──────────────────────────────────────────────────────
-   章节 / 时段 / 时钟 48 · 研究 / 居所 / 洞察 衍生数值 135 · 故事奖励 → 事业素材 / 初始武器 / 传世遗物 218 · 掉落 / 敌人图鉴 / 击杀结算 304 · 现实经营 · 演员事业 412
-   现实经营 · 居所 / 家具 / 车辆 512 · 现实经营 · 店铺 / 公司 / 雇员 / 项目 / 研发 612 · 研发 782 · 死亡 / 黑盒抹杀 / 夜晚结算 837
+   章节 / 时段 / 时钟 48 · 研究 / 居所 / 洞察 衍生数值 137 · 故事奖励 → 事业素材 / 初始武器 / 传世遗物 220 · 掉落 / 敌人图鉴 / 击杀结算 306 · 现实经营 · 演员事业 414
+   现实经营 · 居所 / 家具 / 车辆 514 · 现实经营 · 店铺 / 公司 / 雇员 / 项目 / 研发 614 · 研发 784 · 死亡 / 黑盒抹杀 / 夜晚结算 839
    ── 函数 ──────────────────────────────────────────────────────
    clamp 33 · int 34 · money 35 · round2 36 · pad2 37 · rngv 38 · randInt 39 · shuffle 40 · careerOf 41 · pushLog 42
    weaponDef 43 · hasWeapon 44 · hasRelic 45 · chapterOf 50 · normMinutes 58 · isNightWindow 59 · timePhase 60
    untilMidnight 67 · untilDawn 72 · fmtMinutes 76 · clockInfo 77 · advanceClock 89 · canEnterApartment 108
-   enterNight 113 · waitForNight 124 · advanceDayClock 129 · researchLevel 137 · researchBonuses 138
-   housingScores 160 · itemEffectBonus 178 · archiveItems 179 · archiveComplete 187 · archiveTier 193
-   insightValue 194 · insightTier 197 · fileEvidence 205 · syncStoryRewards 221 · addWeapon 243 · equipWeapon 253
-   getWeapon 261 · removeWeapon 268 · weaponDamageBonus 277 · critChance 281 · playerAttackDamage 285
-   durabilityLossChance 301 · applyReward 306 · rollDrops 331 · registerEncounter 336 · destroyEvidence 345
-   recordKill 357 · blockReasonForReport 403 · actingGrade 414 · roleStatus 421 · expressionMatch 432
-   auditionPreview 439 · performAudition 449 · buyFurniture 514 · buyHome 521 · upgradeRental 530
-   buildSecretRoom 540 · buyVehicle 551 · upgradeVehicleMod 563 · vehicleScore 576 · commute 586
-   serviceVehicle 596 · vehicleRiskFactor 606 · companyLevelConfig 614 · storeDef 618 · openStore 619
-   upgradeStore 629 · registerCompany 636 · addDepartment 645 · employeeCap 655 · hireEmployee 659
-   dismissEmployee 671 · startProject 675 · companyUpgradeStatus 686 · upgradeCompany 705 · settleBusinessNight 710
-   researchStatus 784 · startResearch 799 · advanceResearchNight 818 · loseItem 839 · chooseLostItems 851
-   applyDeathPenalty 883 · destroyEphemeralWeapons 929 · finishNightSettlement 938 · blackboxPurge 989
-   window.GameFusionRules 1009
+   enterNight 113 · waitForNight 124 · advanceDayClock 131 · researchLevel 139 · researchBonuses 140
+   housingScores 162 · itemEffectBonus 180 · archiveItems 181 · archiveComplete 189 · archiveTier 195
+   insightValue 196 · insightTier 199 · fileEvidence 207 · syncStoryRewards 223 · addWeapon 245 · equipWeapon 255
+   getWeapon 263 · removeWeapon 270 · weaponDamageBonus 279 · critChance 283 · playerAttackDamage 287
+   durabilityLossChance 303 · applyReward 308 · rollDrops 333 · registerEncounter 338 · destroyEvidence 347
+   recordKill 359 · blockReasonForReport 405 · actingGrade 416 · roleStatus 423 · expressionMatch 434
+   auditionPreview 441 · performAudition 451 · buyFurniture 516 · buyHome 523 · upgradeRental 532
+   buildSecretRoom 542 · buyVehicle 553 · upgradeVehicleMod 565 · vehicleScore 578 · commute 588
+   serviceVehicle 598 · vehicleRiskFactor 608 · companyLevelConfig 616 · storeDef 620 · openStore 621
+   upgradeStore 631 · registerCompany 638 · addDepartment 647 · employeeCap 657 · hireEmployee 661
+   dismissEmployee 673 · startProject 677 · companyUpgradeStatus 688 · upgradeCompany 707 · settleBusinessNight 712
+   researchStatus 786 · startResearch 801 · advanceResearchNight 820 · loseItem 841 · chooseLostItems 853
+   applyDeathPenalty 885 · destroyEphemeralWeapons 931 · finishNightSettlement 940 · blackboxPurge 991
+   window.GameFusionRules 1011
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -122,7 +122,9 @@
     };
   }
   function waitForNight(s) {
-    if (s.map !== 'realworld') return { ok: false, reason: '只能在表世界休整等待' };
+    // 玩家回到自己的出租屋（室内 home）也能休整；里世界公寓或其它店铺室内仍不能直接等到深夜
+    const atHome = s.map === 'indoor' && s.indoorId === 'home';
+    if (s.map !== 'realworld' && !atHome) return { ok: false, reason: '回到出租屋或表世界再休整' };
     s.worldMinutes = 23 * 60 + 55; s.gameHour = 23; s.nightWindowActive = false; s.fusion.prepWarned = true; s.fusion.strictCycle = true;
     return { ok: true, text: '你回到出租屋，定好闹钟，一直等到 23:55。' };
   }

@@ -11,8 +11,12 @@ const key = k => page.press('Key'+k,k.toLowerCase());
 try {
   await page.goto(url); await sleep(500);
   for (const a of ['start-new','avatar-confirm','intro-enter']) { await page.realClick(`[data-action="${a}"]`); await sleep(400); }
-  await ev('w.teleport(330,3950,"apartment")');
-  await wait('nightSense.textContent.includes("关门")');
+  await ev('(()=>{const w=__WMRS__,s=w.state; s.flags.visited_apt=true; s.flags.tv_done=true; s.worldMinutes=13*60; w.closeModal(true); w.enterApartmentFromReal(); w.teleport(330,3950,"apartment"); return 1;})()');
+  // BUILD 4.10：进入里世界时房间门默认关闭，玩家在 1044 屋内安全；G 先开门再关门验证手感/碰撞
+  await wait('nightSense.textContent.includes("开门")');
+  await wait('!!n.doors["4:330"] && GameWorld.collidesAt(330,4000,13,s.map,s) && !GameWorld.hasLOS(330,3950,330,4060,s.map,s)');
+  await key('G');
+  await wait('!n.doors["4:330"] && !GameWorld.collidesAt(330,4000,13,s.map,s)');
   await key('G');
   await wait('n.doors["4:330"] && GameWorld.collidesAt(330,4000,13,s.map,s) && !GameWorld.hasLOS(330,3950,330,4060,s.map,s)');
   await page.key('KeyP','p'); await wait('r.peep?.x===330 && !!document.querySelector(".peephole")');

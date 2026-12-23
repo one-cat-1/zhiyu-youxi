@@ -4,9 +4,9 @@
    怪物伤害/击杀在本地结算；全部帧判定走主循环 rAF dt。
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：670 行 · 分区 0 · 小节 0 · 函数 4
+   行号：671 行 · 分区 0 · 小节 0 · 函数 4
    ── 函数 ──────────────────────────────────────────────────────
-   dot 22 · norm 23 · create 24 · window.GameCombat 668
+   dot 22 · norm 23 · create 24 · window.GameCombat 669
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -183,6 +183,7 @@
     }
     function startAttack(s, rt, c, type) {
       const cfg = ACT[type]; if (!cfg) return { ok: false, reason: 'unknown' };
+      rt.quickSelected = null; // 开始挥动武器时放下快捷栏手里拿着的消耗品，避免遮挡武器/动作
       if (rt.stamina < cfg.cost) return staminaFail();
       if (!s.map || s.map !== 'apartment') {
         // 表世界也可以练手挥动，但没有里世界怪物可命中

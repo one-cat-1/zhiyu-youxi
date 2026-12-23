@@ -4,10 +4,10 @@
    第一人称可自由行走、真实碰撞、可近距离使用的玩法热点（试镜机、举升机、终端、病床、档案架…）。
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：765 行 · 分区 0 · 小节 5 · 函数 2
+   行号：770 行 · 分区 0 · 小节 5 · 函数 2
    ── 小节 ──────────────────────────────────────────────────────
-   家具与场景物件辅助 131 · 精装修辅助：随机种子、地毯、壁画、吊灯、吊扇、窗帘、挂钟、落地灯 242 · 各类型室内布置（按 colliders 对应固定家具） 364
-   精装修 I：护墙板、腰线、顶角线、窗饰、挂画、挂钟与入口落尘区 368 · 精装修 II：各房型专属陈设、灯具、气氛与可动细节 490
+   家具与场景物件辅助 136 · 精装修辅助：随机种子、地毯、壁画、吊灯、吊扇、窗帘、挂钟、落地灯 247 · 各类型室内布置（按 colliders 对应固定家具） 369
+   精装修 I：护墙板、腰线、顶角线、窗饰、挂画、挂钟与入口落尘区 373 · 精装修 II：各房型专属陈设、灯具、气氛与可动细节 495
    ── 函数 ──────────────────────────────────────────────────────
    ipos 21 · window.Game3DIndoor 22
    <<CODE-MAP */
@@ -31,7 +31,12 @@
     const g = new T.Group(); g.name = 'indoor-' + id;
     const dyn = { markers: [], glows: [], hotspotDefs: I.hotspots.slice(), hotspots: I.hotspots.slice(), lights: [], spinners: [], clocks: [], effects: [], title: I.title, type: I.type };
     // —— 室内 NPC（BUILD 4.9）：居民/店员站在各自柜台旁，按 E「和XX聊聊」即打开对应经营面板 ——
-    if (window.Game3DBuilders && window.Game3DBuilders.cityPerson && (I.hotspots || []).some(h => h.panel)) {
+    // 玩家自己的出租屋老家不安排任何 NPC（也不留 npc 热点），其它房屋/店铺照常安排
+    if (id === 'home') {
+      I.hotspots = (I.hotspots || []).filter(h => !h.npc);
+      dyn.hotspots = I.hotspots.slice(); dyn.hotspotDefs = I.hotspots.slice();
+    }
+    if (id !== 'home' && window.Game3DBuilders && window.Game3DBuilders.cityPerson && (I.hotspots || []).some(h => h.panel)) {
       const PANEL_META = {
         estate: { role: '房东', greet: '房子的事归我管——置业、家具改造都进来看看？' },
         dayplan: { role: '屋里人', greet: '今天要办的事都在这儿了，一起过一遍？' },

@@ -1,77 +1,79 @@
-﻿/* ============================================================
+/* ============================================================
    完美人生：一号公寓 — 游戏主逻辑与界面
    依据《我的治愈系游戏》第 1—100 章重构的同人互动作品
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：3775 行 · 分区 31 · 小节 8 · 函数 288
+   行号：3860 行 · 分区 32 · 小节 8 · 函数 291
    ── 分区 ──────────────────────────────────────────────────────
-   状态 104 · 存档 / 元数据 209 · 通用界面 238
-   剧情场景的选项：文案从 core/story.js 取（scene.choices[i]，或挂在场景上的具名选项，如 scene.talkLixue.chat）， 240 · 画布与主循环 304
-   第一人称鼠标环视 / 指针锁定 / 准星与提示 342 · 移动、碰撞与镜头 435 · 无面鬼（楼梯间追逐） 493 · 融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 497
-   危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 733 · 实时探索 1045 · 可交互物 1170 · 数值、物品、提示 1294
-   精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1296 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1570 · 目标与 HUD 1682 · 对话系统 1821
-   模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1878 · 剧情场景：选择式规则怪谈 2280 · 镜神的游戏（表情记忆） 2555
-   楼长的记忆（管理者任务 · 试炼） 2637 · 终章：人体拼图与黑盒 2682 · 互动分发 2745 · NPC 与试镜 / 现实调查 2952 · 结局 3105
-   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3154 · 双人联机对接（GameMP 在 multiplayer.js） 3218
-   开始 / 继续 / 切世界 3318 · 键盘与点击 3431 · 测试 / 调试接口 3703 · 启动 3750
+   状态 106 · 存档 / 元数据 211 · 通用界面 240
+   剧情场景的选项：文案从 core/story.js 取（scene.choices[i]，或挂在场景上的具名选项，如 scene.talkLixue.chat）， 242 · 画布与主循环 306
+   第一人称鼠标环视 / 指针锁定 / 准星与提示 344 · 移动、碰撞与镜头 437 · 无面鬼（楼梯间追逐） 495 · 融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 499
+   危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 735 · 实时探索 1047 · 可交互物 1172 · 数值、物品、提示 1296
+   精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1298 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1591
+   当前代码的真实派生数值（属性面板/手记共用；与战斗、移速、暴击公式保持同一份口径） 1593 · 目标与 HUD 1760 · 对话系统 1900
+   模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1957 · 剧情场景：选择式规则怪谈 2361 · 镜神的游戏（表情记忆） 2636
+   楼长的记忆（管理者任务 · 试炼） 2718 · 终章：人体拼图与黑盒 2763 · 互动分发 2826 · NPC 与试镜 / 现实调查 3033 · 结局 3186
+   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3235 · 双人联机对接（GameMP 在 multiplayer.js） 3299
+   开始 / 继续 / 切世界 3399 · 键盘与点击 3516 · 测试 / 调试接口 3788 · 启动 3835
    ── 小节 ──────────────────────────────────────────────────────
-   视角切换：第一人称（默认）↔ 第三人称 1539 · 属性加点面板（H / HUD「属性」） 1992 · 手记 2003 · 背包 2206 · 444 号聊天室 2253 · 不要回头 2364 · 徐琴的饭局 2419
-   1034 / 1021 拼图拾取 2513
+   视角切换：第一人称（默认）↔ 第三人称 1560 · 属性加点面板（H / HUD「属性」） 2071 · 手记 2083 · 背包 2287 · 444 号聊天室 2334 · 不要回头 2445 · 徐琴的饭局 2500
+   1034 / 1021 拼图拾取 2594
    ── 函数 ──────────────────────────────────────────────────────
-   clamp 98 · esc 99 · nl2br 100 · round 101 · getLookSens 126 · setLookSens 127 · calcLevel 135 · effectiveAttr 137
-   maxSanity 138 · levelTitle 139 · skillDef 140 · skillLevel 141 · unlockSkill 146 · skillName 147 · skillCooldownMs 148
-   cooldownLeft 153 · setCooldown 154 · charmDiscount 155 · charmHealBonus 156 · cookingHealBonus 157 · shopPrice 158
-   buffActive 165 · buffLeft 166 · playLevelUpFx 167 · playItemFx 174 · playPulseFx 180 · stageShake 186
-   playCine 187 · playCineOnce 188 · syncGrowth 189 · patchesCount 204 · patchById 205 · lightOn 206 · loadMeta 211
-   saveMeta 219 · hasSave 220 · saveGame 221 · loadGame 227 · sceneChoice 242 · showToast 246 · showBanner 255
-   showCaughtOverlay 265 · flashFade 272 · stairBlink 274 · formatTime 279 · formatClock 280 · locationInfo 282
-   updateTitleMeta 293 · resizeCanvas 307 · loop 313 · draw 319 · isDockedModal 345 · modalBlocksWorld 346
-   requestPointerLock 347 · releasePointerLock 355 · maybeResumePointerLock 360 · updatePointerHud 365
-   applyMouseLook 380 · update 416 · clearKeys 432 · gateOpen 437 · collidesAt 438 · pointBlocked 439 · hasLOS 440
-   computeThirdPersonCamera 442 · updateCamera 481 · isSprinting 490 · canOpenManagementPanel 500
-   watcherActive 571 · createWatchers 576 · syncWatchers 582 · resetWatchers 595 · setChaseState 596
-   chaseDrainMul 602 · childZoneMul 607 · updateWatchers 613 · tryButcherParry 685 · triggerCaught 698
-   triggerCollapse 710 · respawnToHome 724 · normAngle 738 · yawToPoint 739 · roomInfoAt 740 · tvSeatCheck 748
-   seatPlayerForTv 756 · startTvRitualLocal 761 · tvStage1Chosen 781 · triggerTvRiot 791 · cancelTvRitual 802
-   completeTvRitual 807 · updateTvRitual 818 · startHideEvent 867 · openDoorDeath 878 · triggerBrutalDeath 889
-   finishDeath 908 · triggerBlackboxPurge 927 · updateDangerEvents 954 · updateDangerPanel 994
-   handleDangerAction 1019 · resetDangerRuntime 1033 · updatePlaying 1047 · echoRevealed 1172 · isActive 1180
-   getLabel 1202 · isInteractableActiveById 1225 · nearestInteractable 1236 · interact 1263 · pickEcho 1283
-   damageMul 1297 · damageSanity 1313 · healSanity 1324 · markDoc 1325 · grantPatch 1333 · collectPatch 1343
-   itemDef 1351 · itemCount 1352 · ownedItemIds 1359 · isEquipped 1360 · nearestClosedGate 1361
-   ringPulseInfo 1367 · toggleEquip 1391 · grantActingBonus 1404 · useItem 1410 · buyItem 1526
-   toggleFlashlight 1534 · toggleCrouch 1538 · setViewMode 1540 · toggleViewMode 1554 · ringState 1558
-   attrEffectSummary 1572 · allocateAttr 1579 · upgradeSkill 1592 · assignSkillSlot 1605 · useSkill 1622
-   useSkillSlot 1673 · pendingReports 1684 · hasPendingReport 1693 · deepObjective 1694 · realObjective 1718
-   getObjective 1729 · updateEquipHud 1731 · cycleWeapon 1745 · updateHUD 1754 · updateVoiceTag 1823
-   speakDialogLine 1829 · lineOf 1835 · renderDialogLine 1836 · startDialog 1841 · updateDialog 1849
-   advanceDialog 1858 · endDialog 1865 · openModal 1880 · closeModal 1899 · showChoice 1913 · updateEventChip 1917
-   collapseChoice 1925 · restoreChoice 1934 · discardCollapsed 1942 · dismissDialog 1943 · openConfirm 1953
-   modalHead 1955 · choiceHTML 1958 · confirmHTML 1963 · helpHTML 1966 · galleryHTML 1979 · pauseHTML 1985
-   attrsHTML 1993 · questList 2004 · journalTasksHTML 2026 · journalProfileHTML 2031 · journalItemsHTML 2083
-   journalEchoesHTML 2098 · journalCluesHTML 2106 · journalHTML 2112 · mapHTML 2119 · shopHTML 2122
-   renderModal 2130 · openHelp 2186 · openGallery 2187 · openPause 2188 · openMap 2189 · openJournal 2190
-   openShop 2191 · toggleBackpack 2192 · openBackpack 2196 · openPhone 2197 · openChatRoom 2203 · openMpLobby 2204
-   backpackHTML 2207 · chatHTML 2254 · openTVScene 2282 · openTVScene2 2295 · finishTV 2306 · openKuScene 2320
-   openKuScene2 2331 · finishKu 2343 · openMengTruthDialog 2356 · startNoLookEvent 2365 · openNoLookStep1 2374
-   openNoLookStep2 2385 · openNoLookStep3 2396 · finishNoLook 2407 · openDinnerScene 2420 · finishDinner 2450
-   talkXuqinDynamic 2459 · openDenScene 2471 · finishDen 2482 · openNeedleScene 2492 · finishNeedle 2503
-   handleYingClue 2514 · openYingGiftScene 2531 · finishYing 2542 · genMirrorSeq 2558 · openMirrorGame 2559
-   mirrorHTML 2563 · updateMirror 2572 · updateMirrorDom 2590 · mirrorPick 2599 · finishMirror 2626
-   trialHTML 2640 · openTrialModal 2649 · trialPick 2653 · finishTrial 2667 · openFinaleScene 2684
-   startXiaobaDuel 2696 · openFinaleScene2 2706 · finishFinale 2717 · openBlackBoxChoice 2728 · enterIndoor 2747
-   exitIndoor 2765 · indoorAction 2776 · handleInteract 2805 · interactNpc 2954 · talkMeng 2963
-   openActingScene 2978 · finishActing 2989 · talkJiangyi 2999 · talkWei 3006 · talkChangshou 3018 · talkHuang 3022
-   talkLixue 3035 · chatLixueSmall 3058 · reportMeng 3066 · reportForest 3075 · reportYing 3084 · reportFinal 3093
-   chooseEnding 3107 · showEnding 3113 · endingHTML 3128 · continueAfterEnding 3136 · closeEndingToTitle 3144
-   avatarDef 3156 · getAvatar 3157 · avatarModelReady 3158 · avatarAnimated 3159 · openAvatarPicker 3160
-   avatarHTML 3165 · avatarPreviewHTML 3172 · chooseAvatar 3192 · refreshAvatarDom 3204 · triggerPlayerEmote 3209
-   mpBeginGame 3220 · mpCurrentEvent 3228 · mpAdvice 3238 · mpMergePeerFlags 3251 · mpTradable 3263
-   mpStripItem 3266 · mpGrantItem 3282 · mpExecuteTrade 3298 · beginNewGame 3319 · startNewGame 3333
-   enterWorldFromIntro 3337 · continueGame 3352 · returnToTitle 3367 · enterApartmentFromReal 3379
-   exitToRealworld 3413 · handleModalKey 3514 · applyLookSensInput 3600 · toggleVoiceFromButton 3605
-   handleEndingAction 3613 · handleModalAction 3618 · teleport 3705 · setLook 3718 · lookBy 3723
-   completeRelic 3724 · getSaveInfo 3725 · window.__WMRS__ 3727 · boot 3752
+   clamp 100 · esc 101 · nl2br 102 · round 103 · getLookSens 128 · setLookSens 129 · calcLevel 137 · effectiveAttr 139
+   maxSanity 140 · levelTitle 141 · skillDef 142 · skillLevel 143 · unlockSkill 148 · skillName 149 · skillCooldownMs 150
+   cooldownLeft 155 · setCooldown 156 · charmDiscount 157 · charmHealBonus 158 · cookingHealBonus 159 · shopPrice 160
+   buffActive 167 · buffLeft 168 · playLevelUpFx 169 · playItemFx 176 · playPulseFx 182 · stageShake 188
+   playCine 189 · playCineOnce 190 · syncGrowth 191 · patchesCount 206 · patchById 207 · lightOn 208 · loadMeta 213
+   saveMeta 221 · hasSave 222 · saveGame 223 · loadGame 229 · sceneChoice 244 · showToast 248 · showBanner 257
+   showCaughtOverlay 267 · flashFade 274 · stairBlink 276 · formatTime 281 · formatClock 282 · locationInfo 284
+   updateTitleMeta 295 · resizeCanvas 309 · loop 315 · draw 321 · isDockedModal 347 · modalBlocksWorld 348
+   requestPointerLock 349 · releasePointerLock 357 · maybeResumePointerLock 362 · updatePointerHud 367
+   applyMouseLook 382 · update 418 · clearKeys 434 · gateOpen 439 · collidesAt 440 · pointBlocked 441 · hasLOS 442
+   computeThirdPersonCamera 444 · updateCamera 483 · isSprinting 492 · canOpenManagementPanel 502
+   watcherActive 573 · createWatchers 578 · syncWatchers 584 · resetWatchers 597 · setChaseState 598
+   chaseDrainMul 604 · childZoneMul 609 · updateWatchers 615 · tryButcherParry 687 · triggerCaught 700
+   triggerCollapse 712 · respawnToHome 726 · normAngle 740 · yawToPoint 741 · roomInfoAt 742 · tvSeatCheck 750
+   seatPlayerForTv 758 · startTvRitualLocal 763 · tvStage1Chosen 783 · triggerTvRiot 793 · cancelTvRitual 804
+   completeTvRitual 809 · updateTvRitual 820 · startHideEvent 869 · openDoorDeath 880 · triggerBrutalDeath 891
+   finishDeath 910 · triggerBlackboxPurge 929 · updateDangerEvents 956 · updateDangerPanel 996
+   handleDangerAction 1021 · resetDangerRuntime 1035 · updatePlaying 1049 · echoRevealed 1174 · isActive 1182
+   getLabel 1204 · isInteractableActiveById 1227 · nearestInteractable 1238 · interact 1265 · pickEcho 1285
+   damageMul 1299 · damageSanity 1315 · healSanity 1326 · markDoc 1327 · grantPatch 1335 · collectPatch 1345
+   itemDef 1353 · itemCount 1354 · ownedItemIds 1361 · isEquipped 1362 · nearestClosedGate 1363
+   ringPulseInfo 1369 · quickSlotInput 1394 · toggleEquip 1412 · grantActingBonus 1425 · useItem 1431
+   buyItem 1547 · toggleFlashlight 1555 · toggleCrouch 1559 · setViewMode 1561 · toggleViewMode 1575
+   ringState 1579 · playerDerivedStats 1594 · attrEffectSummary 1637 · derivedCardsHTML 1645 · allocateAttr 1657
+   upgradeSkill 1670 · assignSkillSlot 1683 · useSkill 1700 · useSkillSlot 1751 · pendingReports 1762
+   hasPendingReport 1771 · deepObjective 1772 · realObjective 1796 · getObjective 1807 · updateEquipHud 1809
+   cycleWeapon 1824 · updateHUD 1833 · updateVoiceTag 1902 · speakDialogLine 1908 · lineOf 1914
+   renderDialogLine 1915 · startDialog 1920 · updateDialog 1928 · advanceDialog 1937 · endDialog 1944
+   openModal 1959 · closeModal 1978 · showChoice 1992 · updateEventChip 1996 · collapseChoice 2004
+   restoreChoice 2013 · discardCollapsed 2021 · dismissDialog 2022 · openConfirm 2032 · modalHead 2034
+   choiceHTML 2037 · confirmHTML 2042 · helpHTML 2045 · galleryHTML 2058 · pauseHTML 2064 · attrsHTML 2072
+   questList 2084 · journalTasksHTML 2106 · journalProfileHTML 2111 · journalItemsHTML 2164
+   journalEchoesHTML 2179 · journalCluesHTML 2187 · journalHTML 2193 · mapHTML 2200 · shopHTML 2203
+   renderModal 2211 · openHelp 2267 · openGallery 2268 · openPause 2269 · openMap 2270 · openJournal 2271
+   openShop 2272 · toggleBackpack 2273 · openBackpack 2277 · openPhone 2278 · openChatRoom 2284 · openMpLobby 2285
+   backpackHTML 2288 · chatHTML 2335 · openTVScene 2363 · openTVScene2 2376 · finishTV 2387 · openKuScene 2401
+   openKuScene2 2412 · finishKu 2424 · openMengTruthDialog 2437 · startNoLookEvent 2446 · openNoLookStep1 2455
+   openNoLookStep2 2466 · openNoLookStep3 2477 · finishNoLook 2488 · openDinnerScene 2501 · finishDinner 2531
+   talkXuqinDynamic 2540 · openDenScene 2552 · finishDen 2563 · openNeedleScene 2573 · finishNeedle 2584
+   handleYingClue 2595 · openYingGiftScene 2612 · finishYing 2623 · genMirrorSeq 2639 · openMirrorGame 2640
+   mirrorHTML 2644 · updateMirror 2653 · updateMirrorDom 2671 · mirrorPick 2680 · finishMirror 2707
+   trialHTML 2721 · openTrialModal 2730 · trialPick 2734 · finishTrial 2748 · openFinaleScene 2765
+   startXiaobaDuel 2777 · openFinaleScene2 2787 · finishFinale 2798 · openBlackBoxChoice 2809 · enterIndoor 2828
+   exitIndoor 2846 · indoorAction 2857 · handleInteract 2886 · interactNpc 3035 · talkMeng 3044
+   openActingScene 3059 · finishActing 3070 · talkJiangyi 3080 · talkWei 3087 · talkChangshou 3099 · talkHuang 3103
+   talkLixue 3116 · chatLixueSmall 3139 · reportMeng 3147 · reportForest 3156 · reportYing 3165 · reportFinal 3174
+   chooseEnding 3188 · showEnding 3194 · endingHTML 3209 · continueAfterEnding 3217 · closeEndingToTitle 3225
+   avatarDef 3237 · getAvatar 3238 · avatarModelReady 3239 · avatarAnimated 3240 · openAvatarPicker 3241
+   avatarHTML 3246 · avatarPreviewHTML 3253 · chooseAvatar 3273 · refreshAvatarDom 3285 · triggerPlayerEmote 3290
+   mpBeginGame 3301 · mpCurrentEvent 3309 · mpAdvice 3319 · mpMergePeerFlags 3332 · mpTradable 3344
+   mpStripItem 3347 · mpGrantItem 3363 · mpExecuteTrade 3379 · beginNewGame 3400 · startNewGame 3414
+   enterWorldFromIntro 3418 · continueGame 3433 · returnToTitle 3448 · enterApartmentFromReal 3460
+   exitToRealworld 3497 · handleModalKey 3599 · applyLookSensInput 3685 · toggleVoiceFromButton 3690
+   handleEndingAction 3698 · handleModalAction 3703 · teleport 3790 · setLook 3803 · lookBy 3808
+   completeRelic 3809 · getSaveInfo 3810 · window.__WMRS__ 3812 · boot 3837
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -104,7 +106,7 @@
   // 状态
   // ============================================================
   let state = newState();
-let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, chase: false, invulnT: 0, collapseCd: 0, heartbeatT: 0, stepT: 0, hudT: 0, gateHintT: 0, lastFloor: 0, wasLightOn: false, wantResumeLock: false, buffs: {}, decoy: null, stunUntil: 0, parryReadyAt: 0, guardUntil: 0, revealUntil: 0, regenT: 0, ringPulse: null, chatNotified: false,
+let runtime = { quickSelected: null, cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, chase: false, invulnT: 0, collapseCd: 0, heartbeatT: 0, stepT: 0, hudT: 0, gateHintT: 0, lastFloor: 0, wasLightOn: false, wantResumeLock: false, buffs: {}, decoy: null, stunUntil: 0, parryReadyAt: 0, guardUntil: 0, revealUntil: 0, regenT: 0, ringPulse: null, chatNotified: false,
     // 危险临场系统状态
     tvRitual: null, tvGhost: null, hideEvent: null, dying: null, lastChaseAt: 0, eventGhost: null, noLook: null, dangerDirty: true, coopPeer: null, hidePoundT: 0, hideStayT: 0, deathCount: 0,
     // 视角与第三人称相机（cam3p 由 game.js 每帧计算：带墙体避障与高度限制）
@@ -1388,6 +1390,25 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     return { found: false, dist: 0, angle: 0, text: state.map === 'apartment' ? '楼道里没有鬼怪的回应——戒指只是微微发凉。' : '现实里没有鬼怪的回应——戒指只是微微发凉。' };
   }
   // 在背包或档案里切换三件饰品（天堂电影院工作证 / 教师工作证 / 被诅咒的合照）
+  // 快捷栏交互：第一次拿起/选中（不消耗），再次点击/按同一个键才真正使用；直接调用 useItem 的旧入口仍保持直接使用语义
+  function quickSlotInput(id, fromModal) {
+    const it = itemDef(id); if (!it) return { ok: false, reason: 'unknown' };
+    const hotKeys = { candle: 1, soup: 2, special: 3, ring: 4, talisman: 5 };
+    if (runtime.quickSelected === id) {
+      const res = useItem(id, fromModal);
+      if ((res && res.ok) || itemCount(id) <= 0) { runtime.quickSelected = null; try { updateEquipHud(); } catch (e) { __wdbg(e); } }
+      return res || { ok: true };
+    }
+    if (!it.usable) { try { A.ui('deny'); } catch (e) { __wdbg(e); } if (!fromModal) showToast(it.name + ' 不能直接使用', 'teal', it.effect); return { ok: false, reason: 'unusable' }; }
+    if (itemCount(id) <= 0) { try { A.ui('deny'); } catch (e) { __wdbg(e); } if (!fromModal) showToast(`没有${it.name}了`, 'red', id === 'candle' || id === 'soup' || id === 'special' ? '可在 1052 徐琴的灶台用香火兑换。' : '先找到它再说。'); return { ok: false, reason: 'empty' }; }
+    runtime.quickSelected = id;
+    runtime.heldVisual = id; runtime.heldVisualUntil = Date.now() + 15 * 60 * 1000;
+    try { A.ui('click'); } catch (e) { __wdbg(e); }
+    try { updateEquipHud(); } catch (e) { __wdbg(e); }
+    const keyHint = hotKeys[id] ? `（也可以先按 ${hotKeys[id]} 拿起，再按一次使用）` : '';
+    showToast('已拿起 · ' + it.name, 'teal', `物品已在手中，尚未消耗。再次点击这个快捷栏物品即可使用${keyHint}。`);
+    return { ok: true, selected: true };
+  }
   function toggleEquip(id, silent) {
     const it = itemDef(id); if (!it || !it.slot) return { ok: false };
     if (itemCount(id) <= 0) { A.ui('deny'); return { ok: false, reason: 'empty' }; }
@@ -1519,7 +1540,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     state.stats.itemsUsed = (state.stats.itemsUsed || 0) + 1;
     playItemFx(fx, it.glyph, msgTitle);
     showToast(msgTitle, kind, msgSub);
-    if (ok) { runtime.heldVisual = id; runtime.heldVisualUntil = Date.now() + 7000; }
+    if (ok) { runtime.heldVisual = id; runtime.heldVisualUntil = Date.now() + 7000; if (runtime.quickSelected === id) runtime.quickSelected = null; }
     saveGame(false); updateHUD(true);
     return { ok, id, message: msgTitle, detail: msgSub, consumed };
   }
@@ -1569,12 +1590,69 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 成长：属性加点 / 技能升级与技能槽 / 主动技能
   // ============================================================
+  // 当前代码的真实派生数值（属性面板/手记共用；与战斗、移速、暴击公式保持同一份口径）
+  function playerDerivedStats() {
+    const Rr = window.GameFusionRules;
+    const body = effectiveAttr('body'), brain = effectiveAttr('brain'), charm = effectiveAttr('charm'), luck = effectiveAttr('luck'), lv = calcLevel();
+    const safeBody = Math.max(0, body - 4);
+    const w = (Rr && Rr.getWeapon) ? Rr.getWeapon(state) : { def: { name: '徒手', damage: 4, durability: 0 } };
+    const def = w.def || { name: '徒手', damage: 4 };
+    const weaponBase = Number(def.damage) || 4;
+    let engDamage = 0, critChance = 0.02 + Math.max(0, luck - 1) * 0.012;
+    const bodyBonus = safeBody * 0.02;
+    let light = weaponBase, heavy = weaponBase * 1.85, lightCrit = light * 1.5, heavyCrit = heavy * 1.5;
+    try {
+      const rb = Rr.researchBonuses(state); engDamage = Number(rb.engDamage) || 0;
+      critChance = Rr.critChance(state);
+      const baseOpt = { rng: () => 0.999 };
+      light = Rr.playerAttackDamage(state, Object.assign({}, baseOpt, { forceCrit: false })).raw;
+      heavy = Rr.playerAttackDamage(state, Object.assign({}, baseOpt, { forceCrit: false, weaponMul: 1.85 })).raw;
+      lightCrit = Rr.playerAttackDamage(state, Object.assign({}, baseOpt, { forceCrit: true })).raw;
+      heavyCrit = Rr.playerAttackDamage(state, Object.assign({}, baseOpt, { forceCrit: true, weaponMul: 1.85 })).raw;
+    } catch (e) { __wdbg(e); }
+    const critMul = 1.5 + Math.max(0, luck - 9) * 0.005;
+    const bodyAtkPct = Math.round(bodyBonus * 100);
+    const researchPct = Math.round(engDamage * 1000) / 10;
+    const totalAtkPct = Math.round((bodyBonus + engDamage) * 1000) / 10;
+    const moveBonus = bodyBonus;
+    const movePct = Math.round(moveBonus * 100);
+    const apartmentBonus = lv >= 6 ? 0.10 : 0;
+    const staminaMax = 100 + Math.floor(safeBody);
+    const critPct = Math.round(critChance * 1000) / 10;
+    const drainMul = Math.max(0.55, 1 - Math.max(0, brain - 6) * 0.015) * (lv >= 4 ? 0.90 : 1);
+    const flashSave = Math.round((1 - drainMul) * 1000) / 10;
+    const mirrorWindow = Math.min(1.05, 0.58 + Math.max(0, brain - 6) * 0.035);
+    const flatReduce = Math.max(0, Math.floor((brain - 6) / 2));
+    const luckKeep = Math.max(0, Math.min(100, luck));
+    const zhaohunLv = skillLevel('zhaohun');
+    const zhaohunChance = zhaohunLv > 0 ? Math.min(95, 45 + (zhaohunLv - 1) * 10 + Math.max(0, luck)) : null;
+    const keySpecial = Math.round(Math.min(30, 10 + Math.max(0, luck) * 0.3) * 10) / 10;
+    const walkMps = Math.round(132 * (1 + moveBonus) * 0.04 * 10) / 10;
+    const indoorMps = Math.round(138 * (1 + moveBonus) * 0.025 * 10) / 10;
+    const aptPx = Math.round(165 * (1 + moveBonus) * (1 + apartmentBonus));
+    const sprintMps = Math.round(132 * (1 + moveBonus) * 1.48 * 0.04 * 10) / 10;
+    const chasePct = Math.min(50, Math.max(0, body - 4) * 2);
+    return { body, brain, charm, luck, lv, safeBody, weaponName: def.name || '徒手', weaponBase, engDamage, bodyAtkPct, researchPct, totalAtkPct, light, heavy, lightCrit, heavyCrit, critChance, critPct, critMul, moveBonus, movePct, apartmentBonus, walkMps, indoorMps, aptPx, sprintMps, staminaMax, flashSave, mirrorWindow, flatReduce, luckKeep, zhaohunChance, keySpecial, charmDisc: charmDiscount(), charmHeal: charmHealBonus(), chasePct, maxSanity: maxSanity() };
+  }
   function attrEffectSummary(k) {
-    const eff = effectiveAttr(k);
-    if (k === 'body') return `最大精神阈值 ${maxSanity()} · 移动速度 +${round(Math.max(0, eff - 4) * 2)}% · 被追精神流失 -${round(Math.min(50, Math.max(0, eff - 4) * 2))}%`;
-    if (k === 'brain') return `镜神展示时间 +${(Math.max(0, eff - 6) * 0.035).toFixed(3)} 秒 · 手电耗电 -${round(Math.min(45, Math.max(0, eff - 6) * 1.5))}% · 解谜失误减免 ${Math.max(0, Math.floor((eff - 6) / 2))} 点`;
-    if (k === 'charm') return `灶台全品已减免 ${charmDiscount()} 香火 · 安神汤/招牌菜额外恢复 +${charmHealBonus()} 精神`;
-    return `红烛不消耗概率 ${eff}% · 招魂成功率 +${eff}% · 钥匙暗格招牌菜概率 +${(Math.max(0, eff) * 0.3).toFixed(1)}%`;
+    const st = playerDerivedStats();
+    if (k === 'body') return `精神上限 ${st.maxSanity} · 近战伤害 +${st.bodyAtkPct}%（${st.weaponName} 轻击 ${st.light} / 重击 ${st.heavy}）· 移动速度 +${st.movePct}%（表世界约 ${st.walkMps} 米/秒）· 战斗体力上限 ${st.staminaMax} · 被追精神流失 -${st.chasePct}%`;
+    if (k === 'brain') return `手电省电 ${st.flashSave}% · 镜神展示 ${st.mirrorWindow.toFixed(2)} 秒 · 解谜/试炼失误减免 ${st.flatReduce} 点`;
+    if (k === 'charm') return `灶台全品减免 ${st.charmDisc} 香火 · 安神汤/招牌菜额外恢复 +${st.charmHeal} 精神`;
+    const z = st.zhaohunChance === null ? '未解锁' : st.zhaohunChance + '%';
+    return `暴击率 ${st.critPct}% · 暴击倍率 ×${st.critMul.toFixed(2)} · 红烛不消耗概率 ${st.luckKeep}% · 招魂成功率 ${z} · 钥匙暗格招牌菜概率 ${st.keySpecial}%`;
+  }
+  function derivedCardsHTML(st) {
+    st = st || playerDerivedStats();
+    const z = st.zhaohunChance === null ? '未解锁（需招魂技能）' : st.zhaohunChance + '%';
+    return `<div class="attrs-derived" aria-label="当前实际生效数值">
+      <div class="derived-card" data-stat="sanity"><span>精神上限</span><b>${st.maxSanity}</b><small>当前 ${round(state.sanity)} / ${st.maxSanity} · 体力每点 +6 · 居所/研发/Lv.5 另加</small></div>
+      <div class="derived-card" data-stat="stamina"><span>战斗体力上限</span><b>${st.staminaMax}</b><small>轻击 −15 · 重击 −30 · 格挡 −12/秒 · 闪避 −20 · 体力每点 +1</small></div>
+      <div class="derived-card wide" data-stat="melee"><span>近战攻击 · ${esc(st.weaponName)}（基础伤害 ${st.weaponBase}）</span><b>攻击加成 +${st.totalAtkPct}%</b><small>体力加成 +${st.bodyAtkPct}% ＋ 研发武器加成 +${st.researchPct}%</small><div class="derived-line"><span>轻击 <b>${st.light}</b></span><span>重击 <b>${st.heavy}</b></span><span>暴击轻击 <b>${st.lightCrit}</b></span><span>暴击重击 <b>${st.heavyCrit}</b></span></div></div>
+      <div class="derived-card" data-stat="crit"><span>暴击</span><b>${st.critPct}% / ×${st.critMul.toFixed(2)}</b><small>暴击率 · 暴击倍率（幸运影响）</small></div>
+      <div class="derived-card wide" data-stat="move"><span>移动速度 · 体力加成 +${st.movePct}%（步行 ×${(1 + st.moveBonus).toFixed(2)}）</span><b>表世界约 ${st.walkMps} 米/秒</b><small>室内约 ${st.indoorMps} 米/秒 · 公寓内 ${st.aptPx} px/s${st.apartmentBonus ? '（含 Lv.6 +10%）' : ''} · 奔跑约 ${st.sprintMps} 米/秒（×1.48）· 蹲行 ×0.52 起</small></div>
+      <div class="derived-card wide" data-stat="other"><span>脑力 / 幸运 / 魅力 · 已生效效果</span><b>省电 ${st.flashSave}% · 镜神 ${st.mirrorWindow.toFixed(2)} 秒 · 失误减免 ${st.flatReduce} 点</b><small>红烛保留 ${st.luckKeep}% · 招魂成功率 ${z} · 钥匙暗格 ${st.keySpecial}% · 灶台减免 ${st.charmDisc} 香火 · 食补 +${st.charmHeal} 精神</small></div>
+    </div>`;
   }
   function allocateAttr(k) {
     const def = D.ATTRS.find(a => a.id === k); if (!def) return { ok: false };
@@ -1734,6 +1812,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (nm) nm.textContent = w.def ? w.def.name : '徒手';
     if (du) du.textContent = w.id === 'bare' ? '—' : (w.dur || 0) + '/' + (w.def.durability || 0);
     for (const id of ['candle', 'soup', 'special', 'ring', 'talisman']) { const el = $('equipCount_' + id); if (!el) continue; let n = state.inventory[id] || 0; if (id === 'ring') n = state.equipped.ring === 'ring' ? 1 : 0; if (id === 'talisman') n = (state.flags.talisman_given && !state.flags.talisman_broken && state.equipped.amulet === 'talisman') ? 1 : 0; el.textContent = String(n); }
+    document.querySelectorAll('#equipBar .equip-item').forEach(el => { const on = runtime.quickSelected === el.dataset.item; el.classList.toggle('selected', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); const countEl = el.querySelector('b'); const n = Number((countEl && countEl.textContent) || 0); el.classList.toggle('zero', n <= 0); });
     const pop = $('equipPop');
     if (pop && !pop.classList.contains('hidden')) {
       const defs = (D.WEAPONS || {});
@@ -1748,7 +1827,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const list = [''].concat((state.weapons || []).filter(w => defs[w.id] && defs[w.id].damage > 0 && defs[w.id].kind !== 'relic' && w.dur > 0).map(w => w.uid));
     if (list.length <= 1) { showToast('没有其他可用武器', 'teal', '在背包的武器栏中装备或修理武器。'); return; }
     const cur = list.indexOf(state.equipped.weapon || ''); const next = list[(cur + (dir < 0 ? list.length - 1 : 1)) % list.length];
-    combat.equipWeapon(next); updateEquipHud();
+    runtime.quickSelected = null; combat.equipWeapon(next); updateEquipHud();
   }
 
   function updateHUD(force) {
@@ -1968,8 +2047,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>我的邻居们 · N</h4><p>搜索得零件，搜索或夜间异常后按 N 看便条。每晚可送礼、交委托各一次，信任满 20 可求助一次。1044 床边按 N 修门轴、台灯、抽屉或制作安神汤。离开公寓时结算，关系和修缮随个人存档保留。</p><p>3D 房内关门后按住 P 看猫眼。1044 床头柜前 K 拉开或关闭抽屉，O 拾取或检视照片，床右黑盒前 K 解锁。</p></div>
       <div class="help-block"><h4>活着的公寓</h4><p>靠近房间南侧衣柜或 1044 床按 Z，静止翻找两秒，搜刮会惊动巡夜者。H 躲入或离开，按住 L 屏息最多六秒。门边 G 开关门，C 蹲下可轻推；远离门按 G 向前投瓶。雨夜降低声响，回声放大声响，鬼吹灯后可按 F 重开。剧情危险时以事件面板为准。</p></div>
       <div class="help-block"><h4>继续游戏</h4><p>读档按存档中的闸门状态检查站位，位置被阻挡时返回该地图出生点。</p></div><div class="help-block"><h4>第一人称 3D 大世界</h4><p><b>点击画面锁定鼠标</b>：移动鼠标环视，<b>W/S</b> 前进/后退，<b>A/D</b> 横移，<b>Shift</b> 奔跑，<b>C</b> 蹲下。准星朝向目标按 <b>E</b> 交互。打开手记、地图、背包或对话时鼠标自动释放，关闭后自动重新锁定；若浏览器拒绝锁定，可按住左键拖动环视（暂停菜单可按 0.30×–2.50× 调鼠标灵敏度）。<b>X</b> 可收起事件面板或对话（顶部会出现提示条，世界不暂停、仍可 <b>WASD</b> 移动，再按 X 展开）；右侧停靠的选择面板可直接用鼠标或数字键 1–9 决定。按 <b>V</b>（或暂停菜单）可切换 <b>第一人称 / 第三人称</b>：第三人称下镜头位于角色后上方并自动避让墙体/家具，能看到自己当前选择的形象（荷花少女会播放真实骨骼动画）与动作，适合看角色与走位。</p></div>
-      <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜仍可按 <b>1/2/3</b> 快捷使用；<b>4</b> 释放戒指的「灵视脉冲」，<b>5</b> 握紧护身符。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
-      <div class="help-block"><h4>等级与可分配属性点</h4><p>完成六个主线里程碑依次升到 <b>Lv.1–7</b>，每次升级立刻获得 <b>2 点可分配属性点 + 1 点技能点</b>。在 <b>Tab 手记 → 档案</b> 里加点：<b>体力</b>提高精神上限、移速与抗追逐；<b>脑力</b>延长镜神展示时间、省电、减少解谜失误；<b>魅力</b>降低灶台价格、提高餐食恢复；<b>幸运</b>提高额外香火、红烛不消耗与招魂成功率。等级还会真实解锁：Lv.2 装备栏与加点、Lv.3 444 聊天室与回响感知 +15%、Lv.4 第二技能槽与省电、Lv.5 精神上限 +10 与冷却 -10%、Lv.6 公寓缓慢回神与移速、Lv.7 全属性 +2。</p></div>
+      <div class="help-block"><h4>背包与全部道具</h4><p>按 <b>B</b>（或点 HUD 上的「背包」）打开背包：消耗品、装备、奇物、拼图分栏陈列。红烛、安神汤、招牌菜对应快捷栏 <b>1/2/3</b>，<b>4</b> 是戒指「灵视脉冲」，<b>5</b> 是护身符：<b>点击快捷栏或按数字键第一次只拿起选中（不消耗），再点一次/再按同一键才实际使用</b>；选中时手里会显示物品并高亮该格。房东的戒指/钥匙、人蛹、护身符、工作证、合照、鱼缸、课后作业、剧本都有实际效果：读冷却、看方位、临时开闸门、掷饵引鬼、增伤减伤、换取香火等。</p></div>
+      <div class="help-block"><h4>等级与可分配属性点</h4><p>完成六个主线里程碑依次升到 <b>Lv.1–7</b>，每次升级立刻获得 <b>2 点可分配属性点 + 1 点技能点</b>。按 <b>U</b> 打开属性加点面板（或在 <b>Tab 手记 → 档案</b> 里加点）：面板会显示由当前属性、武器与研发实时换算的<b>具体数值</b>（当前武器轻击/重击/暴击伤害、攻击加成百分比、步行/奔跑米每秒、精神与战斗体力上限、暴击率等），每次加点立刻刷新。<b>体力</b>提高精神上限、近战伤害（每点 +2%）、战斗体力、移速与抗追逐；<b>脑力</b>延长镜神展示时间、省电、减少解谜失误；<b>魅力</b>降低灶台价格、提高餐食恢复；<b>幸运</b>提高额外香火、红烛不消耗与招魂成功率。等级还会真实解锁：Lv.2 装备栏与加点、Lv.3 444 聊天室与回响感知 +15%、Lv.4 第二技能槽与省电、Lv.5 精神上限 +10 与冷却 -10%、Lv.6 公寓缓慢回神与移速、Lv.7 全属性 +2。</p></div>
       <div class="help-block"><h4>四项主动 / 被动技能</h4><p>按 <b>Q</b> 释放技能槽一，达到 Lv.4 后按 <b>R</b> 释放技能槽二；可在档案的「技能」面板用技能点把演技、厨艺、捉迷藏、镜神的祝福、孩子王、招魂、触摸灵魂、午夜屠夫从 Lv.1 强化到 Lv.3，并把主动技能装进 Q/R 槽。演技=入戏降察觉；厨艺=耗 1 香火回精神；招魂=概率得香火、显形回响、震慑无面鬼；触摸灵魂=回精神并震慑；午夜屠夫=加速与被抓时反震。</p></div>
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>先运行「开始联机.bat」。打开标题界面「联机模式 · 双人」会自动搜索同一局域网里运行本游戏的附近设备：一方点「让附近设备找到我」，另一方在「附近设备」列表点「⚡ 一键匹配」即直接配对并一起进入游戏；也可仍用「4 位房间号」手动创建/加入（手动创建的房间也会出现在附近设备的「一键加入」里）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：全量台词由 MiMo 语音合成预先配音、随仓库离线打包（每个角色有专属音色与情绪表演，听得出是谁在说、也听得出他在怕还是在疼）；<b>旁白（叙述文字）只显示不出声</b>，只给人物要说的话配音（整句都是引号对白的人物原话仍会播）。台词表以外的句子回退到浏览器内置中文语音合成，再没有就降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
@@ -1992,12 +2071,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ---------- 属性加点面板（H / HUD「属性」） ----------
   function attrsHTML() {
     const lv = calcLevel(), p = state.progress || {}, pts = p.attrPoints || 0;
+    const st = playerDerivedStats();
     const rows = D.ATTRS.map(a => {
       const base = state.attrs[a.id], cur = effectiveAttr(a.id), bonus = cur - base, maxed = base >= a.max, dis = pts < 1 || maxed;
       return `<div class="attrs-row"><div class="alloc-glyph">${a.glyph}</div><div class="attrs-info"><strong>${esc(a.name)} <b>${cur}</b><small>基础 ${base}${bonus ? ' · 加成 +' + bonus : ''} · 上限 ${a.max}${maxed ? ' · 已满' : ''}</small></strong><p>${esc(attrEffectSummary(a.id))}</p></div><button class="attr-plus" data-action="attr-plus" data-attr="${a.id}" ${dis ? 'disabled' : ''} title="消耗 1 点可分配属性点：${esc(a.desc)}">+1</button></div>`;
     }).join('');
     return modalHead('成长 · 属性加点', '韩非 · 身体与意识', `Lv.${lv} ${levelTitle(lv)} · 可分配属性点 ${pts} · 已分配 ${state.stats.attrAllocated || 0} 点 · 每次升级 +2 属性点`, true) +
-      `<div class="modal-body attrs-panel"><div class="attrs-hero"><b>剩余属性点</b><em id="attrsLeft">${pts}</em><small>${lv < 2 ? '完成「看电视」升到 Lv.2 后可获得首批 2 点属性点。' : (pts > 0 ? '点右侧 +1 会立刻扣除 1 点并永久提升对应属性，自动写入存档。' : '属性点已分配完。继续推进剧情升级（每次升级 +2 属性点）会获得新的点数；已加属性已经生效。')} 体力影响最大精神/移动速度/被追减伤；脑力影响手电续航/解谜；魅力影响灶台折扣/恢复；幸运影响暴击/掉落/保留物品。</small></div><div class="attrs-list">${rows}</div><div class="attrs-foot"><span>技能点：<b>${p.skillPoints || 0}</b> · 技能树与等级特权可在手记 → 档案中查看。</span><button class="ghost-btn small" data-action="open-journal-from-pause">打开手记</button><button class="solid-btn small" data-action="resume">完成，继续探索</button></div></div>`;
+      `<div class="modal-body attrs-panel"><div class="attrs-hero"><b>剩余属性点</b><em id="attrsLeft">${pts}</em><small>${lv < 2 ? '完成「看电视」升到 Lv.2 后可获得首批 2 点属性点。' : (pts > 0 ? '点右侧 +1 会立刻扣除 1 点并永久提升对应属性，自动写入存档。' : '属性点已分配完。继续推进剧情升级（每次升级 +2 属性点）会获得新的点数；已加属性已经生效。')} 体力影响最大精神/移动速度/被追减伤；脑力影响手电续航/解谜；魅力影响灶台折扣/恢复；幸运影响暴击/掉落/保留物品。</small></div><div class="attrs-list">${rows}</div>${derivedCardsHTML(st)}<div class="attrs-foot"><span>技能点：<b>${p.skillPoints || 0}</b> · 技能树与等级特权可在手记 → 档案中查看。</span><button class="ghost-btn small" data-action="open-journal-from-pause">打开手记</button><button class="solid-btn small" data-action="resume">完成，继续探索</button></div></div>`;
   }
 
   // ---------- 手记 ----------
@@ -2070,6 +2150,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       return `<div class="skill-card ${unlocked ? '' : 'locked'} ${eq ? 'equipped' : ''}"><div class="skill-glyph">${def.glyph}</div><div class="skill-info"><strong>${esc(unlocked ? cur.name : def.name)} ${unlocked ? `<small>Lv.${sl}/${def.levels.length}</small>` : '<small>未解锁</small>'}${eq ? `<small>已装备 ${inSlot === 0 ? 'Q' : 'R'}</small>` : ''}</strong><p>${esc(desc)}</p></div><div class="skill-actions">${actions || '<span style="font-size:10px;color:rgba(180,200,205,.5)">被动生效</span>'}</div></div>`;
     }).join('');
     return `<h3 class="jc-title">韩非 · 游戏档案</h3><p class="jc-sub">“编号0000，权限等级00000。初代管理员账号已激活。”——你一直没弄清楚，为什么选中你。</p><div class="attr-grid">${attrHTML}</div>
+      <div class="jc-section"><h4>当前实际生效数值（由属性 / 武器 / 研发实时换算）</h4>${derivedCardsHTML()}</div>
       <div class="jc-section"><h4>成长 · 等级特权与属性加点</h4>
         <div class="growth-box"><div class="growth-head"><span><b>Lv.${lv} ${esc(levelTitle(lv))}</b>可分配属性点 <em id="attrPtsLeft">${p.attrPoints || 0}</em> · 技能点 <em id="skillPtsLeft">${p.skillPoints || 0}</em></span><span style="font-size:11px;color:rgba(185,204,208,.55)">每次升级 +2 属性点 · +1 技能点</span></div>
         <div class="alloc-grid">${allocRows}</div>
@@ -3388,7 +3469,10 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     flashFade(); A.ui('open');
     resetDangerRuntime();
     const first = !state.flags.visited_apt;
-    state.night = { doors: {}, searched: {}, bottles: state.night.bottles };
+    // 刚进入里世界时所有房间门默认关闭：玩家在 1044 屋内是安全的，按 G 可开门；鬼不能直接穿过关闭的房门扑进来
+    const closedDoors = {};
+    for (let f = 1; f <= 10; f++) for (const dx of [330, 900]) closedDoors[f + ':' + dx] = true;
+    state.night = { doors: closedDoors, searched: {}, bottles: state.night.bottles };
     window.GameNeighbors.start(state);
     if (fusion) fusion.onEnterApartment(state, runtime);
     state.map = 'apartment'; state.indoorId = null; state.indoorReturn = null;
@@ -3413,6 +3497,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function exitToRealworld(opts) {
     opts = opts || {};
     if (ui.modal) closeModal(true); if (ui.dialog) { dialogBox.classList.add('hidden'); ui.dialog = null; }
+    if (ui.screen === 'dialog') ui.screen = 'playing'; // 强制从里世界退出时（含初入开场对话未关）不能让界面停留在对话态，否则之后键鼠交互全部失效
     resetDangerRuntime();
     flashFade(); A.ui('close');
     state.lastApt = { x: state.player.x, y: state.player.y };
@@ -3497,11 +3582,11 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     else if (code === 'BracketLeft') cycleWeapon(-1);
     else if (code === 'BracketRight') cycleWeapon(1);
     else if (code === 'Escape') openPause();
-    else if (code === 'Digit1' || code === 'Numpad1') useItem('candle', false);
-    else if (code === 'Digit2' || code === 'Numpad2') useItem('soup', false);
-    else if (code === 'Digit3' || code === 'Numpad3') useItem('special', false);
-    else if (code === 'Digit4' || code === 'Numpad4') useItem('ring', false);
-    else if (code === 'Digit5' || code === 'Numpad5') useItem('talisman', false);
+    else if (code === 'Digit1' || code === 'Numpad1') quickSlotInput('candle', false);
+    else if (code === 'Digit2' || code === 'Numpad2') quickSlotInput('soup', false);
+    else if (code === 'Digit3' || code === 'Numpad3') quickSlotInput('special', false);
+    else if (code === 'Digit4' || code === 'Numpad4') quickSlotInput('ring', false);
+    else if (code === 'Digit5' || code === 'Numpad5') quickSlotInput('talisman', false);
   });
   window.addEventListener('keyup', e => { ui.keys[e.code] = false; if (driving) { try { driving.keyUp(e.code); } catch (e) { __wdbg(e); } } });
   window.addEventListener('wheel', e => {
@@ -3572,8 +3657,8 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'open-last-loss': if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'deathLoss', loss: state.fusion.lastLoss }); break;
       case 'drive-exit': if (driving) driving.tryExit(); break;
       case 'equip-open': { const p = $('equipPop'); if (p) { p.classList.toggle('hidden'); updateEquipHud(); } break; }
-      case 'equip-pick': { if (combat) combat.equipWeapon(btn.dataset.uid || ''); const p = $('equipPop'); if (p) p.classList.add('hidden'); updateHUD(true); break; }
-      case 'quick-item': useItem(btn.dataset.item); break;
+      case 'equip-pick': { runtime.quickSelected = null; if (combat) combat.equipWeapon(btn.dataset.uid || ''); const p = $('equipPop'); if (p) p.classList.add('hidden'); updateHUD(true); break; }
+      case 'quick-item': quickSlotInput(btn.dataset.item); break;
       case 'open-backpack': openBackpack(); break;
       case 'open-attrs': if (ui.screen === 'playing' && !ui.modal && !ui.dialog) openModal({ type: 'attrs' }); break;
       case 'open-taxi': openPhone(true); break;
@@ -3732,9 +3817,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     openDayPlan() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'dayplan' }); }, openFusionModal(type) { if (ui.screen === 'playing' && !ui.modal) openModal({ type }); }, openAttrs() { if (ui.screen === 'playing' && !ui.modal) openModal({ type: 'attrs' }); },
     spawnEnemy(id, x, y, opts) { return combat ? combat.spawnEnemy(id, x, y, opts) : null; }, startXiaobaDuel, triggerBlackboxPurge,
     openBackpack, toggleBackpack, closeModal, openChatRoom, allocateAttr, upgradeSkill, assignSkillSlot, useSkill, useSkillSlot, toggleEquip, itemCount, itemDef, ownedItemIds,
-    maxSanity, effectiveAttr, skillLevel, skillName, shopPrice, syncGrowth, playCine, playCineOnce, ringPulseInfo,
+    maxSanity, effectiveAttr, skillLevel, skillName, shopPrice, syncGrowth, derivedStats: playerDerivedStats, playCine, playCineOnce, ringPulseInfo,
     damageSanity, damageMul, chaseDrainMul, cooldownLeft, setCooldown, isEquipped, toggleVoice: toggleVoiceFromButton,
-    showChoice, collapseChoice, restoreChoice, dismissDialog, handleEndingAction, continueAfterEnding,
+    showChoice, collapseChoice, restoreChoice, dismissDialog, handleEndingAction, continueAfterEnding, quickSlotInput,
     startTvRitualLocal, tvStage1Chosen, triggerTvRiot, cancelTvRitual, completeTvRitual, triggerBrutalDeath, finishDeath, openDoorDeath, startHideEvent,
     updateDangerEvents, updateDangerPanel, handleDangerAction, resetDangerRuntime, startNoLookEvent, openTVScene2,
     showToast, openAvatarPicker, chooseAvatar, getAvatar, avatarModelReady, avatarDef, avatarPreviewHTML, triggerPlayerEmote, toggleViewMode, setViewMode, computeThirdPersonCamera, mpBeginGame, mpCurrentEvent, mpAdvice, mpMergePeerFlags, mpTradable, mpExecuteTrade, openMpLobby, refreshAvatarDom,

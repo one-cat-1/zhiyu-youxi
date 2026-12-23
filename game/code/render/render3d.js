@@ -4,28 +4,28 @@
    公寓每层在 Y 轴堆叠，1F 在 Y=0，层高 3.3m；楼梯井每层有折返直跑楼梯。
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：2340 行 · 分区 5 · 小节 12 · 函数 68
+   行号：2341 行 · 分区 5 · 小节 12 · 函数 68
    ── 分区 ──────────────────────────────────────────────────────
-   玩家手持物与攻击手臂：所有形象共用；武器/道具真实握在手上 478 · 表世界 · 新沪老城区（第一人称 3D 大世界） 580
-   ---------- 表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 ---------- 582
-   融合版 3D 城区：道路、建筑、公园、路灯、车流、行人与可驾驶车辆 1085 · 引擎核心 1688
+   玩家手持物与攻击手臂：所有形象共用；武器/道具真实握在手上 478 · 表世界 · 新沪老城区（第一人称 3D 大世界） 581
+   ---------- 表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 ---------- 583
+   融合版 3D 城区：道路、建筑、公园、路灯、车流、行人与可驾驶车辆 1086 · 引擎核心 1689
    ── 小节 ──────────────────────────────────────────────────────
    比例与坐标 39 · 材质缓存 66 · 几何缓存 91 · 程序化 Canvas 贴图 119 · 文字招牌 / 海报 210 · 低多边形人物 252
-   玩家初始内置模型（按 4 套参考形象的配色/轮廓用 makePerson 生成的低模；混元3D GLB 就绪后自动替换） 431 · 公共：动态交互标记 555
-   表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 582 · NPC 1508 · 双人联机：队友名牌 / 地面标记 / 混元3D GLB 模型 1893
-   第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 2081
+   玩家初始内置模型（按 4 套参考形象的配色/轮廓用 makePerson 生成的低模；混元3D GLB 就绪后自动替换） 431 · 公共：动态交互标记 556
+   表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 583 · NPC 1509 · 双人联机：队友名牌 / 地面标记 / 混元3D GLB 模型 1894
+   第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 2082
    ── 函数 ──────────────────────────────────────────────────────
    clamp 45 · hash 46 · aptZone 48 · aptElevAt 52 · fp 59 · apos 61 · rpos 62 · ipos 64 · lam 74 · bas 79
    phong 84 · lamTrans 87 · boxGeo 93 · cylGeo 94 · sphGeo 95 · box 98 · cyl 101 · sph 104 · plane 107 · floorPlane 110
    canvasTex 120 · mulberry 124 · grain 140 · relief 148 · clad 154 · moldings 169 · floorMat 183 · signTexture 213
    signMesh 234 · glowSprite 241 · makeMarker 246 · makePerson 255 · findByName 475 · makeHeldItemMesh 480
-   makeHeldRig 511 · setRigItem 522 · heldDisplayId 530 · poseRig 537 · buildInteractMarkers 556
-   buildEchoMarkers 569 · ensureScene 1698 · tuneResolution 1753 · captureShare 1776 · freezeStaticTransforms 1783
-   applyCameraLighting 1793 · ensureBuilt 1799 · init 1806 · setCameraFromState 1812 · makePeerTag 1895
-   tryEmbeddedAvatar 1906 · loadAvatarGltf 1935 · getPeerTemplate 1951 · jumpLift 1978 · isOneShotClip 1983
-   pickPlayerClip 1984 · updatePeerLayer 1999 · updateSelfLayer 2082 · update 2155 · updateHeldVisuals 2193
-   spawnDamageNumber 2222 · updateDamageNumbers 2234 · updateEnemyLabels 2251 · render 2297 · worldPos 2325
-   enterIndoor 2326 · getRealDynamics 2328 · window.Game3D 2329 · window.Game3DKit 2333
+   makeHeldRig 511 · setRigItem 522 · heldDisplayId 530 · poseRig 538 · buildInteractMarkers 557
+   buildEchoMarkers 570 · ensureScene 1699 · tuneResolution 1754 · captureShare 1777 · freezeStaticTransforms 1784
+   applyCameraLighting 1794 · ensureBuilt 1800 · init 1807 · setCameraFromState 1813 · makePeerTag 1896
+   tryEmbeddedAvatar 1907 · loadAvatarGltf 1936 · getPeerTemplate 1952 · jumpLift 1979 · isOneShotClip 1984
+   pickPlayerClip 1985 · updatePeerLayer 2000 · updateSelfLayer 2083 · update 2156 · updateHeldVisuals 2194
+   spawnDamageNumber 2223 · updateDamageNumbers 2235 · updateEnemyLabels 2252 · render 2298 · worldPos 2326
+   enterIndoor 2327 · getRealDynamics 2329 · window.Game3D 2330 · window.Game3DKit 2334
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -528,6 +528,7 @@
     if (mesh) { mesh.scale.setScalar(rig.firstPerson ? 1 : .95); if (['candle','soup','special','ring','talisman','goldfish','bottle','cursed_photo','film_script','cinema_pass','teacher_pass'].includes(id)) mesh.rotation.z = rig.firstPerson ? -.35 : -.5; rig.anchor.add(mesh); }
   }
   function heldDisplayId(state, runtime) {
+    if (runtime && runtime.quickSelected) return runtime.quickSelected; // 快捷栏先拿起、再点使用期间，手里一直显示选中物品
     if (runtime && runtime.heldVisual && runtime.heldVisualUntil > Date.now()) return runtime.heldVisual;
     if (!state) return '';
     const inst = (state.weapons || []).find(w => w.uid === (state.equipped && state.equipped.weapon));

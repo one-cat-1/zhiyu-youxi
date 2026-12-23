@@ -36,17 +36,17 @@ try {
   check(wheels.traffic.every(w => w.isGroup && Math.abs(w.x) < .01 && Math.abs(w.childX - Math.PI / 2) < .01 && w.spokes >= 2) && wheels.taxi.isGroup && Math.abs(wheels.taxi.childX - Math.PI / 2) < .01 && wheels.taxi.spokes >= 2 && wz1.traffic !== wz0.traffic, '车轮改为轮毂枢轴：轮胎轴向正确（绕车宽轴），旋转只作用在轮毂枢轴上（不再横着甩动），轮辐/出租车车轮随时间真实滚动', { wheels, before: wz0, after: wz1 });
 
   log('\n=== 3. 室内 NPC：居民/店员站在柜台旁，按 E 对话开启对应经营面板 ===');
-  const npcSamples = [['home', 'estate'], ['market', 'shop-store'], ['garage', 'vehicle'], ['little_theater', 'career'], ['clinic', 'archive']];
+  const npcSamples = [['xfl_a', 'estate'], ['market', 'shop-store'], ['garage', 'vehicle'], ['little_theater', 'career'], ['clinic', 'archive']];
   const npcRes = [];
   for (const [id, panel] of npcSamples) {
     await ev(`(()=>{const w=__WMRS__; w.closeModal(true); if(w.ui.dialog) w.dismissDialog(); w.enterIndoor(${JSON.stringify(id)}); return 1;})()`); await waitFor(`!!(Game3D.engine.built.indoor && Game3D.engine.built.indoor.interior.id === ${JSON.stringify(id)})`, 5000); await sleep(120);
-    const placed = await ev(`(()=>{const w=__WMRS__,I=GameData.INTERIORS[${JSON.stringify(id)}],h=(I.hotspots||[]).find(x=>x.npc); if(!h) return null; w.state.player.x=h.x; w.state.player.y=h.y+55; w.state.player.yaw=0; w.state.player.dirX=0; w.state.player.dirY=-1; w.updateHUD(true); return {npc:true,label:h.label,role:h.role,townfolk:(Game3D.engine.built.indoor.dyn.townfolk||[]).length};})()`);
+    const placed = await ev(`(()=>{const w=__WMRS__,I=GameData.INTERIORS[${JSON.stringify(id)}],h=(I.hotspots||[]).find(x=>x.npc&&x.panel===${JSON.stringify(panel)}); if(!h) return null; w.state.player.x=h.x; w.state.player.y=h.y+55; w.state.player.yaw=0; w.state.player.dirX=0; w.state.player.dirY=-1; w.updateHUD(true); return {npc:true,label:h.label,role:h.role,townfolk:(Game3D.engine.built.indoor.dyn.townfolk||[]).length};})()`);
     await sleep(180); await page.press('KeyE', 'e'); await sleep(220);
     const got = await ev(`(()=>{const w=__WMRS__,toast=document.getElementById('toasts').textContent; return {modal:w.ui.modal&&w.ui.modal.type,greet:toast.includes('对话 ·')};})()`);
     npcRes.push({ id, panel, placed, got });
     await ev(`(()=>{const w=__WMRS__; if(w.ui.modal) w.closeModal(true); if(w.ui.dialog) w.dismissDialog(); return 1;})()`);
   }
-  check(npcRes.every(x => x.placed && x.placed.label && x.placed.townfolk >= 1 && x.got.modal === x.panel && x.got.greet), '5 类代表性室内（出租屋/古玩市场/车行/小剧场/诊所）均有实体 NPC，靠近按 E 弹出符合身份的对话问候并打开对应经营面板', npcRes);
+  check(npcRes.every(x => x.placed && x.placed.label && x.placed.townfolk >= 1 && x.got.modal === x.panel && x.got.greet), '5 类代表性室内（幸福里居民楼/古玩市场/车行/小剧场/诊所）均有实体 NPC，靠近按 E 弹出符合身份的对话问候并打开对应经营面板', npcRes);
 
   log('\n=== 4. 畅通导航详细地图 + 我的位置实时更新 + 文字路线 ===');
   await ev(`(()=>{const w=__WMRS__; if(w.ui.modal) w.closeModal(true); if(w.ui.dialog) w.dismissDialog(); if(w.state.map==='indoor') w.exitIndoor(); w.state.map='realworld'; w.state.player.x=1200; w.state.player.y=1000; w.state.player.yaw=1.2; w.state.player.dirX=-Math.sin(1.2); w.state.player.dirY=-Math.cos(1.2); w.state.worldMinutes=13*60; w.state.career.cash=800; w.phone.view.pickupId='clinic'; w.phone.view.destId='station'; w.phone.view.step='explore'; w.phone.view.mode='taxi'; w.updateHUD(true); return 1;})()`); await sleep(300);

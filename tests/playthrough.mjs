@@ -264,8 +264,11 @@ try {
   await page.press('Escape', 'Escape'); await sleep(180);
   // 使用红烛测试：先把烛光耗低
   await ev('window.__WMRS__.state.battery = 10; window.__WMRS__.state.flashlight = true; window.__WMRS__.updateHUD(true)');
+  await page.press('Digit1', '1'); await sleep(180);
+  const selectedOnly = await ev('({battery:window.__WMRS__.state.battery, selected:window.__WMRS__.runtime.quickSelected, candle:window.__WMRS__.state.inventory.candle})');
+  check(selectedOnly.battery < 10.8 && selectedOnly.selected === 'candle', '按 1 第一次只拿起红烛并选中，不立即消耗');
   await page.press('Digit1', '1'); await sleep(220);
-  check(await ev('window.__WMRS__.state.battery') >= 89, '按1使用红烛，烛光 +80');
+  check(await ev('window.__WMRS__.state.battery') >= 89, '已选中红烛后再按 1 才使用，烛光 +80');
   // 2F 第一块拼图
   await tp(350, 5120); n = await near(); check(n && n.id === 'patch_1021', '二楼储物间可搜寻第一块拼图', n);
   await pressE(); await sleep(180); await advanceDialog(); await sleep(200);
