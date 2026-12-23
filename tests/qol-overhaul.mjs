@@ -67,10 +67,11 @@ try {
   const blockedAct = await ev(`(()=>{const w=__WMRS__,s=w.state; w.closeModal(true); const before={cash:s.career.cash,tier:s.realEstate.rentalTier}; w.fusion.handleAction({dataset:{op:'rental-upgrade'}},{type:'estate'}); return {before,cash:s.career.cash,tier:s.realEstate.rentalTier,toast:document.getElementById('toasts').textContent.slice(-140)};})()`);
   check(blockedAct.tier === 0 && blockedAct.cash === blockedAct.before.cash && blockedAct.toast.includes('前往'), '现实世界直接派发「出租屋改造」被拒绝：不改置业、不扣现金，并提示前往对应房屋', blockedAct);
   // 点今日待办的事业「前往」→ 真实进入小剧场室内；室内打开事业面板，且其它标签只给前往引导
-  await page.press('KeyY', 'y'); await sleep(220); await clickJS('.fu-card-btn[data-op="guide"][data-modal="career"]'); await sleep(380);
-  await waitFor(`!!(Game3D.engine.built.indoor && Game3D.engine.built.indoor.interior.id==='little_theater')`, 4000);
-  const guided = await ev(`(()=>{const w=__WMRS__,s=w.state; return {modal:w.ui.modal&&w.ui.modal.type,map:s.map,indoorId:s.indoorId,built:Game3D.engine.built.indoor&&Game3D.engine.built.indoor.interior.id};})()`);
-  check(guided.modal === null && guided.map === 'indoor' && guided.indoorId === 'little_theater' && guided.built === 'little_theater', '在今日待办点「演员事业」只会引导进入小剧场 3D 室内（不直接弹经营面板）', guided);
+  await page.press('KeyY', 'y'); await sleep(220); await clickJS('.fu-card-btn[data-op="guide"][data-modal="career"]'); await sleep(420);
+  const guided = await ev(`(()=>{const w=__WMRS__,s=w.state; return {modal:w.ui.modal&&w.ui.modal.type,map:s.map,indoorId:s.indoorId,app:w.phone&&w.phone.view.app,step:w.phone&&w.phone.view.step,dest:w.phone&&w.phone.view.destId,search:!!document.getElementById('phoneNavSearch'),mapEl:!!document.querySelector('.nav-map')};})()`);
+  check(guided.modal === 'phone' && guided.map === 'realworld' && guided.indoorId === null && guided.app === 'nav' && guided.step === 'explore' && guided.dest === 'civic' && guided.search && guided.mapEl, '点「演员事业」不再传送：打开畅通导航并把目的地区域定位到文化街口（小剧场所在），人留在原地', guided);
+  // BUILD 4.9：面板本身仍要求在对应房屋内办理——手动走到小剧场室内再开面板
+  await ev(`(()=>{const w=__WMRS__; w.closeModal(true); w.enterIndoor('little_theater');})()`); await sleep(320);
   await ev(`__WMRS__.openFusionModal('career')`); await sleep(220);
   const insideCareer = await ev(`(()=>{const w=__WMRS__; return {type:w.ui.modal&&w.ui.modal.type,activeTab:!!document.querySelector('.fu-tab.active')&&document.querySelector('.fu-tab.active').textContent.includes('事业'),guideTabs:[...document.querySelectorAll('.fu-tab.guide')].map(b=>b.dataset.modal),directTabs:document.querySelectorAll('.fu-tab[data-op="open"]').length,audition:!!document.querySelector('.fu-exp[data-op="audition"]')};})()`);
   check(insideCareer.type === 'career' && insideCareer.activeTab && insideCareer.audition && insideCareer.guideTabs.includes('estate') && insideCareer.guideTabs.includes('vehicle') && insideCareer.directTabs === 0, '进入小剧场室内后可打开演员事业面板并看到真实试镜按钮；面板内其它标签都变成「前往对应房屋」引导（不能原地切换办理）', insideCareer);

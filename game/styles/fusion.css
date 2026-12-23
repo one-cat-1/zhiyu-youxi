@@ -610,3 +610,34 @@
 .nav-book-dest small { color: #a9bcc2; font-size: calc(var(--u) * 8.5); }
 .nav-book-dest b { color: #ffe1aa; font-size: calc(var(--u) * 12); }
 .nav-book-dest span { color: #b5a48d; font-size: calc(var(--u) * 9.5); line-height: 1.45; }
+
+/* 畅通导航 2.0：建筑轮廓、道路名、我的位置光标、路线箭头与文字指引 */
+.nav-bldg { cursor: pointer; }
+.nav-bldg:hover rect { fill-opacity: .32; stroke: #fff3d0; }
+.nav-bldg.dest rect { filter: drop-shadow(0 0 2px rgba(255, 210, 122, .8)); }
+.nav-bldg-label { fill: #ffe9b5; font: 700 8.5px "Microsoft YaHei", sans-serif; paint-order: stroke; stroke: rgba(16, 18, 22, .9); stroke-width: 2.4px; pointer-events: none; }
+.nav-road-name { fill: rgba(246, 230, 196, .78); font: 600 7.2px "Microsoft YaHei", sans-serif; letter-spacing: .06em; paint-order: stroke; stroke: rgba(18, 22, 28, .85); stroke-width: 2px; pointer-events: none; }
+.nav-route-arrow { fill: #d9f7ff; stroke: rgba(30, 100, 130, .8); stroke-width: .6; pointer-events: none; }
+.nav-marker-label { fill: #ffd27a; font: 700 8px "Microsoft YaHei", sans-serif; paint-order: stroke; stroke: rgba(18, 16, 14, .9); stroke-width: 2.2px; pointer-events: none; }
+.nav-marker-label.start { fill: #8fe3c8; }
+.nav-me-ring { fill: none; stroke: #58d6ff; stroke-width: 1.4; opacity: .65; }
+.nav-me-dot { fill: #ffffff; stroke: #1d7bd6; stroke-width: 2.6; }
+.nav-me-dir { fill: #36b8ff; stroke: #e9fbff; stroke-width: .8; }
+.nav-me-label { fill: #8fe6ff; font: 700 8.5px "Microsoft YaHei", sans-serif; paint-order: stroke; stroke: rgba(10, 24, 38, .95); stroke-width: 2.4px; pointer-events: none; }
+.nav-compass circle { fill: rgba(16, 22, 30, .72); stroke: rgba(240, 220, 185, .4); stroke-width: .8; }
+.nav-compass polygon.north { fill: #ffd27a; }
+.nav-compass text { fill: #e7d3ad; font: 700 6.5px Consolas, monospace; }
+.nav-scale line { stroke: rgba(240, 224, 196, .78); stroke-width: 1; }
+.nav-scale text { fill: #e0cfb0; font: 600 7px Consolas, monospace; }
+.nav-map-legend i.me { background: #36b8ff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .75); }
+.nav-map-legend em { font-size: calc(var(--u) * 8.5); }
+.nav-offstreet { margin: calc(var(--u) * 5) 0 0; padding: calc(var(--u) * 5) calc(var(--u) * 8); border-radius: calc(var(--u) * 7); background: rgba(129, 82, 35, .28); border: 1px solid rgba(233, 178, 102, .35); color: #ffdca6; font-size: calc(var(--u) * 9.5); line-height: 1.55; }
+.nav-guide-banner { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 7); margin-bottom: calc(var(--u) * 7); padding: calc(var(--u) * 6) calc(var(--u) * 9); border-radius: calc(var(--u) * 8); background: linear-gradient(120deg, rgba(196, 146, 62, .34), rgba(91, 62, 31, .22)); border: 1px solid rgba(255, 209, 120, .6); color: #ffe8ba; font-size: calc(var(--u) * 10); line-height: 1.45; }
+.nav-guide-banner b { color: #fff4d6; }
+.nav-guide-banner button { flex: 0 0 auto; padding: calc(var(--u) * 4) calc(var(--u) * 7); border-radius: calc(var(--u) * 6); border: 1px solid rgba(255, 220, 160, .5); background: rgba(40, 27, 18, .55); color: #ffe2ae; font-size: calc(var(--u) * 9.5); cursor: pointer; }
+.nav-steps { margin-top: calc(var(--u) * 7); padding: calc(var(--u) * 8) calc(var(--u) * 10); border-radius: calc(var(--u) * 10); background: rgba(255, 246, 226, .035); border: 1px solid rgba(214, 185, 136, .18); }
+.nav-steps > b { display: block; margin-bottom: calc(var(--u) * 4); color: #f0d6a6; font-size: calc(var(--u) * 10.5); letter-spacing: .05em; }
+.nav-steps ol { margin: 0; padding-left: calc(var(--u) * 17); display: grid; gap: calc(var(--u) * 3); }
+.nav-steps li { color: #cab89c; font-size: calc(var(--u) * 10); line-height: 1.5; }
+.nav-steps li::marker { color: #8fd7d0; font: 700 calc(var(--u) * 9.5)/1 Consolas, monospace; }
+.nav-origin-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--u) * 5); }

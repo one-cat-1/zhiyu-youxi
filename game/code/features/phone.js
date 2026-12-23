@@ -4,11 +4,11 @@
    - 车费 = 起步价 + 每米里程 × 实际道路路径长度；余额在支付通中实时显示；叫车扣款、上车前取消全额退款
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：386 行 · 分区 0 · 小节 0 · 函数 16
+   行号：539 行 · 分区 0 · 小节 0 · 函数 16
    ── 函数 ──────────────────────────────────────────────────────
    nodeDist 62 · nodesOnLane 63 · nearestLaneAt 64 · snapPoint 69 · buildRoute 71 · routeLength 88 · calcFare 89
    chooseDepot 90 · fmtClock 95 · esc 96 · fmtMoney 97 · routeHeading 98 · stepVehicle 99
-   remainingRouteMeters 118 · create 123 · window.GamePhone 384
+   remainingRouteMeters 118 · create 123 · window.GamePhone 537
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -171,7 +171,7 @@
       const s = state(), o = s.phone.taxi; if (!o || !o.active) return { ok: false };
       if (o.phase === 'riding') { host.toast('行程中不能取消', 'amber', '到达后会把你送到目的地。'); return { ok: false, reason: 'riding' }; }
       s.career.cash += o.fare || 0; pushLedger(s, '取消打车 · 全额退款', o.fare || 0); const refunded = o.fare || 0;
-      s.phone.taxi = null; if (host.getRuntime()) host.getRuntime().taxi = null; host.save(false); host.updateHUD(true);
+      s.phone.taxi = null; if (host.getRuntime()) host.getRuntime().taxi = null; clearArrows(); host.save(false); host.updateHUD(true);
       if (host.toast) host.toast('已取消打车 · 全额退款 ¥' + refunded, 'teal', '支付通余额已恢复。'); host.renderModal(); return { ok: true, refunded };
     }
     function tryBoard(showFar) {
@@ -180,7 +180,7 @@
       const dist = Math.hypot(s.player.x - o.pickup.x, s.player.y - o.pickup.y);
       if (dist > BOARD_RADIUS) { if (showFar && host.toast) host.toast('还没到约定的上车点', 'amber', `距「${o.pickupName}」还有 ${Math.round(dist * .04)} 米，请走到出租车旁按 E。`); return false; }
       const trip = o.tripRoute && o.tripRoute.length >= 2 ? o.tripRoute : buildRoute(o.pickup, o.destination);
-      o.route = trip; o.leg = 0; o.segT = 0; o.vehicle = { x: o.pickup.x, y: o.pickup.y, heading: routeHeading(trip, 0) }; o.phase = 'riding'; o.riding = true; o.pickupInMin = 0;
+      o.route = trip; o.leg = 0; o.segT = 0; o.vehicle = { x: o.pickup.x, y: o.pickup.y, heading: routeHeading(trip, 0) }; o.phase = 'riding'; o.riding = true; o.pickupInMin = 0; clearArrows();
       s.player.x = o.pickup.x; s.player.y = o.pickup.y; s.player.dirX = Math.cos(o.vehicle.heading); s.player.dirY = Math.sin(o.vehicle.heading); s.player.yaw = -o.vehicle.heading - Math.PI / 2; s.player.pitch = 0; s.player.moving = false; s.crouch = false;
       if (host.getRuntime()) { const rt = host.getRuntime(); rt.invulnT = 3; rt.taxi = o; rt.nearest = null; rt.prompt = null; }
       if (host.getUi().modal && host.getUi().modal.type === 'phone') host.closeModal(true);
@@ -193,16 +193,18 @@
       s.player.x = d.x; s.player.y = d.y; s.player.dirX = Math.cos(o.vehicle.heading); s.player.dirY = Math.sin(o.vehicle.heading); s.player.yaw = -o.vehicle.heading - Math.PI / 2; s.player.pitch = 0; s.player.moving = false;
       s.phone.lastRide = { destinationName: o.destinationName, pickupName: o.pickupName, fare: o.fare, meters: o.tripMeters, at: fmtClock(s.worldMinutes) };
       const firstRide = !s.phone.taskDone; s.phone.taskDone = true;
-      s.phone.taxi = null; if (rt) rt.taxi = null;
+      s.phone.taxi = null; if (rt) rt.taxi = null; clearArrows();
       host.save(false); host.updateHUD(true);
       if (host.toast) host.toast((firstRide ? '出行任务完成 · ' : '出租车已到达 · ') + o.destinationName, 'gold', `已送达目的地区域，车费 ¥${o.fare} 已通过支付通支付。`);
     }
     function tick(dt, time) {
-      const s = state(); if (!s) return; const rt = host.getRuntime(); const o = s.phone.taxi;
+      const s = state(); if (!s) return; const rt = host.getRuntime();
+      try { syncArrows(s); bobArrows(); updateNavLive(s); } catch (e) { __wdbg(e); }
+      const o = s.phone.taxi;
       if (!o || !o.active || !o.route || !o.vehicle || !o.pickup || !o.destination) { if (rt) rt.taxi = null; return; }
       const dyn=window.Game3D?.getRealDynamics?.() || {};
       const people=(dyn.peds || []).concat(dyn.npcs || []);
-      if (s.map==='realworld' && o.phase!=='riding') people.push(s.player);
+      if (s.map==='realworld' && o.phase!=='riding' && Math.hypot(s.player.x - o.pickup.x, s.player.y - o.pickup.y) > BOARD_RADIUS + 40) people.push(s.player); // 站在约定上车点候车时不再被当成路障，保证司机能到点
       o.speed = TAXI_SPEED; if (rt) rt.taxi = o;
       const gm = Math.max(0, dt || 0) * 1.15;
       if (o.phase === 'scheduled') {
@@ -256,35 +258,100 @@
       return found.map(st => `<button class="nav-suggest" data-action="phone" data-op="nav-dest" data-id="${st.id}"><b>${esc(st.name)}</b><span>${esc(st.shops)}</span><em>${esc(AREA_SHORT[st.area] || '')}</em></button>`).join('');
     }
     function mapPoint(x, y) { return [(10 + x * 0.095).toFixed(1), (14 + y * 0.094).toFixed(1)]; }
+    function mapAngle(dx, dy) { return (Math.atan2(dx, -dy) * 180 / Math.PI).toFixed(1); }
+    function nearestStopIdOfBuilding(b) { const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; let best = STOPS[0], bd = Infinity; STOPS.forEach(st => { const d = Math.hypot(st.x - cx, st.y - cy); if (d < bd) { bd = d; best = st; } }); return best.id; }
+    function routeSteps(route) {
+      if (!route || route.length < 2) return [];
+      const out = [];
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1], b = route[i], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy); if (len < 12) continue;
+        const horizontal = Math.abs(dx) >= Math.abs(dy), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        let road = null, rd = Infinity; LANES.forEach(l => { if (l.kind !== (horizontal ? 'h' : 'v')) return; const mid = (l.min + l.max) / 2; if (l.kind === 'h') { if (mx < l.min - 40 || mx > l.max + 40) return; const d = Math.abs(my - l.c); if (d < rd) { rd = d; road = l.name; } } else { if (my < l.min - 40 || my > l.max + 40) return; const d = Math.abs(mx - l.c); if (d < rd) { rd = d; road = l.name; } } });
+        const dir = horizontal ? (dx > 0 ? '向东' : '向西') : (dy > 0 ? '向南' : '向北'), meters = Math.max(1, Math.round(len * .04));
+        const last = out[out.length - 1];
+        if (last && last.road === road && last.dir === dir) last.meters += meters; else out.push({ road: road || '道路', dir, meters });
+      }
+      return out.map(st => `沿${st.road}${st.dir} ${st.meters} 米`);
+    }
+    function navMeTransform(s) {
+      const dirX = Number.isFinite(Number(s.player.dirX)) ? Number(s.player.dirX) : -Math.sin(Number(s.player.yaw) || 0), dirY = Number.isFinite(Number(s.player.dirY)) ? Number(s.player.dirY) : -Math.cos(Number(s.player.yaw) || 0);
+      const [x, y] = mapPoint(s.player.x, s.player.y), deg = mapAngle(dirX, dirY);
+      return { x: +x, y: +y, deg };
+    }
     function navMapSVG(s, q) {
-      const districts = (D.DISTRICTS || []), lines = LANES.map(l => {
-        const [x1, y1] = l.kind === 'h' ? mapPoint(l.min, l.c) : mapPoint(l.c, l.min), [x2, y2] = l.kind === 'h' ? mapPoint(l.max, l.c) : mapPoint(l.c, l.max);
-        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="nav-road"/>`;
-      }).join('');
+      const districts = (D.DISTRICTS || []);
       const dBlocks = districts.map(d => {
         const [x1, y1] = mapPoint(d.x, d.y), [x2, y2] = mapPoint(d.x + d.w, d.y + d.h), w = (x2 - x1), h = (y2 - y1), active = view.area === d.id;
         return `<g class="nav-district ${active ? 'active' : ''}" data-action="phone" data-op="nav-area" data-area="${d.id}"><rect x="${x1}" y="${y1}" width="${w}" height="${h}" rx="5" fill="${d.color}" fill-opacity="${active ? '.5' : '.28'}" stroke="${active ? '#ffe0a0' : 'rgba(235,210,170,.42)'}" stroke-width="${active ? 1.8 : 1}"/><text x="${(+x1 + +w / 2).toFixed(1)}" y="${(+y1 + +h / 2 + 4).toFixed(1)}" text-anchor="middle" class="nav-district-name">${esc(AREA_SHORT[d.id] || d.name)}</text></g>`;
       }).join('');
+      // 建筑轮廓（可点击→按最近站点设为目的地），目的地建筑高亮并显示名称
+      const destB = (q && q.dest) ? (D.REAL_BUILDINGS || []).reduce((best, b) => { const d = Math.hypot((b.x0 + b.x1) / 2 - q.dest.x, (b.y0 + b.y1) / 2 - q.dest.y); return (!best || d < best.d) ? { b, d } : best; }, null).b : null;
+      const buildings = (D.REAL_BUILDINGS || []).map(b => {
+        const [x1, y1] = mapPoint(b.x0, b.y0), [x2, y2] = mapPoint(b.x1, b.y1), w = x2 - x1, h = y2 - y1, id = nearestStopIdOfBuilding(b), isDest = destB && destB.id === b.id, sel = id === view.destId;
+        return `<g class="nav-bldg ${isDest ? 'dest' : ''} ${sel ? 'sel' : ''}" data-action="phone" data-op="nav-dest" data-id="${id}"><rect x="${x1}" y="${y1}" width="${w}" height="${h}" rx="1.2" fill="${isDest ? '#ffd27a' : '#d7c8b0'}" fill-opacity="${isDest ? '.42' : '.13'}" stroke="${isDest ? '#ffe2a0' : 'rgba(240,225,200,.34)'}" stroke-width="${isDest ? 1 : .6}"/><title>${esc(b.name)}（点此导航到最近街口：${esc(STOP[id].name)}）</title></g>`;
+      }).join('');
+      const destLabel = destB ? (() => { const [x, y] = mapPoint((destB.x0 + destB.x1) / 2, destB.y0); return `<text x="${x}" y="${(+y - 2.4).toFixed(1)}" text-anchor="middle" class="nav-bldg-label">${esc(destB.name)}</text>`; })() : '';
+      const lines = LANES.map(l => {
+        const [x1, y1] = l.kind === 'h' ? mapPoint(l.min, l.c) : mapPoint(l.c, l.min), [x2, y2] = l.kind === 'h' ? mapPoint(l.max, l.c) : mapPoint(l.c, l.max);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="nav-road"/>`;
+      }).join('');
+      const roadLabels = LANES.map(l => {
+        const mid = l.kind === 'h' ? (l.min + Math.min(l.max, 6000)) / 2 : (l.min + l.max) / 2;
+        if (l.kind === 'h') { const [x, y] = mapPoint(Math.min(6000, Math.max(l.min + 300, l.min + (Math.min(l.max, 3600) - l.min) * .32)), l.c); return `<text x="${x}" y="${(+y - 2.2).toFixed(1)}" class="nav-road-name" text-anchor="middle">${esc(l.name)}</text>`; }
+        const [x, y] = mapPoint(l.c, l.min + (l.max - l.min) * .62); return `<text x="${(+x - 2.6).toFixed(1)}" y="${y}" class="nav-road-name" text-anchor="middle" transform="rotate(-90 ${x} ${y})">${esc(l.name)}</text>`;
+      }).join('');
       const routePts = (q && q.route || []).map(p => mapPoint(p.x, p.y));
-      const routeLine = routePts.length >= 2 ? `<polyline points="${routePts.map(p => p.join(',')).join(' ')}" class="nav-route-line"/><polyline points="${routePts.map(p => p.join(',')).join(' ')}" class="nav-route-dash"/>` : '';
+      let chevrons = '';
+      if (routePts.length >= 2) for (let i = 1; i < routePts.length; i++) {
+        const a = routePts[i - 1], b = routePts[i], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 10) continue;
+        const n = Math.max(1, Math.floor(len / 22)), deg = mapAngle(dx, dy);
+        for (let k = 1; k <= n; k++) { const t = k / (n + 1), cx = (+a[0] + dx * t).toFixed(1), cy = (+a[1] + dy * t).toFixed(1); chevrons += `<polygon points="0,-4.4 3.2,3.2 -3.2,3.2" class="nav-route-arrow" transform="translate(${cx} ${cy}) rotate(${deg})"/>`; }
+      }
+      const routeLine = routePts.length >= 2 ? `<polyline points="${routePts.map(p => p.join(',')).join(' ')}" class="nav-route-line"/><polyline points="${routePts.map(p => p.join(',')).join(' ')}" class="nav-route-dash"/>${chevrons}` : '';
       const stopDots = STOPS.map(st => { const [cx, cy] = mapPoint(st.x, st.y), on = st.id === view.destId, org = st.id === view.pickupId; return `<g class="nav-map-stop ${on ? 'dest' : ''} ${org ? 'origin' : ''}" data-action="phone" data-op="nav-dest" data-id="${st.id}"><circle cx="${cx}" cy="${cy}" r="${on || org ? 4.3 : 2.7}" fill="${on ? '#ffd27a' : org ? '#8fe3c8' : 'rgba(250,241,218,.72)'}" stroke="#1a1614" stroke-width="1"/><title>${esc(st.name)}</title></g>`; }).join('');
       const [ox, oy] = q ? mapPoint(q.pickup.x, q.pickup.y) : ['0', '0'], [dx, dy] = q ? mapPoint(q.dest.x, q.dest.y) : ['0', '0'];
-      const markers = q ? `<circle cx="${ox}" cy="${oy}" r="5.5" fill="none" stroke="#8fe3c8" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="5.5" fill="none" stroke="#ffd27a" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="2" fill="#ffd27a"/>` : '';
-      return `<svg class="nav-map" viewBox="0 0 600 315" role="img" aria-label="五片区导航地图：可点击区域或站点选择目的地"><defs><filter id="navGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="0" y="0" width="600" height="315" rx="12" fill="#121922"/>${dBlocks}${lines}${routeLine}${stopDots}${markers}</svg>`;
+      const markers = q ? `<circle cx="${ox}" cy="${oy}" r="5.5" fill="none" stroke="#8fe3c8" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="5.5" fill="none" stroke="#ffd27a" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="2" fill="#ffd27a"/><text x="${(+dx + 7).toFixed(1)}" y="${(+dy - 4).toFixed(1)}" class="nav-marker-label">终点</text><text x="${(+ox + 7).toFixed(1)}" y="${(+oy + 9).toFixed(1)}" class="nav-marker-label start">出发点</text>` : '';
+      const onStreet = s.map === 'realworld', meT = navMeTransform(s);
+      const me = onStreet ? `<g id="navMe" class="nav-me" transform="translate(${meT.x} ${meT.y}) rotate(${meT.deg})"><circle r="6.4" class="nav-me-ring"/><circle r="3.4" class="nav-me-dot"/><polygon points="0,-10 4.4,-3.2 -4.4,-3.2" class="nav-me-dir"/></g><text id="navMeLabel" x="${meT.x + 8}" y="${meT.y - 7}" class="nav-me-label">我的位置</text>` : '';
+      const compass = `<g class="nav-compass" transform="translate(576 24)"><circle r="11"/><polygon points="0,-8 2.4,0 0,-1.6 -2.4,0" class="north"/><text y="8" text-anchor="middle">N</text></g>`;
+      const scale = `<g class="nav-scale" transform="translate(464 299)"><line x1="0" y1="0" x2="119" y2="0"/><line x1="0" y1="-3" x2="0" y2="3"/><line x1="59.5" y1="-2" x2="59.5" y2="2"/><line x1="119" y1="-3" x2="119" y2="3"/><text x="59.5" y="-3" text-anchor="middle">50 m</text></g>`;
+      return `<svg class="nav-map" viewBox="0 0 600 315" role="img" aria-label="五片区导航地图：显示建筑、道路、我的位置、路线箭头与终点"><defs><filter id="navGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="0" y="0" width="600" height="315" rx="12" fill="#121922"/>${dBlocks}${buildings}${lines}${roadLabels}${routeLine}${stopDots}${markers}${destLabel}${me}${compass}${scale}</svg>`;
+    }
+    // 手机打开期间随玩家移动实时更新「我的位置」光标
+    let navLiveAt = 0;
+    function updateNavLive(s, force) {
+      const now = performance.now(); if (!force && now - navLiveAt < 180) return; navLiveAt = now;
+      const ui = host.getUi && host.getUi(); if (!ui || !ui.modal || ui.modal.type !== 'phone') return;
+      const me = document.getElementById('navMe'), lab = document.getElementById('navMeLabel'); if (!me) return;
+      if (s.map !== 'realworld') { me.style.display = 'none'; if (lab) lab.style.display = 'none'; return; }
+      const t = navMeTransform(s); me.setAttribute('transform', `translate(${t.x} ${t.y}) rotate(${t.deg})`); me.style.display = ''; if (lab) { lab.style.display = ''; lab.setAttribute('x', t.x + 8); lab.setAttribute('y', t.y - 7); }
     }
     function routeSummary(q) {
       const driveMin = Math.max(1, Math.ceil(q.meters / 0.35 / 20)), walkMin = Math.max(1, Math.ceil(q.meters / 1.35));
       return { taxi: Math.max(1, Math.ceil(q.etaMin)) + ' 游戏分钟', drive: '约 ' + driveMin + ' 分钟 · 路况畅通', walk: '步行约 ' + walkMin + ' 分钟' };
     }
+
     function navExploreHTML(s, cash, task) {
       const q = quote(view.pickupId, view.destId, view.when), same = view.pickupId === view.destId, mode = view.mode, sums = routeSummary(q);
+      const rt = host.getRuntime && host.getRuntime(), guide = rt && rt.navGuide;
+      const steps = routeSteps(q.route);
+      const stepsHtml = steps.length ? `<div class="nav-steps"><b>路线指引</b><ol>${steps.map(st => `<li>${esc(st)}</li>`).join('')}<li>到达「${esc(q.dest.name)}」</li></ol></div>` : '';
+      const guideBanner = guide ? `<div class="nav-guide-banner"><span>🧭 正在地面导航：前往 <b>${esc(guide.name)}</b></span><button data-action="phone" data-op="nav-stop">结束导航</button></div>` : '';
+      const startBtn = `<button class="phone-btn primary small" data-action="phone" data-op="nav-start" ${same ? 'disabled' : ''}>🧭 ${guide && guide.destId === view.destId ? '重新开始地面导航' : '开始地面导航'}</button>`;
+      const orderActive = !!(s.phone.taxi && s.phone.taxi.active);
+      const taxiBtn = orderActive
+        ? '<button class="phone-btn primary wide" data-action="phone" data-op="nav-book-open">🚕 查看我的打车订单</button>'
+        : `<button class="phone-btn primary wide" data-action="phone" data-op="nav-book-open" ${same ? 'disabled' : ''}>🚕 打车前往 · 预约上车时间</button>`;
+      const originBtn = orderActive
+        ? '<button class="phone-btn ghost small" data-action="phone" data-op="nav-book-open">查看订单</button>'
+        : `<button class="phone-btn ghost small" data-action="phone" data-op="nav-book-open" ${same ? 'disabled' : ''}>打车/改上车点</button>`;
       const areaStops = STOPS.filter(st => st.area === view.area), areaDist = (D.DISTRICTS || []).find(d => d.id === view.area) || {};
       const quick = '<div class="nav-hot"><span>热门目的地</span><button data-action="phone" data-op="nav-dest" data-id="market">古玩市场</button><button data-action="phone" data-op="nav-dest" data-id="hospital">社区医院</button><button data-action="phone" data-op="nav-dest" data-id="civic">小剧场</button><button data-action="phone" data-op="nav-dest" data-id="lab">研发楼</button></div>';
       const areaCard = `<div class="nav-area-card"><div><b>${esc(AREA_SHORT[view.area] || '')}片区</b><small>${esc(areaDist.desc || '点击地图上的区域切换')}</small></div><div class="nav-area-stops">${areaStops.map(st => `<button class="nav-area-stop ${st.id === view.destId ? 'active' : ''}" data-action="phone" data-op="nav-dest" data-id="${st.id}">${esc(st.name.split(' · ').pop())}</button>`).join('')}</div></div>`;
       const modeBar = `<div class="nav-modebar"><button class="nav-mode ${mode === 'drive' ? 'active' : ''}" data-action="phone" data-op="nav-mode" data-mode="drive"><span>🚗</span>驾车<small>${sums.drive.split(' · ')[0]}</small></button><button class="nav-mode ${mode === 'taxi' ? 'active' : ''}" data-action="phone" data-op="nav-mode" data-mode="taxi"><span>🚕</span>打车<small>¥${q.fare}</small></button><button class="nav-mode ${mode === 'walk' ? 'active' : ''}" data-action="phone" data-op="nav-mode" data-mode="walk"><span>🚶</span>步行<small>${sums.walk.replace('步行', '')}</small></button></div>`;
       let detail = '';
       if (mode === 'taxi') {
-        detail = `<div class="nav-route-card taxi"><div class="nav-route-head"><b>打车去 ${esc(q.dest.name)}</b><span>${same ? '请更换目的地' : sums.taxi}</span></div><p>${esc(q.dest.shops)}</p><div class="nav-fareline"><span>道路里程 <b>${q.meters} m</b></span><span>预估车费 <b>¥${q.fare}</b></span><span>最早到达 <b>${q.arrivalClock}</b></span></div><div class="nav-route-btns"><button class="phone-btn primary wide" data-action="phone" data-op="nav-book-open" ${same ? 'disabled' : ''}>🚕 打车前往 · 预约上车时间</button></div></div>`;
+        detail = `<div class="nav-route-card taxi"><div class="nav-route-head"><b>打车去 ${esc(q.dest.name)}</b><span>${same ? '请更换目的地' : sums.taxi}</span></div><p>${esc(q.dest.shops)}</p><div class="nav-fareline"><span>道路里程 <b>${q.meters} m</b></span><span>预估车费 <b>¥${q.fare}</b></span><span>最早到达 <b>${q.arrivalClock}</b></span></div><div class="nav-route-btns">${taxiBtn}</div></div>`;
       } else if (mode === 'drive') {
         detail = `<div class="nav-route-card"><div class="nav-route-head"><b>驾车前往 ${esc(q.dest.name)}</b><span>${sums.drive}</span></div><p>${esc(q.dest.shops)}</p><div class="nav-fareline"><span>推荐路线 <b>沿主路 ${q.meters} m</b></span><span>路口 <b>${Math.max(0, q.route.length - 2)} 个</b></span><span>预估 <b>${q.etaMin.toFixed(1)} 分钟</b></span></div><div class="nav-route-btns"><button class="phone-btn ghost" data-action="phone" data-op="nav-mode" data-mode="taxi">改叫出租车 · ¥${q.fare}</button></div></div>`;
       } else {
@@ -293,10 +360,12 @@
       return `${task}<div class="nav-head"><div class="nav-title"><span>畅通导航</span><em>高德风格 · 实时路况</em></div><button class="nav-mypos" data-action="phone" data-op="nearest" title="把出发点定位到离我最近的路口">◎ 我的位置</button></div>
         <div class="nav-search"><span>🔍</span><input id="phoneNavSearch" autocomplete="off" placeholder="搜索地点、店铺或区域名，如：医院 / 古玩市场 / 研发楼" value="${esc(view.search)}"><button data-action="phone" data-op="nav-search-clear" aria-label="清空搜索">×</button></div>
         <div id="navSuggest" class="nav-suggest-box ${view.search ? '' : 'hidden'}">${suggestHTML(view.search)}</div>
+        ${guideBanner}
         ${navMapSVG(s, q)}
-        <div class="nav-map-legend"><span><i class="origin"></i>起点 ${esc(q.pickup.name.split(' · ').pop())}</span><span><i class="dest"></i>终点 ${esc(q.dest.name.split(' · ').pop())}</span><em>点地图区域切换</em></div>
-        ${areaCard}${modeBar}${detail}
-        <div class="nav-origin-row"><span>出发点：<b>${esc(q.pickup.name)}</b></span><button class="phone-btn ghost small" data-action="phone" data-op="nav-book-open" ${same ? 'disabled' : ''}>打车/改上车点</button></div>
+        ${s.map === 'realworld' ? '' : '<p class="nav-offstreet">你当前不在表世界街道：地图上的「我的位置」要回到街上才会显示；出发点仍按约定上车点计算。</p>'}
+        <div class="nav-map-legend"><span><i class="origin"></i>出发点 ${esc(q.pickup.name.split(' · ').pop())}</span><span><i class="dest"></i>终点 ${esc(q.dest.name.split(' · ').pop())}</span><span class="me-leg"><i class="me"></i>我的位置</span><em>点区域/建筑/站点选择</em></div>
+        ${areaCard}${modeBar}${detail}${stepsHtml}
+        <div class="nav-origin-row"><span>出发点：<b>${esc(q.pickup.name)}</b></span><div class="nav-origin-btns">${startBtn}${originBtn}</div></div>
         ${quick}`;
     }
 
@@ -314,11 +383,86 @@
         <div class="phone-quickrow"><button class="phone-btn ghost small" data-action="phone" data-op="nearest">上车点定位到我的位置</button><span class="phone-tip">叫车成功会立即从支付通扣款；上车前可全额取消退款。</span></div>`;
     }
 
+    // —— 地面虚拟箭头：金色=步行导航去目的地；青色=去约定上车点（打车后） ——
+    let arrowGeo = null, arrowMat = null;
+    function clearArrows() {
+      const rt = host.getRuntime && host.getRuntime(); if (!rt) return;
+      if (rt.taxiArrows) rt.taxiArrows.forEach(m => { try { if (m.parent) m.parent.remove(m); } catch (e) { __wdbg(e); } });
+      rt.taxiArrows = null; rt.taxiArrowsBuilt = 0; rt.taxiArrowsAnchor = null; rt.taxiArrowsPhase = ''; rt.taxiArrowsColor = 0;
+    }
+    function arrowTargetOf(s) {
+      const rt = host.getRuntime && host.getRuntime(); if (!rt) return null;
+      const o = s.phone.taxi;
+      if (o && o.active) {
+        if (o.phase === 'riding' || !o.pickup) return null;
+        return { x: o.pickup.x, y: o.pickup.y, lane: o.pickup.lane, key: 'pickup:' + o.phase + ':' + o.pickup.x, color: 0x7fe3ff };
+      }
+      const g = rt.navGuide;
+      if (g) return { x: g.x, y: g.y, lane: g.lane, key: 'guide:' + g.destId + ':' + g.x, color: 0xffd166 };
+      return null;
+    }
+    function syncArrows(s) {
+      const rt = host.getRuntime && host.getRuntime(); if (!rt || !window.Game3D || !window.Game3D.engine) return;
+      // 步行导航到达判定（被出租车接驾流程占用时先不判）
+      if (rt.navGuide && s.map === 'realworld' && !(s.phone.taxi && s.phone.taxi.active)) {
+        const g = rt.navGuide;
+        if (Math.hypot(s.player.x - g.x, s.player.y - g.y) < 110) {
+          clearArrows(); rt.navGuide = null;
+          if (host.toast) host.toast('已到达导航目的地 · ' + g.name, 'gold', '地面箭头已自动结束。');
+          const ui = host.getUi && host.getUi(); if (ui && ui.modal && ui.modal.type === 'phone') host.renderModal();
+          return;
+        }
+      }
+      if (s.map !== 'realworld') { clearArrows(); return; }
+      const target = arrowTargetOf(s); if (!target) { clearArrows(); return; }
+      const now = performance.now();
+      if (rt.taxiArrows) {
+        const moved = rt.taxiArrowsAnchor && Math.hypot(s.player.x - rt.taxiArrowsAnchor[0], s.player.y - rt.taxiArrowsAnchor[1]) > 110;
+        if (rt.taxiArrowsPhase === target.key && !moved && now - (rt.taxiArrowsBuilt || 0) < 3500) return;
+        clearArrows();
+      }
+      const T = window.THREE; if (!T) return;
+      const start = snapPoint({ x: s.player.x, y: s.player.y });
+      const route = buildRoute(start, { x: target.x, y: target.y, lane: target.lane });
+      if (!arrowGeo) arrowGeo = new T.ConeGeometry(.52, 1.5, 4);
+      if (!arrowMat) arrowMat = new T.MeshBasicMaterial({ color: target.color, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+      arrowMat.color.setHex(target.color);
+      const arr = [];
+      for (let i = 0; i < route.length - 1; i++) {
+        const a = route[i], b = route[i + 1], dx = b.x - a.x, dy = b.y - a.y, seg = Math.hypot(dx, dy);
+        if (seg < 8) continue;
+        const n = Math.max(1, Math.round(seg / 26)), ang = Math.atan2(dx, dy);
+        for (let k = 0; k < n; k++) {
+          const t = (k + .5) / n, v = Game3D.worldPos('realworld', a.x + dx * t, a.y + dy * t, .34);
+          const m = new T.Mesh(arrowGeo, arrowMat);
+          m.rotation.order = 'YXZ'; m.rotation.x = Math.PI / 2; m.rotation.y = ang; m.renderOrder = 3;
+          m.position.set(v.x, v.y, v.z); m.userData.baseY = v.y; m.userData.ph = arr.length * .6;
+          if (Game3D.engine.scene) Game3D.engine.scene.add(m);
+          arr.push(m);
+        }
+      }
+      rt.taxiArrows = arr; rt.taxiArrowsBuilt = now; rt.taxiArrowsAnchor = [s.player.x, s.player.y]; rt.taxiArrowsPhase = target.key; rt.taxiArrowsColor = target.color;
+    }
+    function bobArrows() {
+      const rt = host.getRuntime && host.getRuntime(); if (!rt || !rt.taxiArrows) return;
+      const t = performance.now() * .004;
+      rt.taxiArrows.forEach((m, i) => { m.position.y = (m.userData.baseY || .34) + Math.sin(t + (m.userData.ph || i)) * .07; });
+      if (arrowMat) { arrowMat.opacity = .64 + .28 * Math.sin(t * 1.6); arrowMat.color.setHex(rt.taxiArrowsColor || 0x7fe3ff); }
+    }
+    // 经营「前往」不再传送：直接打开畅通导航并定位目的地，玩家走路或打车过去
+    function openNavTo(destId, name) {
+      const s = state(); ensureView(s); const rt0 = host.getRuntime && host.getRuntime();
+      if (rt0) { rt0.navGuide = null; clearArrows(); }
+      if (destId && STOP[destId]) { view.destId = destId; view.area = STOP[destId].area; }
+      view.step = 'explore'; view.mode = 'taxi'; view.search = ''; view.app = 'nav';
+      open();
+      if (host.toast) host.toast('已打开畅通导航 · 目的地：' + (name || (STOP[view.destId] && STOP[view.destId].name) || ''), 'teal', '可点「打车前往」预约，或关闭手机直接走过去。');
+    }
     function taxiAppHTML() {
       const s = state(), cash = Math.floor(s.career.cash || 0), o = s.phone.taxi;
       const task = `<div class="phone-task"><span>出行任务 · 打车前往任意店铺区域</span><b class="${s.phone.taskDone ? 'done' : ''}">${s.phone.taskDone ? '已完成' : '进行中'}</b></div>`;
       ensureView(s);
-      if (o && o.active) {
+      if (o && o.active && view.step !== 'explore') {
         const phaseText = PHASE[o.phase] || o.phase, remainingMin = Math.max(0, o.pickupInMin || 0), distPx = Math.hypot(s.player.x - o.pickup.x, s.player.y - o.pickup.y), near = o.phase === 'waiting' && s.map === 'realworld' && distPx <= BOARD_RADIUS;
         const expected = fmtClock(((s.worldMinutes + remainingMin) % 1440 + 1440) % 1440);
         let status = '';
@@ -329,7 +473,7 @@
         return `${task}<div class="phone-order-head"><h3>畅通导航 · 我的打车订单</h3><span class="phone-phase ${o.phase}">${esc(phaseText)}</span></div>
           <div class="phone-ticket"><div class="phone-ticket-row"><span>上车点</span><b>${esc(o.pickupName)}</b></div><div class="phone-ticket-row"><span>目的地</span><b>${esc(o.destinationName)}</b></div><div class="phone-ticket-grid"><div><small>约定到达</small><b>${esc(o.scheduledClock || expected)}</b></div><div><small>车费（已支付）</small><b>¥${o.fare}</b></div><div><small>道路里程</small><b>${o.meters} m</b></div></div></div>
           <p class="phone-note">${esc(status)}</p>
-          <div class="phone-actions">${o.phase !== 'riding' ? `<button class="phone-btn ghost" data-action="phone" data-op="cancel">取消订单 · 全额退款 ¥${o.fare}</button>` : ''}${o.phase === 'waiting' ? `<button class="phone-btn primary" data-action="phone" data-op="board" ${near ? '' : 'disabled'}>${near ? '上出租车（E）' : '走到出租车旁上车'}</button>` : ''}${o.phase === 'riding' ? '<span class="phone-riding-pill">行程中 · 到达后自动下车</span>' : ''}</div>
+          <div class="phone-actions"><button class="phone-btn ghost" data-action="phone" data-op="nav-back">← 返回导航地图</button>${o.phase !== 'riding' ? `<button class="phone-btn ghost" data-action="phone" data-op="cancel">取消订单 · 全额退款 ¥${o.fare}</button>` : ''}${o.phase === 'waiting' ? `<button class="phone-btn primary" data-action="phone" data-op="board" ${near ? '' : 'disabled'}>${near ? '上出租车（E）' : '走到出租车旁上车'}</button>` : ''}${o.phase === 'riding' ? '<span class="phone-riding-pill">行程中 · 到达后自动下车</span>' : ''}</div>
           <div class="phone-payline">支付通余额 <b>¥${fmtMoney(cash)}</b></div>`;
       }
       if (view.step === 'book') return navBookHTML(s, cash, task);
@@ -360,6 +504,15 @@
       if (op === 'nav-dest') { const id = btn.dataset.id; if (STOP[id]) { view.destId = id; view.area = STOP[id].area; view.step = 'explore'; view.search = ''; host.renderModal(); } return; }
       if (op === 'nav-area') { const area = btn.dataset.area; if (AREA_ORDER.includes(area)) { const list = STOPS.filter(st => st.area === area), pick = list.find(st => st.id !== view.pickupId) || list[0]; if (pick.id === view.pickupId) { if (host.toast) host.toast('你已经在「' + AREA_SHORT[area] + '」附近', 'teal', '点地点名称可设为目的地，或先点「我的位置」重新定位出发点。'); return; } view.area = area; view.destId = pick.id; view.step = 'explore'; view.search = ''; host.renderModal(); } return; }
       if (op === 'nav-mode') { view.mode = ['drive', 'taxi', 'walk'].includes(btn.dataset.mode) ? btn.dataset.mode : 'taxi'; host.renderModal(); return; }
+      if (op === 'nav-start') {
+        if (!view.destId || view.destId === view.pickupId) { if (host.toast) host.toast('请选择不同的目的地', 'amber'); return; }
+        const dst = STOP[view.destId], rt = host.getRuntime && host.getRuntime(); if (!rt || !dst) return;
+        rt.navGuide = { destId: dst.id, name: dst.name, x: dst.x, y: dst.y, lane: dst.lane }; clearArrows();
+        host.closeModal(true);
+        if (host.toast) host.toast('已开始地面导航 · 前往 ' + dst.name, 'teal', '跟随地面金色箭头走；到达附近会自动结束，可随时在手机畅通导航里结束。');
+        return;
+      }
+      if (op === 'nav-stop') { const rt = host.getRuntime && host.getRuntime(); if (rt) rt.navGuide = null; clearArrows(); if (host.toast) host.toast('已结束地面导航', 'teal'); host.renderModal(); return; }
       if (op === 'nav-book-open') { view.step = 'book'; view.mode = 'taxi'; host.renderModal(); return; }
       if (op === 'nav-back') { view.step = 'explore'; host.renderModal(); return; }
       if (op === 'nearest') { const near = nearestStop(s); view.pickupId = near.id; if (view.destId === near.id) view.destId = near.id === 'market' ? 'convenience' : 'market'; view.area = STOP[view.destId].area; host.renderModal(); return; }
@@ -379,7 +532,7 @@
       const ui = host.getUi(); if (!ui || !ui.modal || ui.modal.type !== 'phone' || !e.target || e.target.id !== 'phoneNavSearch') return;
       view.search = e.target.value; const box = document.getElementById('navSuggest'); if (box) { box.classList.toggle('hidden', !view.search.trim()); box.innerHTML = suggestHTML(view.search); }
     }
-    return { html, handleAction, handleChange, handleInput, tick, tryBoard, pickupPrompt, target, isRiding: () => { const o = state() && state().phone.taxi; return !!(o && o.active && o.phase === 'riding'); }, updateHUD, open, quote, book, cancel, ensureView, view, stops: STOPS, areas: AREA_SHORT, phaseText: PHASE };
+    return { html, handleAction, handleChange, handleInput, tick, tryBoard, pickupPrompt, target, isRiding: () => { const o = state() && state().phone.taxi; return !!(o && o.active && o.phase === 'riding'); }, updateHUD, open, openNavTo, quote, book, cancel, ensureView, view, stops: STOPS, areas: AREA_SHORT, phaseText: PHASE };
   }
   window.GamePhone = { create, STOPS, TAXI_SPEED, BOARD_RADIUS, BASE_FARE, PER_METER, buildRoute, routeLength, calcFare, LANES };
 })();

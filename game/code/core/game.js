@@ -1,22 +1,22 @@
-/* ============================================================
+﻿/* ============================================================
    完美人生：一号公寓 — 游戏主逻辑与界面
    依据《我的治愈系游戏》第 1—100 章重构的同人互动作品
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：3776 行 · 分区 31 · 小节 8 · 函数 288
+   行号：3783 行 · 分区 31 · 小节 8 · 函数 288
    ── 分区 ──────────────────────────────────────────────────────
    状态 104 · 存档 / 元数据 209 · 通用界面 238
    剧情场景的选项：文案从 core/story.js 取（scene.choices[i]，或挂在场景上的具名选项，如 scene.talkLixue.chat）， 240 · 画布与主循环 304
-   第一人称鼠标环视 / 指针锁定 / 准星与提示 342 · 移动、碰撞与镜头 434 · 无面鬼（楼梯间追逐） 492 · 融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 496
-   危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 734 · 实时探索 1046 · 可交互物 1171 · 数值、物品、提示 1295
-   精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1297 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1571 · 目标与 HUD 1683 · 对话系统 1822
-   模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1879 · 剧情场景：选择式规则怪谈 2281 · 镜神的游戏（表情记忆） 2556
-   楼长的记忆（管理者任务 · 试炼） 2638 · 终章：人体拼图与黑盒 2683 · 互动分发 2746 · NPC 与试镜 / 现实调查 2953 · 结局 3106
-   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3155 · 双人联机对接（GameMP 在 multiplayer.js） 3219
-   开始 / 继续 / 切世界 3319 · 键盘与点击 3432 · 测试 / 调试接口 3704 · 启动 3751
+   第一人称鼠标环视 / 指针锁定 / 准星与提示 342 · 移动、碰撞与镜头 435 · 无面鬼（楼梯间追逐） 493 · 融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 497
+   危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 741 · 实时探索 1053 · 可交互物 1178 · 数值、物品、提示 1302
+   精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1304 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1578 · 目标与 HUD 1690 · 对话系统 1829
+   模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1886 · 剧情场景：选择式规则怪谈 2288 · 镜神的游戏（表情记忆） 2563
+   楼长的记忆（管理者任务 · 试炼） 2645 · 终章：人体拼图与黑盒 2690 · 互动分发 2753 · NPC 与试镜 / 现实调查 2960 · 结局 3113
+   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3162 · 双人联机对接（GameMP 在 multiplayer.js） 3226
+   开始 / 继续 / 切世界 3326 · 键盘与点击 3439 · 测试 / 调试接口 3711 · 启动 3758
    ── 小节 ──────────────────────────────────────────────────────
-   视角切换：第一人称（默认）↔ 第三人称 1540 · 属性加点面板（H / HUD「属性」） 1993 · 手记 2004 · 背包 2207 · 444 号聊天室 2254 · 不要回头 2365 · 徐琴的饭局 2420
-   1034 / 1021 拼图拾取 2514
+   视角切换：第一人称（默认）↔ 第三人称 1547 · 属性加点面板（H / HUD「属性」） 2000 · 手记 2011 · 背包 2214 · 444 号聊天室 2261 · 不要回头 2372 · 徐琴的饭局 2427
+   1034 / 1021 拼图拾取 2521
    ── 函数 ──────────────────────────────────────────────────────
    clamp 98 · esc 99 · nl2br 100 · round 101 · getLookSens 126 · setLookSens 127 · calcLevel 135 · effectiveAttr 137
    maxSanity 138 · levelTitle 139 · skillDef 140 · skillLevel 141 · unlockSkill 146 · skillName 147 · skillCooldownMs 148
@@ -27,51 +27,51 @@
    showCaughtOverlay 265 · flashFade 272 · stairBlink 274 · formatTime 279 · formatClock 280 · locationInfo 282
    updateTitleMeta 293 · resizeCanvas 307 · loop 313 · draw 319 · isDockedModal 345 · modalBlocksWorld 346
    requestPointerLock 347 · releasePointerLock 355 · maybeResumePointerLock 360 · updatePointerHud 365
-   applyMouseLook 380 · update 416 · clearKeys 431 · gateOpen 436 · collidesAt 437 · pointBlocked 438 · hasLOS 439
-   computeThirdPersonCamera 441 · updateCamera 480 · isSprinting 489 · canOpenManagementPanel 499
-   watcherActive 572 · createWatchers 577 · syncWatchers 583 · resetWatchers 596 · setChaseState 597
-   chaseDrainMul 603 · childZoneMul 608 · updateWatchers 614 · tryButcherParry 686 · triggerCaught 699
-   triggerCollapse 711 · respawnToHome 725 · normAngle 739 · yawToPoint 740 · roomInfoAt 741 · tvSeatCheck 749
-   seatPlayerForTv 757 · startTvRitualLocal 762 · tvStage1Chosen 782 · triggerTvRiot 792 · cancelTvRitual 803
-   completeTvRitual 808 · updateTvRitual 819 · startHideEvent 868 · openDoorDeath 879 · triggerBrutalDeath 890
-   finishDeath 909 · triggerBlackboxPurge 928 · updateDangerEvents 955 · updateDangerPanel 995
-   handleDangerAction 1020 · resetDangerRuntime 1034 · updatePlaying 1048 · echoRevealed 1173 · isActive 1181
-   getLabel 1203 · isInteractableActiveById 1226 · nearestInteractable 1237 · interact 1264 · pickEcho 1284
-   damageMul 1298 · damageSanity 1314 · healSanity 1325 · markDoc 1326 · grantPatch 1334 · collectPatch 1344
-   itemDef 1352 · itemCount 1353 · ownedItemIds 1360 · isEquipped 1361 · nearestClosedGate 1362
-   ringPulseInfo 1368 · toggleEquip 1392 · grantActingBonus 1405 · useItem 1411 · buyItem 1527
-   toggleFlashlight 1535 · toggleCrouch 1539 · setViewMode 1541 · toggleViewMode 1555 · ringState 1559
-   attrEffectSummary 1573 · allocateAttr 1580 · upgradeSkill 1593 · assignSkillSlot 1606 · useSkill 1623
-   useSkillSlot 1674 · pendingReports 1685 · hasPendingReport 1694 · deepObjective 1695 · realObjective 1719
-   getObjective 1730 · updateEquipHud 1732 · cycleWeapon 1746 · updateHUD 1755 · updateVoiceTag 1824
-   speakDialogLine 1830 · lineOf 1836 · renderDialogLine 1837 · startDialog 1842 · updateDialog 1850
-   advanceDialog 1859 · endDialog 1866 · openModal 1881 · closeModal 1900 · showChoice 1914 · updateEventChip 1918
-   collapseChoice 1926 · restoreChoice 1935 · discardCollapsed 1943 · dismissDialog 1944 · openConfirm 1954
-   modalHead 1956 · choiceHTML 1959 · confirmHTML 1964 · helpHTML 1967 · galleryHTML 1980 · pauseHTML 1986
-   attrsHTML 1994 · questList 2005 · journalTasksHTML 2027 · journalProfileHTML 2032 · journalItemsHTML 2084
-   journalEchoesHTML 2099 · journalCluesHTML 2107 · journalHTML 2113 · mapHTML 2120 · shopHTML 2123
-   renderModal 2131 · openHelp 2187 · openGallery 2188 · openPause 2189 · openMap 2190 · openJournal 2191
-   openShop 2192 · toggleBackpack 2193 · openBackpack 2197 · openPhone 2198 · openChatRoom 2204 · openMpLobby 2205
-   backpackHTML 2208 · chatHTML 2255 · openTVScene 2283 · openTVScene2 2296 · finishTV 2307 · openKuScene 2321
-   openKuScene2 2332 · finishKu 2344 · openMengTruthDialog 2357 · startNoLookEvent 2366 · openNoLookStep1 2375
-   openNoLookStep2 2386 · openNoLookStep3 2397 · finishNoLook 2408 · openDinnerScene 2421 · finishDinner 2451
-   talkXuqinDynamic 2460 · openDenScene 2472 · finishDen 2483 · openNeedleScene 2493 · finishNeedle 2504
-   handleYingClue 2515 · openYingGiftScene 2532 · finishYing 2543 · genMirrorSeq 2559 · openMirrorGame 2560
-   mirrorHTML 2564 · updateMirror 2573 · updateMirrorDom 2591 · mirrorPick 2600 · finishMirror 2627
-   trialHTML 2641 · openTrialModal 2650 · trialPick 2654 · finishTrial 2668 · openFinaleScene 2685
-   startXiaobaDuel 2697 · openFinaleScene2 2707 · finishFinale 2718 · openBlackBoxChoice 2729 · enterIndoor 2748
-   exitIndoor 2766 · indoorAction 2777 · handleInteract 2806 · interactNpc 2955 · talkMeng 2964
-   openActingScene 2979 · finishActing 2990 · talkJiangyi 3000 · talkWei 3007 · talkChangshou 3019 · talkHuang 3023
-   talkLixue 3036 · chatLixueSmall 3059 · reportMeng 3067 · reportForest 3076 · reportYing 3085 · reportFinal 3094
-   chooseEnding 3108 · showEnding 3114 · endingHTML 3129 · continueAfterEnding 3137 · closeEndingToTitle 3145
-   avatarDef 3157 · getAvatar 3158 · avatarModelReady 3159 · avatarAnimated 3160 · openAvatarPicker 3161
-   avatarHTML 3166 · avatarPreviewHTML 3173 · chooseAvatar 3193 · refreshAvatarDom 3205 · triggerPlayerEmote 3210
-   mpBeginGame 3221 · mpCurrentEvent 3229 · mpAdvice 3239 · mpMergePeerFlags 3252 · mpTradable 3264
-   mpStripItem 3267 · mpGrantItem 3283 · mpExecuteTrade 3299 · beginNewGame 3320 · startNewGame 3334
-   enterWorldFromIntro 3338 · continueGame 3353 · returnToTitle 3368 · enterApartmentFromReal 3380
-   exitToRealworld 3414 · handleModalKey 3515 · applyLookSensInput 3601 · toggleVoiceFromButton 3606
-   handleEndingAction 3614 · handleModalAction 3619 · teleport 3706 · setLook 3719 · lookBy 3724
-   completeRelic 3725 · getSaveInfo 3726 · window.__WMRS__ 3728 · boot 3753
+   applyMouseLook 380 · update 416 · clearKeys 432 · gateOpen 437 · collidesAt 438 · pointBlocked 439 · hasLOS 440
+   computeThirdPersonCamera 442 · updateCamera 481 · isSprinting 490 · canOpenManagementPanel 500
+   watcherActive 579 · createWatchers 584 · syncWatchers 590 · resetWatchers 603 · setChaseState 604
+   chaseDrainMul 610 · childZoneMul 615 · updateWatchers 621 · tryButcherParry 693 · triggerCaught 706
+   triggerCollapse 718 · respawnToHome 732 · normAngle 746 · yawToPoint 747 · roomInfoAt 748 · tvSeatCheck 756
+   seatPlayerForTv 764 · startTvRitualLocal 769 · tvStage1Chosen 789 · triggerTvRiot 799 · cancelTvRitual 810
+   completeTvRitual 815 · updateTvRitual 826 · startHideEvent 875 · openDoorDeath 886 · triggerBrutalDeath 897
+   finishDeath 916 · triggerBlackboxPurge 935 · updateDangerEvents 962 · updateDangerPanel 1002
+   handleDangerAction 1027 · resetDangerRuntime 1041 · updatePlaying 1055 · echoRevealed 1180 · isActive 1188
+   getLabel 1210 · isInteractableActiveById 1233 · nearestInteractable 1244 · interact 1271 · pickEcho 1291
+   damageMul 1305 · damageSanity 1321 · healSanity 1332 · markDoc 1333 · grantPatch 1341 · collectPatch 1351
+   itemDef 1359 · itemCount 1360 · ownedItemIds 1367 · isEquipped 1368 · nearestClosedGate 1369
+   ringPulseInfo 1375 · toggleEquip 1399 · grantActingBonus 1412 · useItem 1418 · buyItem 1534
+   toggleFlashlight 1542 · toggleCrouch 1546 · setViewMode 1548 · toggleViewMode 1562 · ringState 1566
+   attrEffectSummary 1580 · allocateAttr 1587 · upgradeSkill 1600 · assignSkillSlot 1613 · useSkill 1630
+   useSkillSlot 1681 · pendingReports 1692 · hasPendingReport 1701 · deepObjective 1702 · realObjective 1726
+   getObjective 1737 · updateEquipHud 1739 · cycleWeapon 1753 · updateHUD 1762 · updateVoiceTag 1831
+   speakDialogLine 1837 · lineOf 1843 · renderDialogLine 1844 · startDialog 1849 · updateDialog 1857
+   advanceDialog 1866 · endDialog 1873 · openModal 1888 · closeModal 1907 · showChoice 1921 · updateEventChip 1925
+   collapseChoice 1933 · restoreChoice 1942 · discardCollapsed 1950 · dismissDialog 1951 · openConfirm 1961
+   modalHead 1963 · choiceHTML 1966 · confirmHTML 1971 · helpHTML 1974 · galleryHTML 1987 · pauseHTML 1993
+   attrsHTML 2001 · questList 2012 · journalTasksHTML 2034 · journalProfileHTML 2039 · journalItemsHTML 2091
+   journalEchoesHTML 2106 · journalCluesHTML 2114 · journalHTML 2120 · mapHTML 2127 · shopHTML 2130
+   renderModal 2138 · openHelp 2194 · openGallery 2195 · openPause 2196 · openMap 2197 · openJournal 2198
+   openShop 2199 · toggleBackpack 2200 · openBackpack 2204 · openPhone 2205 · openChatRoom 2211 · openMpLobby 2212
+   backpackHTML 2215 · chatHTML 2262 · openTVScene 2290 · openTVScene2 2303 · finishTV 2314 · openKuScene 2328
+   openKuScene2 2339 · finishKu 2351 · openMengTruthDialog 2364 · startNoLookEvent 2373 · openNoLookStep1 2382
+   openNoLookStep2 2393 · openNoLookStep3 2404 · finishNoLook 2415 · openDinnerScene 2428 · finishDinner 2458
+   talkXuqinDynamic 2467 · openDenScene 2479 · finishDen 2490 · openNeedleScene 2500 · finishNeedle 2511
+   handleYingClue 2522 · openYingGiftScene 2539 · finishYing 2550 · genMirrorSeq 2566 · openMirrorGame 2567
+   mirrorHTML 2571 · updateMirror 2580 · updateMirrorDom 2598 · mirrorPick 2607 · finishMirror 2634
+   trialHTML 2648 · openTrialModal 2657 · trialPick 2661 · finishTrial 2675 · openFinaleScene 2692
+   startXiaobaDuel 2704 · openFinaleScene2 2714 · finishFinale 2725 · openBlackBoxChoice 2736 · enterIndoor 2755
+   exitIndoor 2773 · indoorAction 2784 · handleInteract 2813 · interactNpc 2962 · talkMeng 2971
+   openActingScene 2986 · finishActing 2997 · talkJiangyi 3007 · talkWei 3014 · talkChangshou 3026 · talkHuang 3030
+   talkLixue 3043 · chatLixueSmall 3066 · reportMeng 3074 · reportForest 3083 · reportYing 3092 · reportFinal 3101
+   chooseEnding 3115 · showEnding 3121 · endingHTML 3136 · continueAfterEnding 3144 · closeEndingToTitle 3152
+   avatarDef 3164 · getAvatar 3165 · avatarModelReady 3166 · avatarAnimated 3167 · openAvatarPicker 3168
+   avatarHTML 3173 · avatarPreviewHTML 3180 · chooseAvatar 3200 · refreshAvatarDom 3212 · triggerPlayerEmote 3217
+   mpBeginGame 3228 · mpCurrentEvent 3236 · mpAdvice 3246 · mpMergePeerFlags 3259 · mpTradable 3271
+   mpStripItem 3274 · mpGrantItem 3290 · mpExecuteTrade 3306 · beginNewGame 3327 · startNewGame 3341
+   enterWorldFromIntro 3345 · continueGame 3360 · returnToTitle 3375 · enterApartmentFromReal 3387
+   exitToRealworld 3421 · handleModalKey 3522 · applyLookSensInput 3608 · toggleVoiceFromButton 3613
+   handleEndingAction 3621 · handleModalAction 3626 · teleport 3713 · setLook 3726 · lookBy 3731
+   completeRelic 3732 · getSaveInfo 3733 · window.__WMRS__ 3735 · boot 3760
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -419,6 +419,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     // 危险事件计时（即使面板被收起/对话打开也要继续走）
     if (ui.screen === 'playing' || ui.screen === 'dialog' || ui.screen === 'ending') { try { updateDangerEvents(dt, now); } catch (e) { console.warn('危险事件更新出错', e); } }
     if (ui.modal) {
+      if (ui.modal.type === 'phone' && phone) { try { phone.tick(dt, time); } catch (e) { __wdbg(e); } return; }
       if (ui.modal.type === 'driving') { if (driving) driving.update(dt); return; }
       if (ui.modal.type === 'mirror') { updateMirror(dt); return; }
       if (isDockedModal(ui.modal)) { if (ui.screen === 'dialog') updateDialog(dt); if (ui.screen === 'playing' || ui.screen === 'dialog') updatePlaying(dt, time); return; }
@@ -508,6 +509,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     releasePointerLock, updateCamera, dismissDialog,
     toast: showToast, audio: A, save: saveGame, updateHUD, renderModal, closeModal, openModal, modalHead,
     getObjective, patchesCount, teleport,
+    openNavTo(dest, name) {
+      if (!phone) { showToast('手机未就绪', 'red', '刷新页面后重试。'); return; }
+      if (ui.dialog) { try { dismissDialog(); } catch (e) { __wdbg(e); } }
+      if (ui.modal && ui.modal.type !== 'phone') closeModal(true);
+      phone.openNavTo(dest, name);
+    },
     goToBuilding(buildingId, roomName) {
       if (!buildingId) return;
       if (ui.dialog) { try { dismissDialog(); } catch (e) { __wdbg(e); } }
@@ -1975,7 +1982,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       <div class="help-block"><h4>手电、戒指与追逐</h4><p><b>F</b> 开关手电；只有手电锥光能照出「回响」，按 <b>E</b> 拾取。离鬼怪越近，房东的戒指越冷（微凉→发寒→刺骨→冻痛）。按 <b>1</b> 红烛续灯，按 <b>4</b> 灵视脉冲可直接读出鬼的方位、距离与状态。奔跑更响更快，蹲下与「入戏」能缩小察觉范围；被追上会在 1044 旧床惊醒并扣精神。<br><b>危险临场规则：</b>①看电视必须坐回 1044 沙发、面向电视看完（单人 16 秒 / 双人 20 秒；中途离座约 1.9 秒宽限后怨灵暴动，变大变快必杀）；②被追时躲进左侧或右侧房间会触发「它就在门外」——禁止开门、禁止走出房间，坚守 12 秒等它离开即可，按 E/点开门/踏出房门都会死；③「不要回头」中点击回头即死。死亡会播放专属过场、记入死亡次数，并在 1044 旧床以 50 精神醒来，可继续重试。<br><b>双人联机：</b>先运行「开始联机.bat」。打开标题界面「联机模式 · 双人」会自动搜索同一局域网里运行本游戏的附近设备：一方点「让附近设备找到我」，另一方在「附近设备」列表点「⚡ 一键匹配」即直接配对并一起进入游戏；也可仍用「4 位房间号」手动创建/加入（手动创建的房间也会出现在附近设备的「一键加入」里）。游戏内 <b>U</b> 打开聊天、<b>L</b> 发布位置；右侧面板可「求援」（队友接收后实时看到你的画面并高亮建议，最终仍由你选择）、「交换」（面对面约 3 米内，双方报价并都确认后结算）。44 台双人观看需两人各坐一侧沙发一起计时，有人离座触发暴动且靠近队友会连坐。共享进度同步，物品各归各的。玩家形象在开局与暂停/标题可换；<b>荷花少女（nv2）已接入你绑定骨骼与动作的 3D 模型</b>（8 根骨骼），在「玩家形象设置 → 动作预览」可查看待机/行走/奔跑/跳跃/蹲下/蹲行 6 组动作；游戏内 <b>空格</b> 跳跃、<b>C</b> 蹲下（移动时自动蹲行），第三人称按 <b>V</b> 可直接看到自己，联机时队友实时可见（仅表演）。</p></div>
       <div class="help-block"><h4>剧情演出与角色语音</h4><p>关键剧情不再是纯文字：看电视、护身符碎裂、八号短歌、不要回头、徐琴的餐桌、六楼诱饵、镜神、瞳屋、楼长记忆、合魂终章、试镜、收网与三个结局都有专属 <b>Canvas 过场动画</b>（按 <b>空格</b> 跳过，结束后自动淡出）。所有对话都带 <b>角色语音</b>：全量台词由 MiMo 语音合成预先配音、随仓库离线打包（每个角色有专属音色与情绪表演，听得出是谁在说、也听得出他在怕还是在疼）；<b>旁白（叙述文字）只显示不出声</b>，只给人物要说的话配音（整句都是引号对白的人物原话仍会播）。台词表以外的句子回退到浏览器内置中文语音合成，再没有就降级为每个角色不同的程序化音色。可在暂停菜单或对话框右上角开关语音、调整语速。</p></div>
       <div class="help-block"><h4>七块拼图与 444 聊天室</h4><p>七块残躯散落在 2F、3F、6F、8F、9F，可在背包的「拼图」页逐一阅读被害人姓名与故事。升到 <b>Lv.3</b> 并结识黄赢后，里世界凌晨 <b>03:59–04:01</b>（HUD 时钟）按 <b>T</b> 可进入 <b>444 号聊天室</b>；不在时段可在聊天室界面选择「等到凌晨」。真结局需要完成现实调查，并在终章同时打开黑盒的两面。</p></div>
-    </div><div class="help-fusion"><h4>融合版 · 室内 / 战斗 / 管理 / 昼夜</h4><p>点击「打车」直达畅通导航，默认选择最近上车点，确认目的地和费用后叫车。车辆遇到前方行人会自动制动，请在路旁候车。</p><p><b>近战与装备栏：</b>屏幕左下常驻生命值（受击扣精神，归零昏厥）；底部装备栏可点击武器槽切换已有武器，也可按 <kbd>[</kbd>/<kbd>]</kbd> 或滚轮切换；<kbd>1</kbd>–<kbd>5</kbd> 快捷使用红烛/安神汤/招牌菜/戒指/护身符。装备武器或使用物品时，第一/第三人称右手会出现对应模型并随轻击、重击、格挡、闪避真实摆动。蹲行未被察觉时从背后偷袭伤害 ×2。怪物头顶常驻姓名、血条与护盾条，并在血条下方显示“剩余 / 上限”精确血量；玩家攻击时会弹出伤害跳字（暴击/重击/偷袭更大更醒目，护盾吸收另显示蓝字）；所有外来畸变主动游荡、攻击并可通过楼梯跨楼层追击，剧情友善 BOSS 在交谈阶段保持可交流，进入屠戮路线或被攻击后开战。攻击悲剧亡魂会永久毁坏对应物证并走屠戮专属结局。</p><p><b>经营必须亲自到房屋室内（Y 只做总览）：</b>按 Y 打开今日待办只查看状态与入夜准备；点“演员事业/居所/车库/店铺/研发/档案/图鉴”只会把你送到对应房屋。必须在 3D 室内走到柜台、展车、摄影机、终端或档案架旁按 E 打开业务面板，才能试镜、买家具/房产/车辆、开店、雇人、立项、研发或归档——在大厅待办点文字或在错误房屋直接派发动作都会被拒绝。按 U 打开独立属性加点面板，把升级获得的点数真实加进体力/脑力/魅力/幸运；按 B 打开背包，背包与 HUD 都会显示当前现金和香火；按 P（或 HUD「手机」）打开手机，打车已收进「畅通导航」：可输入地点/店铺/区域名联想搜索，也可以直接点五片区地图上的区域或站点选目的地，查看路线与「驾车/打车/步行」用时后再点「打车前往」预约；车费按实际道路里程计算并立即从支付通扣款，出租车会按约定时钟沿马路开来接你，走到车旁按 E 上车并在到站后自动下车；「支付通」页随时显示当前现金余额和扣款/退款账单。夜里有路灯、建筑窗灯和月亮照亮街道，18:00–22:00 夜市摊位和人群最热闹，22:00 后逐渐收摊散场。</p><p><b>昼夜、室内与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，表世界走完整 24 小时：06:00 日出、12:00 蓝天正午、18:00 日落，黄昏/月夜/清晨之间天色、太阳月亮、光照、雾与街灯连续变化；HUD 显示 24 小时制时间与时段。白昼 06:00–23:59，午夜 00:00–04:00 黑盒窗口开启。完成看电视后严格生效，无需先打开今日待办：白昼戴头盔会被拒绝；午夜后仍在现实会在画面顶部显示侵蚀倒计时，到 04:00 仍未赴约触发「黑盒侵蚀」；若在里世界，04:00 仍滞留触发「黑盒抹杀」。两者都会造成永久属性/物品损失并强制回现实清晨。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉。五片区 3D 城区每栋房屋与玩家出租屋都有可步行进入的 3D 室内，走到柜台、设备、终端、病床、档案架或游戏头盔旁按 E 直接使用对应玩法或回到街上；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话 / 进入室内或使用热点</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>P</kbd>手机 / 打车</span><span><kbd>U</kbd>属性加点</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>[</kbd>/<kbd>]</kbd>或滚轮 切换武器</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
+    </div><div class="help-fusion"><h4>融合版 · 室内 / 战斗 / 管理 / 昼夜</h4><p>点击「打车」直达畅通导航，默认选择最近上车点，确认目的地和费用后叫车。车辆遇到前方行人会自动制动，请在路旁候车。</p><p><b>近战与装备栏：</b>屏幕左下常驻生命值（受击扣精神，归零昏厥）；底部装备栏可点击武器槽切换已有武器，也可按 <kbd>[</kbd>/<kbd>]</kbd> 或滚轮切换；<kbd>1</kbd>–<kbd>5</kbd> 快捷使用红烛/安神汤/招牌菜/戒指/护身符。装备武器或使用物品时，第一/第三人称右手会出现对应模型并随轻击、重击、格挡、闪避真实摆动。蹲行未被察觉时从背后偷袭伤害 ×2。怪物头顶常驻姓名、血条与护盾条，并在血条下方显示“剩余 / 上限”精确血量；玩家攻击时会弹出伤害跳字（暴击/重击/偷袭更大更醒目，护盾吸收另显示蓝字）；所有外来畸变主动游荡、攻击并可通过楼梯跨楼层追击，剧情友善 BOSS 在交谈阶段保持可交流，进入屠戮路线或被攻击后开战。攻击悲剧亡魂会永久毁坏对应物证并走屠戮专属结局。</p><p><b>经营必须亲自到房屋室内（Y 只做总览）：</b>按 Y 打开今日待办只查看状态与入夜准备；点“演员事业/居所/车库/店铺/研发/档案/图鉴”只会把你送到对应房屋。必须在 3D 室内走到柜台、展车、摄影机、终端或档案架旁按 E 打开业务面板，才能试镜、买家具/房产/车辆、开店、雇人、立项、研发或归档——在大厅待办点文字或在错误房屋直接派发动作都会被拒绝。按 U 打开独立属性加点面板，把升级获得的点数真实加进体力/脑力/魅力/幸运；按 B 打开背包，背包与 HUD 都会显示当前现金和香火；按 P（或 HUD「手机」）打开手机，打车已收进「畅通导航」：可输入地点/店铺/区域名联想搜索，也可以直接点五片区地图上的区域或站点选目的地，查看路线与「驾车/打车/步行」用时后再点「打车前往」预约；车费按实际道路里程计算并立即从支付通扣款，出租车会按约定时钟沿马路开来接你，走到车旁按 E 上车并在到站后自动下车；「支付通」页随时显示当前现金余额和扣款/退款账单。夜里有路灯、建筑窗灯和月亮照亮街道，18:00–22:00 夜市摊位和人群最热闹，22:00 后逐渐收摊散场。</p><p><b>昼夜、室内与死亡：</b>游戏内时钟 1 秒 = 1.15 游戏分钟，表世界走完整 24 小时：06:00 日出、12:00 蓝天正午、18:00 日落，黄昏/月夜/清晨之间天色、太阳月亮、光照、雾与街灯连续变化；HUD 显示 24 小时制时间与时段。白昼 06:00–23:59，午夜 00:00–04:00 黑盒窗口开启。完成看电视后严格生效，无需先打开今日待办：白昼戴头盔会被拒绝；午夜后仍在现实会在画面顶部显示侵蚀倒计时，到 04:00 仍未赴约触发「黑盒侵蚀」；若在里世界，04:00 仍滞留触发「黑盒抹杀」。两者都会造成永久属性/物品损失并强制回现实清晨。死亡会随机丢失 2–4 件物品、扣 1–2 项属性并加恶念；拼图、文书与剧情信物不掉。五片区 3D 城区每栋房屋与玩家出租屋都有可步行进入的 3D 室内，走到柜台、设备、终端、病床、档案架或游戏头盔旁按 E 直接使用对应玩法或回到街上；驾驶：购车后从车库亲自驾驶同一 3D 世界中的车辆，W/S 油门刹车、A/D 转向、空格手刹漂移、C 视角、H 低速下车。导航里点「开始地面导航」后，地面会沿马路亮起金色 3D 箭头指引你步行到目的地（到达附近自动结束），打车后箭头变为青色指向约定上车点；打车订单页可随时「返回导航地图」。各房屋室内的居民/店员站在柜台旁，靠近按 E 先和他们对话，就会打开对应的经营/调查面板；今日待办的「前往」只会在畅通导航里标出地点，不再直接传送，请走过去或打车前往。</p></div><div class="help-keys"><span><kbd>鼠标</kbd>第一人称环视（点击画面锁定）</span><span><kbd>WASD</kbd>前进 / 后退 / 横移</span><span><kbd>E</kbd>交互 / 对话 / 进入室内或使用热点</span><span><kbd>F</kbd>手电</span><span><kbd>C</kbd>潜行 / 蹲下</span><span><kbd>空格</kbd>探索时跳跃（镜头或角色起伏）</span><span><kbd>Shift</kbd>奔跑</span><span><kbd>B</kbd>背包</span><span><kbd>P</kbd>手机 / 打车</span><span><kbd>U</kbd>属性加点</span><span><kbd>Q</kbd>/<kbd>R</kbd>主动技能</span><span><kbd>[</kbd>/<kbd>]</kbd>或滚轮 切换武器</span><span><kbd>T</kbd>444 聊天室</span><span><kbd>M</kbd>地图</span><span><kbd>Tab / J</kbd>手记</span><span><kbd>1</kbd>红烛</span><span><kbd>2</kbd>安神汤</span><span><kbd>3</kbd>招牌菜</span><span><kbd>4</kbd>灵视脉冲</span><span><kbd>5</kbd>护身符</span><span><kbd>空格</kbd>跳过过场</span><span><kbd>X</kbd>收起/展开事件或对话</span><span><kbd>U</kbd>联机聊天</span><span><kbd>L</kbd>分享位置</span><span><kbd>V</kbd>第一/第三人称</span><span><kbd>Esc</kbd>暂停</span></div></div>`;
   }
   function galleryHTML() {
     const cards = D.ENDING_META.map(e => { const un = meta.endings.includes(e.id); return `<div class="gallery-card ${un ? 'unlocked' : 'locked'}"><div class="gallery-no">${esc(e.no)}</div><h3>${un ? esc(e.name) : '？？？'}</h3><p>${un ? esc(e.desc) : '尚未抵达的结局。'}</p></div>`; }).join('');
@@ -2777,7 +2784,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function indoorAction(it) {
     switch (it.action) {
       case 'exit': exitIndoor(); return;
-      case 'panel': if (it.panel) { try { A.ui('open'); } catch (e) { __wdbg(e); } openModal({ type: it.panel }); } return;
+      case 'panel': if (it.panel) { if (it.npc && it.greet) { try { A.ui('click'); } catch (e) { __wdbg(e); } showToast('对话 · ' + (it.role || '店员'), 'teal', it.greet); } try { A.ui('open'); } catch (e) { __wdbg(e); } openModal({ type: it.panel }); } return;
       case 'open_backpack': openBackpack(); return;
       case 'enter_apartment': {
         const gate = window.GameFusionRules ? window.GameFusionRules.canEnterApartment(state) : { ok: true };

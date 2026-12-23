@@ -3,12 +3,12 @@
    只负责 DOM 模板、按钮分发与主循环挂接；纯数值规则在 core/fusion-rules.js
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：510 行 · 分区 1 · 小节 0 · 函数 10
+   行号：514 行 · 分区 1 · 小节 0 · 函数 10
    ── 分区 ──────────────────────────────────────────────────────
-   模态模板 186
+   模态模板 188
    ── 函数 ──────────────────────────────────────────────────────
-   esc 19 · nl2br 20 · panelAllowedHere 38 · fmt 42 · bar 43 · resBox 47 · nav 50 · lockNote 58 · create 60
-   window.GameFusion 508
+   esc 19 · nl2br 20 · panelAllowedHere 40 · fmt 44 · bar 45 · resBox 49 · nav 52 · lockNote 60 · create 62
+   window.GameFusion 512
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -29,6 +29,8 @@
     dayplan: ['home', '出租屋 · 韩非的家'], career: ['little_theater', '小剧场'], estate: ['home', '出租屋 · 韩非的家'], vehicle: ['garage', '幸福车行·汽修'],
     'shop-store': ['market', '古玩旧货市场'], research: ['research_tower', '深空联合研发楼'], archive: ['bookstore', '旧书店'], bestiary: ['school_old', '益民私立学院旧址']
   };
+  // 「前往」→ 畅通导航里对应片区的下车点（BUILD 4.9：取消一键传送，改为自己走过去或打车）
+  const GUIDE_STOP = { dayplan: 'home', career: 'civic', estate: 'home', vehicle: 'market', 'shop-store': 'market', research: 'lab', archive: 'clinic', bestiary: 'school' };
   const OP_PANEL = {
     audition: 'career', 'buy-furniture': 'estate', 'buy-home': 'estate', 'rental-upgrade': 'estate', 'secret-room': 'estate',
     'buy-vehicle': 'vehicle', 'vehicle-mod': 'vehicle', 'vehicle-service': 'vehicle', commute: 'vehicle', 'drive-start': 'vehicle',
@@ -433,9 +435,11 @@
       }
       if (op === 'guide') {
         const target = btn.dataset.modal, gd = GUIDE_BUILDINGS[target];
-        if (!gd || !host.goToBuilding) { host.toast('无法前往该地点', 'red'); return; }
+        if (!gd) { host.toast('无法定位该地点', 'red'); return; }
         if (s.map === 'apartment') { host.toast('这里去不了', 'amber', '先从里世界回到表世界，再去对应房屋。'); return; }
-        host.goToBuilding(gd[0], gd[1], target); return;
+        // BUILD 4.9：不再直接传送到室内——打开畅通导航指出位置，走路或打车前往
+        if (host.openNavTo && GUIDE_STOP[target]) { host.openNavTo(GUIDE_STOP[target], gd[1]); return; }
+        host.toast('地点：' + gd[1], 'teal', '打开手机畅通导航可查看路线，走过去或打车前往。'); return;
       }
       if (op === 'open') {
         const target = btn.dataset.modal;

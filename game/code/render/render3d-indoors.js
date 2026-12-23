@@ -1,13 +1,13 @@
-/* ============================================================
+﻿/* ============================================================
    融合版 · 表世界建筑室内 3D 场景（1200×800 像素 = 30m×20m）
    每个房屋/场站通过 D.INTERIORS[id] 取同一套坐标模板：
    第一人称可自由行走、真实碰撞、可近距离使用的玩法热点（试镜机、举升机、终端、病床、档案架…）。
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：727 行 · 分区 0 · 小节 5 · 函数 2
+   行号：765 行 · 分区 0 · 小节 5 · 函数 2
    ── 小节 ──────────────────────────────────────────────────────
-   家具与场景物件辅助 94 · 精装修辅助：随机种子、地毯、壁画、吊灯、吊扇、窗帘、挂钟、落地灯 205 · 各类型室内布置（按 colliders 对应固定家具） 327
-   精装修 I：护墙板、腰线、顶角线、窗饰、挂画、挂钟与入口落尘区 331 · 精装修 II：各房型专属陈设、灯具、气氛与可动细节 453
+   家具与场景物件辅助 131 · 精装修辅助：随机种子、地毯、壁画、吊灯、吊扇、窗帘、挂钟、落地灯 242 · 各类型室内布置（按 colliders 对应固定家具） 364
+   精装修 I：护墙板、腰线、顶角线、窗饰、挂画、挂钟与入口落尘区 368 · 精装修 II：各房型专属陈设、灯具、气氛与可动细节 490
    ── 函数 ──────────────────────────────────────────────────────
    ipos 21 · window.Game3DIndoor 22
    <<CODE-MAP */
@@ -30,6 +30,43 @@
     const accent = new T.Color(I.accent || '#c79b72').getHex();
     const g = new T.Group(); g.name = 'indoor-' + id;
     const dyn = { markers: [], glows: [], hotspotDefs: I.hotspots.slice(), hotspots: I.hotspots.slice(), lights: [], spinners: [], clocks: [], effects: [], title: I.title, type: I.type };
+    // —— 室内 NPC（BUILD 4.9）：居民/店员站在各自柜台旁，按 E「和XX聊聊」即打开对应经营面板 ——
+    if (window.Game3DBuilders && window.Game3DBuilders.cityPerson && (I.hotspots || []).some(h => h.panel)) {
+      const PANEL_META = {
+        estate: { role: '房东', greet: '房子的事归我管——置业、家具改造都进来看看？' },
+        dayplan: { role: '屋里人', greet: '今天要办的事都在这儿了，一起过一遍？' },
+        'shop-store': { role: '店长', greet: '欢迎光临！开店、进货、招人立项的事找我。' },
+        archive: { role: '档案管理员', greet: '档案都在架上，要整理哪一份？' },
+        bestiary: { role: '资料员', greet: '怪物资料我整理好了，要翻翻看吗？' },
+        vehicle: { role: '车行技师', greet: '车的事交给我，加油、维修、快速通勤都行。' },
+        research: { role: '研发主管', greet: '立项研发正缺人手，来看看进度？' },
+        career: { role: '剧场经理', greet: '试镜和演出安排都在这儿，聊聊？' }
+      };
+      const staffTypes = { home: ['居民', 0x7a6a5a], apartment: ['居民', 0x6f7b86], villa: ['管家', 0x5a5148], cafe: ['店员', 0x8a5f43], shop: ['店员', 0x4a6b77], clinic: ['护士', 0xdfe6e8], archive: ['管理员', 0x5f6b5a], office: ['前台', 0x46586a], school: ['老师', 0x55606f], theater: ['场务', 0x23252b], studio: ['助理', 0x2e3036], lab: ['研究员', 0xe8eef0], warehouse: ['理货员', 0x5a6470], station: ['站务员', 0x35506b], garage: ['技师', 0x3a4148] };
+      const seenPanels = new Set();
+      const staff = (I.hotspots || []).filter(h => h.panel && !h.npc && !seenPanels.has(h.panel) && seenPanels.add(h.panel));
+      staff.forEach((h, idx) => {
+        const meta = PANEL_META[h.panel]; if (!meta) return;
+        const sid = id + '_staff_' + h.panel;
+        const existingStaff = (I.hotspots || []).find(x => x.id === sid);
+        // 站位：热点侧面让开柜台，越界则换边/换轴，始终夹在房间内
+        let nx = h.x + (idx % 2 === 0 ? 76 : -76), ny = h.y;
+        if (nx < 90 || nx > 1110) nx = h.x + (idx % 2 === 0 ? -76 : 76);
+        if (nx < 90 || nx > 1110) { nx = h.x; ny = h.y + (idx % 2 === 0 ? 76 : -76); }
+        nx = Math.max(90, Math.min(1110, nx)); ny = Math.max(90, Math.min(710, ny));
+        let seed = 7; for (const ch of String(id)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+        seed = (seed ^ (h.panel.charCodeAt(0) * 2654435761 + idx * 97 + 13)) >>> 0;
+        const kind = staffTypes[I.type] || staffTypes.shop;
+        const look = { noExtras: true, age: ['home', 'apartment', 'villa'].includes(I.type) ? undefined : 'adult' };
+        const person = window.Game3DBuilders.cityPerson(kind[1], 0x2c3138, seed, look);
+        person.position.copy(ipos(nx, ny, 0));
+        person.rotation.y = Math.atan2(h.x - nx, h.y - ny); // 面向柜台
+        g.add(person);
+        if (!existingStaff) { I.hotspots.push({ id: sid, x: nx, y: ny, r: 78, label: '和' + meta.role + '聊聊', action: 'panel', panel: h.panel, npc: true, role: meta.role, greet: meta.greet }); dyn.hotspots.push(I.hotspots[I.hotspots.length - 1]); }
+        if (!dyn.townfolk) dyn.townfolk = [];
+        dyn.townfolk.push({ obj: person, ph: (seed % 1000) / 1000 * 6.28 });
+      });
+    }
 
     // 房间尺寸与风格配色
     const palettes = {
@@ -696,6 +733,7 @@
     });
     function update(state, sec, runtime, engine) {
       dyn.markers.forEach((m, i) => { m.mesh.position.y = m.baseY + Math.sin(sec * 2.2 + m.ph) * .06; m.mesh.rotation.y = sec * 1.1 + i; const near = state && Math.hypot(state.player.x - m.hotspot.x, state.player.y - m.hotspot.y) < 130; m.mesh.scale.setScalar(near ? 1.45 : 1); m.mesh.userData.glow.material.opacity = (near ? .85 : .42) + .15 * Math.sin(sec * 3 + i); });
+      if (dyn.townfolk) dyn.townfolk.forEach(n => { n.obj.position.y = Math.sin(sec * 1.5 + n.ph) * .012; });
       dyn.glows.forEach(gl => { const p = .88 + .12 * Math.sin(sec * 2.1 + gl.ph); gl.sp.material.opacity = gl.base * p; });
       dyn.lights.forEach((l, i) => { l.intensity = (l.userData.baseI != null ? l.userData.baseI : (i ? .45 : 1.15)) * (.96 + .04 * Math.sin(sec * 3.1 + i)); });
       dyn.spinners.forEach(s => { s.obj.rotation.y = sec * s.speed + (s.ph || 0); });

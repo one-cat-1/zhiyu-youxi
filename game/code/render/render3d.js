@@ -4,27 +4,28 @@
    公寓每层在 Y 轴堆叠，1F 在 Y=0，层高 3.3m；楼梯井每层有折返直跑楼梯。
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：2342 行 · 分区 4 · 小节 12 · 函数 68
+   行号：2340 行 · 分区 5 · 小节 12 · 函数 68
    ── 分区 ──────────────────────────────────────────────────────
-   玩家手持物与攻击手臂：所有形象共用；武器/道具真实握在手上 477 · 表世界 · 新沪老城区（第一人称 3D 大世界） 579 · 融合版 3D 城区：道路、建筑、公园、路灯、车流、行人与可驾驶车辆 886
-   引擎核心 1690
+   玩家手持物与攻击手臂：所有形象共用；武器/道具真实握在手上 478 · 表世界 · 新沪老城区（第一人称 3D 大世界） 580
+   ---------- 表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 ---------- 582
+   融合版 3D 城区：道路、建筑、公园、路灯、车流、行人与可驾驶车辆 1085 · 引擎核心 1688
    ── 小节 ──────────────────────────────────────────────────────
-   比例与坐标 38 · 材质缓存 65 · 几何缓存 90 · 程序化 Canvas 贴图 118 · 文字招牌 / 海报 209 · 低多边形人物 251
-   玩家初始内置模型（按 4 套参考形象的配色/轮廓用 makePerson 生成的低模；混元3D GLB 就绪后自动替换） 430 · 公共：动态交互标记 554
-   表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 982 · NPC 1510 · 双人联机：队友名牌 / 地面标记 / 混元3D GLB 模型 1895
-   第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 2083
+   比例与坐标 39 · 材质缓存 66 · 几何缓存 91 · 程序化 Canvas 贴图 119 · 文字招牌 / 海报 210 · 低多边形人物 252
+   玩家初始内置模型（按 4 套参考形象的配色/轮廓用 makePerson 生成的低模；混元3D GLB 就绪后自动替换） 431 · 公共：动态交互标记 555
+   表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 582 · NPC 1508 · 双人联机：队友名牌 / 地面标记 / 混元3D GLB 模型 1893
+   第三人称自己的角色：按所选形象加载混元 GLB（或内置初始低模）+ 动作状态机 2081
    ── 函数 ──────────────────────────────────────────────────────
-   clamp 44 · hash 45 · aptZone 47 · aptElevAt 51 · fp 58 · apos 60 · rpos 61 · ipos 63 · lam 73 · bas 78
-   phong 83 · lamTrans 86 · boxGeo 92 · cylGeo 93 · sphGeo 94 · box 97 · cyl 100 · sph 103 · plane 106 · floorPlane 109
-   canvasTex 119 · mulberry 123 · grain 139 · relief 147 · clad 153 · moldings 168 · floorMat 182 · signTexture 212
-   signMesh 233 · glowSprite 240 · makeMarker 245 · makePerson 254 · findByName 474 · makeHeldItemMesh 479
-   makeHeldRig 510 · setRigItem 521 · heldDisplayId 529 · poseRig 536 · buildInteractMarkers 555
-   buildEchoMarkers 568 · ensureScene 1700 · tuneResolution 1755 · captureShare 1778 · freezeStaticTransforms 1785
-   applyCameraLighting 1795 · ensureBuilt 1801 · init 1808 · setCameraFromState 1814 · makePeerTag 1897
-   tryEmbeddedAvatar 1908 · loadAvatarGltf 1937 · getPeerTemplate 1953 · jumpLift 1980 · isOneShotClip 1985
-   pickPlayerClip 1986 · updatePeerLayer 2001 · updateSelfLayer 2084 · update 2157 · updateHeldVisuals 2195
-   spawnDamageNumber 2224 · updateDamageNumbers 2236 · updateEnemyLabels 2253 · render 2299 · worldPos 2327
-   enterIndoor 2328 · getRealDynamics 2330 · window.Game3D 2331 · window.Game3DKit 2335
+   clamp 45 · hash 46 · aptZone 48 · aptElevAt 52 · fp 59 · apos 61 · rpos 62 · ipos 64 · lam 74 · bas 79
+   phong 84 · lamTrans 87 · boxGeo 93 · cylGeo 94 · sphGeo 95 · box 98 · cyl 101 · sph 104 · plane 107 · floorPlane 110
+   canvasTex 120 · mulberry 124 · grain 140 · relief 148 · clad 154 · moldings 169 · floorMat 183 · signTexture 213
+   signMesh 234 · glowSprite 241 · makeMarker 246 · makePerson 255 · findByName 475 · makeHeldItemMesh 480
+   makeHeldRig 511 · setRigItem 522 · heldDisplayId 530 · poseRig 537 · buildInteractMarkers 556
+   buildEchoMarkers 569 · ensureScene 1698 · tuneResolution 1753 · captureShare 1776 · freezeStaticTransforms 1783
+   applyCameraLighting 1793 · ensureBuilt 1799 · init 1806 · setCameraFromState 1812 · makePeerTag 1895
+   tryEmbeddedAvatar 1906 · loadAvatarGltf 1935 · getPeerTemplate 1951 · jumpLift 1978 · isOneShotClip 1983
+   pickPlayerClip 1984 · updatePeerLayer 1999 · updateSelfLayer 2082 · update 2155 · updateHeldVisuals 2193
+   spawnDamageNumber 2222 · updateDamageNumbers 2234 · updateEnemyLabels 2251 · render 2297 · worldPos 2325
+   enterIndoor 2326 · getRealDynamics 2328 · window.Game3D 2329 · window.Game3DKit 2333
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -578,7 +579,205 @@
   // ============================================================
   // 表世界 · 新沪老城区（第一人称 3D 大世界）
   // ============================================================
-  Game3DBuilders.realworld = function () {
+     // ---------- 表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 ----------
+    const FACE_TEX_CACHE = {};
+    function personFaceTexture(seed, o) {
+      const key = 'face|' + seed + '|' + o.gender + '|' + o.ageLabel;
+      if (FACE_TEX_CACHE[key]) return FACE_TEX_CACHE[key];
+      const R = mulberry((seed + 31) * 2654435 + 202607);
+      const c = document.createElement('canvas'); c.width = 128; c.height = 160; const x = c.getContext('2d');
+      // 眼睛参数：大小、眼距、眼角上扬/下垂、虹膜颜色
+      const eyeGap = 43 + Math.floor(R() * 7) - 3, eyeY = 68 + Math.floor(R() * 5) - 2;
+      const eyeW = (o.ageLabel === 'child' ? 19 : 16.5) + R() * 3, eyeH = (o.ageLabel === 'child' ? 12 : o.gender === 'f' ? 10.5 : 9.2) + R() * 2;
+      const irisCols = ['#3a2517', '#4a2f1e', '#2a1c14', '#5c3a24', '#31514b', '#3c4c5e', '#6b4324']; const iris = irisCols[Math.floor(R() * irisCols.length)];
+      const browCol = o.ageLabel === 'elder' ? (R() < .5 ? '#8b8580' : '#665d56') : o.hairColor === 'black' || o.hairColor === 'deep' ? '#261a16' : '#4a3126';
+      const slant = (R() - .5) * 3.2;
+      function drawEye(side) {
+        const cx = 64 + side * eyeGap;
+        x.save(); x.translate(cx, eyeY); x.rotate(slant * side * .025);
+        // 眼白
+        x.beginPath(); x.ellipse(0, 0, eyeW / 2, eyeH / 2, 0, 0, Math.PI * 2); x.fillStyle = 'rgba(242,238,229,.94)'; x.fill();
+        // 虹膜 + 瞳孔 + 高光
+        const ir = Math.min(eyeW, eyeH) * .33; x.beginPath(); x.arc(0, 0, ir, 0, Math.PI * 2); x.fillStyle = iris; x.fill();
+        x.beginPath(); x.arc(0, 0, ir * .46, 0, Math.PI * 2); x.fillStyle = '#120c0a'; x.fill();
+        x.beginPath(); x.arc(-ir * .35, -ir * .38, ir * .24, 0, Math.PI * 2); x.fillStyle = 'rgba(255,255,255,.88)'; x.fill();
+        // 上眼线与睫毛
+        x.beginPath(); x.ellipse(0, 0, eyeW / 2, eyeH / 2, 0, Math.PI * 1.04, Math.PI * 1.96); x.lineWidth = o.gender === 'f' ? 2.2 : 1.5; x.strokeStyle = '#2a1b17'; x.stroke();
+        if (o.gender === 'f') { x.beginPath(); x.moveTo(side * eyeW * .46, -eyeH * .18); x.lineTo(side * eyeW * .68, -eyeH * .62); x.lineWidth = 1.4; x.strokeStyle = '#2a1b17'; x.stroke(); }
+        // 眼袋/细纹
+        if (o.ageLabel === 'elder' || o.ageLabel === 'middle') { x.beginPath(); x.ellipse(0, eyeH * .22, eyeW * .44, eyeH * .35, 0, .15, Math.PI - .15); x.lineWidth = 1; x.strokeStyle = 'rgba(96,66,52,.42)'; x.stroke(); }
+        if (o.ageLabel === 'elder') { x.beginPath(); x.moveTo(side * eyeW * .55, 0); x.lineTo(side * (eyeW * .82 + 4), -4); x.moveTo(side * eyeW * .55, 2); x.lineTo(side * (eyeW * .88 + 3), 4); x.lineWidth = 1; x.strokeStyle = 'rgba(96,66,52,.38)'; x.stroke(); }
+        // 双眼皮
+        if (o.gender === 'f' || o.ageLabel === 'young') { x.beginPath(); x.ellipse(0, -1.2, eyeW * .46, eyeH * .48, 0, Math.PI * 1.12, Math.PI * 1.88); x.lineWidth = 1; x.strokeStyle = 'rgba(117,75,58,.42)'; x.stroke(); }
+        x.restore();
+      }
+      drawEye(-1); drawEye(1);
+      // 眉毛
+      for (const side of [-1, 1]) {
+        const bx = 64 + side * (eyeGap + (R() - .5) * 1.5), by = eyeY - eyeH - 11 - R() * 2, bw = eyeW * .78, tilt = (R() - .5) * 2.4 + (o.gender === 'f' ? side * 1.6 : -side * .4);
+        x.beginPath(); x.moveTo(bx - side * bw, by + tilt); x.quadraticCurveTo(bx, by - (o.gender === 'f' ? 3.4 : 2.6), bx + side * bw, by - tilt); x.lineWidth = o.gender === 'f' ? 3.4 : 4.2; x.lineCap = 'round'; x.strokeStyle = browCol; x.stroke();
+      }
+      // 鼻子（立体鼻之外，画鼻梁阴影/鼻翼）
+      x.beginPath(); x.moveTo(63, eyeY + 4); x.quadraticCurveTo(59, eyeY + 19, 56 + R() * 2, eyeY + 28); x.moveTo(65, eyeY + 4); x.quadraticCurveTo(70, eyeY + 20, 73 - R() * 2, eyeY + 28); x.lineWidth = 1.2; x.strokeStyle = 'rgba(112,73,54,.3)'; x.stroke();
+      x.beginPath(); x.ellipse(60, eyeY + 30, 2.2, 1.2, .2, 0, Math.PI * 2); x.ellipse(68, eyeY + 30, 2.2, 1.2, -.2, 0, Math.PI * 2); x.fillStyle = 'rgba(78,48,37,.45)'; x.fill();
+      // 嘴
+      const mouthY = 114 + Math.floor(R() * 4) - 2, mouthW = (o.gender === 'f' ? 25 : 27) + R() * 5, smile = (R() - .35) * 3;
+      x.beginPath(); x.moveTo(64 - mouthW / 2, mouthY); x.quadraticCurveTo(64, mouthY + smile - 4, 64 + mouthW / 2, mouthY); x.quadraticCurveTo(64, mouthY + 8 + smile, 64 - mouthW / 2, mouthY); x.closePath();
+      x.fillStyle = o.gender === 'f' ? 'rgba(172,88,84,.92)' : o.ageLabel === 'elder' ? 'rgba(137,94,82,.86)' : 'rgba(155,98,85,.9)'; x.fill();
+      x.beginPath(); x.moveTo(64 - mouthW / 2, mouthY); x.quadraticCurveTo(64, mouthY + 2.5 + smile, 64 + mouthW / 2, mouthY); x.lineWidth = 1.6; x.strokeStyle = 'rgba(88,48,44,.75)'; x.stroke();
+      if (o.gender === 'f') { x.beginPath(); x.ellipse(64, mouthY + 3, mouthW * .2, 1.6, 0, 0, Math.PI * 2); x.fillStyle = 'rgba(255,190,180,.35)'; x.fill(); }
+      // 脸颊腮红 / 雀斑 / 痣
+      if (o.gender === 'f' || o.ageLabel === 'child') { for (const side of [-1, 1]) { const g = x.createRadialGradient(64 + side * 45, 96, 1, 64 + side * 45, 96, 17); g.addColorStop(0, 'rgba(218,115,102,.28)'); g.addColorStop(1, 'rgba(218,115,102,0)'); x.fillStyle = g; x.fillRect(24 + (side > 0 ? 45 : 0), 76, 44, 40); } }
+      if (R() < .32) { for (let i = 0; i < 10; i++) { x.beginPath(); x.arc(39 + R() * 15 + (i % 2) * 38, 92 + R() * 11, .9 + R() * .6, 0, Math.PI * 2); x.fillStyle = 'rgba(108,69,48,.42)'; x.fill(); } }
+      if (R() < .25) { x.beginPath(); x.arc(64 + (R() < .5 ? -1 : 1) * (29 + R() * 12), 86 + R() * 15, 1.5 + R() * .8, 0, Math.PI * 2); x.fillStyle = 'rgba(68,43,32,.72)'; x.fill(); }
+      // 皱纹（中年 / 老年）
+      if (o.ageLabel === 'middle' || o.ageLabel === 'elder') {
+        const n = o.ageLabel === 'elder' ? 4 : 2; x.strokeStyle = 'rgba(104,70,54,.34)'; x.lineWidth = 1;
+        for (let i = 0; i < n; i++) { x.beginPath(); x.moveTo(44 + i * 3, 30 + i * 4); x.quadraticCurveTo(64, 27 + i * 4, 84 - i * 3, 30 + i * 4); x.stroke(); }
+        for (const side of [-1, 1]) { x.beginPath(); x.moveTo(64 + side * 14, 99); x.quadraticCurveTo(64 + side * 22, 107, 64 + side * 17, 119); x.stroke(); }
+      }
+      // 胡须（男性）
+      if (o.gender === 'm' && o.ageLabel !== 'child' && (o.ageLabel === 'elder' || o.ageLabel === 'middle' || R() < .4)) {
+        const beard = R();
+        x.fillStyle = o.hairColor === 'white' || o.ageLabel === 'elder' ? 'rgba(145,138,128,.55)' : 'rgba(44,33,27,.62)';
+        if (beard < .45) { x.beginPath(); x.ellipse(64, mouthY - 7, 19, 3.6, 0, Math.PI, Math.PI * 2); x.fill(); }
+        else if (beard < .8) { x.beginPath(); x.ellipse(64, mouthY - 7, 20, 3.5, 0, Math.PI, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(64, mouthY + 17, 12 + R() * 7, 9 + R() * 5, 0, 0, Math.PI * 2); x.fill(); }
+        else { x.beginPath(); x.ellipse(64, 136, 30, 16, 0, 0, Math.PI * 2); x.fill(); }
+      }
+      // 眼镜
+      if (o.glasses) {
+        x.strokeStyle = o.glassesColor || '#2a2420'; x.lineWidth = 2.2; x.fillStyle = 'rgba(160,205,225,.15)';
+        for (const side of [-1, 1]) { const cx = 64 + side * eyeGap; x.beginPath(); x.roundRect ? x.roundRect(cx - eyeW / 2 - 4, eyeY - eyeH / 2 - 5, eyeW + 8, eyeH + 10, 6) : x.rect(cx - eyeW / 2 - 4, eyeY - eyeH / 2 - 5, eyeW + 8, eyeH + 10); x.fill(); x.stroke(); }
+        x.beginPath(); x.moveTo(64 - eyeGap + eyeW / 2 + 4, eyeY); x.quadraticCurveTo(64, eyeY - 4, 64 + eyeGap - eyeW / 2 - 4, eyeY); x.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding || tex.encoding; tex.needsUpdate = true; FACE_TEX_CACHE[key] = tex; return tex;
+    }
+    function makePedestrian(color, pantsColor, seed, look) {
+      seed = Number(seed) || 0; look = look || {}; const R = mulberry((seed + 7) * 2654435761 + 12345); const pick = arr => arr[Math.abs(Math.floor(R() * arr.length)) % arr.length];
+      const gear = ((seed % 12) + 12) % 12;
+      let gender = (seed + Math.floor(seed / 12)) % 2 === 0 ? 'f' : 'm';
+      let ageLabel = gear <= 1 ? 'child' : gear <= 4 ? 'young' : gear <= 8 ? 'adult' : gear <= 10 ? 'middle' : 'elder';
+      if (look.gender === 'f' || look.gender === 'm') gender = look.gender;
+      if (['child', 'young', 'adult', 'middle', 'elder'].includes(look.age)) ageLabel = look.age;
+      const child = ageLabel === 'child', female = gender === 'f', elder = ageLabel === 'elder', middle = ageLabel === 'middle', young = ageLabel === 'young', adult = ageLabel === 'adult';
+      let height = child ? 1.06 + R() * .3 : elder ? 1.48 + R() * .11 : female ? 1.55 + R() * .12 : 1.64 + R() * .15;
+      let build = child ? .92 : elder ? .93 : middle ? (female ? .98 : 1.08) + R() * .08 : (female ? .88 : .94) + R() * .1;
+      if (look.height) height = look.height; if (look.build) build = look.build;
+      const skinTones = [0xf2d2b6, 0xe8c3a0, 0xd9ad86, 0xc89468, 0xb47d52, 0x9c6842, 0xf5dcc4]; const skinTone = pick(skinTones);
+      const topPalette = child ? [0xe7a94f, 0x6fa8c9, 0xd97b7b, 0x88be86, 0xf0cf77] : female ? [0xb64f5a, 0xd98a6c, 0xe7c28f, 0x6d9e9a, 0x8875a8, 0x7195bb, 0xc39a6b, 0x546e7a, 0xd1ad9c] : [0x355069, 0x4a5e4a, 0x6b4a3b, 0x2e3b45, 0x7a6b54, 0x394a5c, 0x8b5b44, 0x59636a, 0x48404d];
+      const pantsPalette = [0x232a33, 0x2c3540, 0x3d4650, 0x5b5045, 0x6b6456, 0x39404a, 0x505b68, 0x4c3c31, 0x1e2026];
+      const hairBase = elder ? pick([0xb8b3ae, 0x8c8782, 0xd4cec6]) : child ? pick([0x2a1c16, 0x4a2f1f, 0x6a4527]) : pick([0x1e1714, 0x2b1d17, 0x3b271b, 0x52341f, 0x6b4526, 0x8a6038, 0x3b2a3a, 0x5a2f2a]);
+      let topColor = (color !== undefined && R() < .25) ? color : pick(topPalette);
+      let pantsColor2 = (pantsColor !== undefined && R() < .35) ? pantsColor : pick(pantsPalette);
+      let shoeColor = pick([0x1d1c1c, 0x302823, 0x3a3f46, 0xd2cbbb, 0x5a3b2b, 0x1f2b38]); const shoeMat = lam(shoeColor);
+      if (look.topColor != null) topColor = look.topColor; if (look.pantsColor != null) pantsColor2 = look.pantsColor; if (look.shoeColor != null) shoeColor = look.shoeColor;
+      const g = new THREE.Group(); g.name = 'city-person-' + seed;
+      const S = new THREE.Group(); S.scale.setScalar(build); g.add(S); // 体型缩放（身高在最后统一缩放）
+      const skin = lam(skinTone), topMat = lam(look.cropTop ? 0xf2efe6 : topColor), pantsMat = lam(pantsColor2), hairMat = lam(look.hairColor != null ? look.hairColor : hairBase);
+      const legMats = pantsMat;
+      // 腿：每条腿一个髋关节组，内含裤腿/裙裤与鞋
+      const legPX = (female ? .078 : .088) * (child ? .85 : 1);
+      const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(-legPX, .84, 0); legR.position.set(-legPX, .84, 0); legL.position.x = -legPX; legR.position.x = legPX;
+      const legY = child ? .82 : .84;
+      for (const [lg, side] of [[legL, -1], [legR, 1]]) {
+        const thighR = female ? .066 : .074, thighR2 = female ? .051 : .058;
+        cyl(lg, thighR * build, thighR2 * build, .42, legMats, 0, -.21, 0, 8);
+        if (look.flare) { cyl(lg, (female ? .05 : .058) * build, (female ? .084 : .092) * build, .37, legMats, 0, -.585, 0, 10); box(lg, .017, .17, .016, skin, 0, -.665, .08); } else cyl(lg, (female ? .048 : .055) * build, (female ? .036 : .043) * build, .37, legMats, 0, -.585, 0, 8);
+        box(lg, (female ? .088 : .1) * build, .07, (female ? .215 : .235), shoeMat, 0, -.775, .045); if (look.sneakers) box(lg, (female ? .094 : .106) * build, .024, (female ? .224 : .244), lam(0xf0efe9), 0, -.817, .045);
+      }
+      S.add(legL); S.add(legR);
+      // 髋与裙装 / 裤腰
+      const dress = female && (young || middle || adult) && R() < .42;
+      const skirtCol = dress ? (R() < .5 ? topColor : pick([0x3d5366, 0x6b3e45, 0x504160, 0x6b5945, 0x2d403f])) : null;
+      sph(S, female ? .158 : .166, dress ? lam(skirtCol) : pantsMat, 0, .86, 0, 1.0, .52, .74);
+      if (dress) { cyl(S, .145 * build, .245 * build, .36, lam(skirtCol), 0, .66, 0, 12); box(S, .34, .02, .3, lam(skirtCol), 0, .5, 0); }
+      // 躯干：圆肩 + 收腰/腹部
+      const shoulderW = (female ? .19 : .218) * build, torsoTop = (female ? .155 : .178) * build, torsoBottom = (female ? .118 : .145) * build;
+      if (look.cropTop) { cyl(S, .128, .14, .135, skin, 0, .995, 0, 12); cyl(S, torsoTop, .126, .3, topMat, 0, 1.215, 0, 12); } else cyl(S, torsoTop, torsoBottom, .44, topMat, 0, 1.135, 0, 12);
+      if (!dress) { const beltMat2 = lam(look.beltColor != null ? look.beltColor : 0x1f1c1a); const beltR = look.cropTop ? .148 : torsoBottom + .016; cyl(S, beltR, beltR, .05, beltMat2, 0, .95, 0, 12); if (look.beltRings) { box(S, .03, .032, .014, lam(0xc9ccd2), -.02, .95, beltR + .004); box(S, .03, .032, .014, lam(0xc9ccd2), .02, .95, beltR + .004); } else box(S, .052, .034, .014, lam(0xc9ccd2), 0, .95, beltR + .004); }
+      sph(S, (female ? .176 : .2) * build, (look.openJacket && look.jacketColor != null) ? lam(look.jacketColor) : topMat, 0, 1.36, 0, 1.08, .44, .66);
+      if (middle || elder) sph(S, (female ? .135 : .158) * build, topMat, 0, 1.04, .025, 1.0, .72, .88);
+      if (female && (young || adult)) { sph(S, .062, topMat, -.066, 1.26, .095, 1, 1.0, .6); sph(S, .062, topMat, .066, 1.26, .095, 1, 1.0, .6); }
+      // 领口 / 内搭 / 外套翻领 / 纽扣
+      const shirtMat = lam(look.cropTop ? 0xf2efe6 : look.openCollar ? topColor : pick([0xe9e2d3, 0xd8dee4, 0xbcc8d2, 0x8e343c, 0x3f5e72, 0xe6c379]));
+      cyl(S, .075, .062, .055, shirtMat, 0, 1.43, 0, 10);
+      if (look.openCollar) { box(S, .05, .11, .014, skin, 0, 1.35, .152); const cf = lam(topColor); const cf1 = box(S, .048, .13, .016, cf, -.05, 1.37, .155); cf1.rotation.z = .42; const cf2 = box(S, .048, .13, .016, cf, .05, 1.37, .155); cf2.rotation.z = -.42; }
+      let hasJacket = !child && R() < .45; if (look.jacket != null) hasJacket = !!look.jacket;
+      const jacketColorVal = look.jacketColor != null ? look.jacketColor : pick([0x2d3945, 0x4a3d32, 0x3f4a3f, 0x5b3138, 0x26303a, 0x6b5d45]);
+      if (hasJacket) {
+        const jacket = lam(jacketColorVal);
+        if (look.openJacket) { const lp1 = box(S, .07, .17, .02, jacket, -.085, 1.29, .142); lp1.rotation.z = .48; lp1.rotation.y = .18; const lp2 = box(S, .07, .17, .02, jacket, .085, 1.29, .142); lp2.rotation.z = -.48; lp2.rotation.y = -.18; }
+        const jH = look.jacketCropped ? .32 : .42, jY = look.jacketCropped ? 1.19 : 1.13, jW = look.openJacket ? .115 : .085, jX = look.openJacket ? .066 : .072; box(S, jW, jH, .02, jacket, -jX, jY, .145); box(S, jW, jH, .02, jacket, jX, jY, .145);
+        box(S, .045, .28, .018, shirtMat, 0, 1.22, .151);
+        for (let i = 0; i < 3; i++) sph(S, .012, bas(0xb89a63), .025, 1.03 + i * .11, .154, 1, 1, .5);
+      } else if (!dress) {
+        for (let i = 0; i < 2; i++) sph(S, .012, bas(0xd9c9aa), 0, 1.04 + i * .13, .148, 1, 1, .5);
+      }
+      // 手臂（肩关节组：上臂 + 小臂 + 手；袖长随人）
+      const armL = new THREE.Group(), armR = new THREE.Group(); const armY = 1.355;
+      for (const [arm, side] of [[armL, -1], [armR, 1]]) {
+        arm.position.set(side * (shoulderW + .036), armY, 0); arm.rotation.z = side * -.055;
+        const sleeveMat = hasJacket ? lam(jacketColorVal) : topMat;
+        const shortSleeve = !look.rollSleeves && (dress || young || child || R() < .35) && !hasJacket, roll = !!look.rollSleeves || R() < .3;
+        cyl(arm, .058 * build, .047 * build, shortSleeve ? .19 : .3, shortSleeve ? sleeveMat : sleeveMat, 0, shortSleeve ? -.105 : -.15, 0, 8);
+        cyl(arm, .046 * build, .035 * build, .27, (shortSleeve || roll) ? skin : sleeveMat, 0, shortSleeve ? -.36 : -.42, 0, 8);
+        sph(arm, .041, skin, 0, -.575, 0, .82, 1.15, .7);
+        if (look.watch && side === -1) { box(arm, .052, .03, .04, lam(0x1a1a1c), 0, -.5, 0); box(arm, .03, .022, .012, bas(0xdfe4ea), 0, -.5, .026); }
+        if (roll) cyl(arm, .05 * build, .05 * build, .035, sleeveMat, 0, -.235, 0, 8);
+        S.add(arm);
+      }
+      // 颈与头部组
+      cyl(S, .052, .058, .1, skin, 0, 1.455, 0, 8);
+      if (look.necklace) { cyl(S, .057, .057, .012, lam(0xc9ccd2), 0, 1.5, 0, 10); sph(S, .013, lam(0xdfe4ea), 0, 1.472, .056, 1, 1.3, .7); }
+      const head = new THREE.Group(); head.position.set(0, 1.59, 0); S.add(head);
+      const headK = child ? 1.22 : 1.0;
+      sph(head, .134 * headK, skin, 0, 0, 0, .94, 1.06, .98);
+      sph(head, .089 * headK, skin, 0, -.074, .026, .88, .72, .86);
+      sph(head, .02 * (child ? .75 : elder ? 1.18 : 1), skin, 0, -.012, .132 * headK, .85, 1.5, .95);
+      if (!elder || R() < .6) for (const side of [-1, 1]) sph(head, .031 * headK, skin, side * .131, .003, .0, .5, 1.0, .8);
+      // 脸部贴图（眼、眉、鼻翼、嘴、胡须、皱纹、雀斑、眼镜）
+      const glasses = !look.noExtras && (middle || elder || R() < .18) && R() < .55, glassesColor = pick(['#2a2420', '#5c4b3a', '#3a4048', '#8b6c43']);
+      const faceTex = personFaceTexture(seed, { gender, ageLabel, hairColor: hairBase === 0x1e1714 || hairBase === 0x2b1d17 || hairBase === 0x3b271b ? 'black' : hairBase === 0x6b4526 || hairBase === 0x8a6038 ? 'brown' : elder && hairBase > 0x888888 ? 'white' : 'deep', glasses, glassesColor });
+      const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const face = new THREE.Mesh(new THREE.PlaneGeometry(.196 * headK, .245 * headK), faceMat); face.position.set(0, -.005, .139 * headK); head.add(face);
+      // 发型：短发 / 波波头 / 长发 / 马尾 / 丸子头 / 光头 / 帽子
+      const hairColMat = hairMat; const style = look.hairStyle || (female ? pick(['long', 'bob', 'ponytail', 'bun', 'long', 'short']) : (elder && R() < .45 ? 'bald' : child ? pick(['short', 'bowl']) : pick(['short', 'short', 'short', 'buzz', 'side'])));
+      if (style !== 'bald') sph(head, .145 * headK, hairColMat, 0, .038, -.042, 1.02, .93, .9);
+      if (style === 'short' || style === 'buzz' || style === 'side') {
+        if (style !== 'buzz') box(head, .16 * headK, .042, .055, hairColMat, (style === 'side' ? .025 : 0), .09, .085);
+        for (const side of [-1, 1]) box(head, .028, .075, .085, hairColMat, side * .126, .012, -.02);
+      } else if (style === 'bowl') { box(head, .2 * headK, .05, .075, hairColMat, 0, .088, .075); for (const side of [-1, 1]) box(head, .04, .1, .1, hairColMat, side * .118, .0, -.005); }
+      else if (style === 'bob') { for (const side of [-1, 1]) { box(head, .055, .19 * headK, .13, hairColMat, side * .116, -.065, -.015); sph(head, .065 * headK, hairColMat, side * .085, -.115, -.03, 1, .95, 1); } sph(head, .12 * headK, hairColMat, 0, -.07, -.092, 1.03, .9, .62); box(head, .165 * headK, .05, .05, hairColMat, 0, .083, .083); }
+      else if (style === 'long') { for (const side of [-1, 1]) { box(head, .052, .3 * headK, .1, hairColMat, side * .12, -.13, -.02); box(head, .035, .22 * headK, .04, hairColMat, side * .112, -.06, .062); } sph(head, .125 * headK, hairColMat, 0, -.22, -.075, 1.06, 1.65, .56); box(head, .17 * headK, .045, .045, hairColMat, .012, .083, .085); }
+      else if (style === 'ponytail') { for (const side of [-1, 1]) box(head, .04, .09 * headK, .09, hairColMat, side * .125, .015, -.02); cyl(head, .045 * headK, .03 * headK, .27 * headK, hairColMat, 0, -.11, -.135, 8).rotation.x = .24; sph(head, .05 * headK, hairColMat, 0, .105, -.09, 1, .9, 1); box(head, .1 * headK, .04, .045, hairColMat, 0, .093, .085); }
+      else if (style === 'bun') { for (const side of [-1, 1]) box(head, .033, .1 * headK, .085, hairColMat, side * .125, .005, -.02); sph(head, .06 * headK, hairColMat, 0, .115, -.09, 1, 1, 1); box(head, .14 * headK, .04, .045, hairColMat, 0, .09, .08); }
+      else if (style === 'bald') { for (const side of [-1, 1]) box(head, .024, .07, .08, hairColMat, side * .127, .03, -.04); }
+      if (look.messyHair) { [[-.07, .108, .05, -.2], [0, .122, .02, .15], [.065, .11, .045, .3], [-.02, .115, -.04, -.1], [.04, .118, -.05, .2]].forEach(p => box(head, .05, .045, .075, hairColMat, p[0], p[1], p[2], p[3])); }
+      if (look.bunPins) { [[-.045, .12, -.07], [.02, .135, -.085], [.055, .11, -.05], [-.01, .108, -.09]].forEach(p => sph(head, .014, lam(0xf4eee4), p[0], p[1], p[2], 1, 1, 1)); }
+      if (look.sunglassesHead) { const frame = lam(0xe793a8), lens = lam(0x2b2226); box(head, .075, .03, .018, frame, -.05, .152, .05, .18); box(head, .075, .03, .018, frame, .05, .152, .05, -.18); box(head, .055, .02, .012, lens, -.05, .152, .062, .18); box(head, .055, .02, .012, lens, .05, .152, .062, -.18); box(head, .03, .012, .014, frame, 0, .154, .055); box(head, .1, .01, .012, frame, -.085, .15, -.02, .5); box(head, .1, .01, .012, frame, .085, .15, -.02, -.5); }
+      // 帽子（一部分人物：鸭舌帽/渔夫帽/毛线帽）
+      const hat = look.noExtras ? null : (R() < .16 ? pick(['cap', 'bucket', 'beanie']) : null);
+      if (hat) {
+        const hatMat = lam(pick([0x2e4054, 0x563c32, 0x3e4d3c, 0x6e5b48, 0x8b353e, 0x2e2f36]));
+        if (hat === 'cap') { cyl(head, .132 * headK, .138 * headK, .085, hatMat, 0, .105, 0, 14); box(head, .18 * headK, .022, .13, hatMat, 0, .073, .14); sph(head, .022, hatMat, 0, .15, 0, 1, .6, 1); }
+        else if (hat === 'bucket') { cyl(head, .12 * headK, .16 * headK, .095, hatMat, 0, .105, 0, 14); cyl(head, .21 * headK, .215 * headK, .022, hatMat, 0, .062, 0, 16); }
+        else { sph(head, .14 * headK, hatMat, 0, .085, 0, 1.03, .75, 1.0); cyl(head, .135 * headK, .14 * headK, .04, hatMat, 0, .048, 0, 14); }
+      }
+      // 配饰：围巾 / 背包 / 单肩包 / 手提包 / 耳环 / 拐杖
+      const scarf = !look.noExtras && (elder || middle || young) && R() < .32;
+      if (scarf) { const scMat = lam(pick([0x8b3a3a, 0x3e566b, 0xa37b47, 0x4f6a58, 0x6f5a7e, 0xc7b089])); cyl(S, .098, .118, .075, scMat, 0, 1.445, 0, 12); box(S, .068, .3, .032, scMat, -.045, 1.27, .16); }
+      const backpack = !look.noExtras && (child || (young && R() < .4)) && R() < .75;
+      if (backpack) { const bpMat = lam(pick([0x3d5a73, 0x7a3f45, 0x4d6048, 0x8a6b46, 0x424a56])); box(S, .25, .31, .12, bpMat, 0, 1.17, -.175); box(S, .16, .13, .04, bpMat, 0, 1.05, -.245); for (const side of [-1, 1]) { box(S, .03, .27, .028, bpMat, side * .085, 1.28, .135); box(S, .03, .27, .028, bpMat, side * .085, 1.28, -.115); } box(S, .035, .045, .022, lam(0xb89a63), 0, 1.2, -.238); }
+      if (female && !backpack && !child && !look.noExtras && R() < .35) { const bagMat = lam(pick([0x6a3a2c, 0x3e3e46, 0x7b5b3b, 0x994b5a])); const bag = box(S, .18, .2, .075, bagMat, .27, .9, -.03); box(S, .025, .48, .028, bagMat, .225, 1.16, -.03).rotation.z = -.28; box(S, .025, .42, .028, bagMat, -.225, 1.16, -.03).rotation.z = .28; }
+      let cane = null;
+      if (elder && gender === 'm' && R() < .75) { cane = new THREE.Group(); cane.position.set(.32, .02, .06); cyl(cane, .015, .02, .86, lam(0x4d3525), 0, .44, 0, 7); sph(cane, .036, lam(0x4d3525), 0, .88, 0, 1.1, .7, 1); S.add(cane); }
+      if (female && (look.earrings || R() < .4)) for (const side of [-1, 1]) sph(head, .012, lam(look.earrings ? 0xdfe4ea : 0xd7b15e), side * .136, -.035, .01, 1, 1.6, 1);
+      const walkFactor = child ? .9 : elder ? .68 : middle ? .86 : 1;
+      g.scale.setScalar(height / 1.7);
+      g.userData.legs = [legL, legR]; g.userData.arms = [armL, armR]; g.userData.head = head; g.userData.walkFactor = walkFactor; g.userData.person = { seed, gender, age: ageLabel, height: +height.toFixed(2), skinTone, hairStyle: style, topColor, pantsColor: pantsColor2, shoeColor, hat: hat || '', glasses, backpack, scarf, dress, cane: !!cane, preset: look.preset || '', acc: { belt: !dress, watch: !!look.watch, necklace: !!look.necklace, sunglassesHead: !!look.sunglassesHead, bunPins: !!look.bunPins, messyHair: !!look.messyHair, openCollar: !!look.openCollar, openJacket: !!look.openJacket, cropTop: !!look.cropTop, flare: !!look.flare, sneakers: !!look.sneakers, jacketCropped: !!look.jacketCropped, earrings: !!look.earrings, rollSleeves: !!look.rollSleeves, beltRings: !!look.beltRings } };
+      return g;
+    }
+window.Game3DBuilders.cityPerson = makePedestrian; // 室内 NPC 复用（模块级，脚本加载即可用）
+ Game3DBuilders.realworld = function () {
     const g = new THREE.Group(); g.name = 'realworld';
     const dyn = { glows: [], signs: [], markers: [], echoes: [], npcs: {}, filmGlows: [], lampMaterials: [], windowMats: [], lightPools: [], streetLights: [], nightStalls: [], poolTex: null };
     const rng = mulberry(20261231);
@@ -979,203 +1178,6 @@
       cg.userData.wheels = wheels; cg.userData.bodyMat = bodyMat;
       return cg;
     }
-    // ---------- 表世界都市人物生成器：男女老少、身高体型、脸型五官、肤色、发型与穿搭均按 seed 唯一生成 ----------
-    const FACE_TEX_CACHE = {};
-    function personFaceTexture(seed, o) {
-      const key = 'face|' + seed + '|' + o.gender + '|' + o.ageLabel;
-      if (FACE_TEX_CACHE[key]) return FACE_TEX_CACHE[key];
-      const R = mulberry((seed + 31) * 2654435 + 202607);
-      const c = document.createElement('canvas'); c.width = 128; c.height = 160; const x = c.getContext('2d');
-      // 眼睛参数：大小、眼距、眼角上扬/下垂、虹膜颜色
-      const eyeGap = 43 + Math.floor(R() * 7) - 3, eyeY = 68 + Math.floor(R() * 5) - 2;
-      const eyeW = (o.ageLabel === 'child' ? 19 : 16.5) + R() * 3, eyeH = (o.ageLabel === 'child' ? 12 : o.gender === 'f' ? 10.5 : 9.2) + R() * 2;
-      const irisCols = ['#3a2517', '#4a2f1e', '#2a1c14', '#5c3a24', '#31514b', '#3c4c5e', '#6b4324']; const iris = irisCols[Math.floor(R() * irisCols.length)];
-      const browCol = o.ageLabel === 'elder' ? (R() < .5 ? '#8b8580' : '#665d56') : o.hairColor === 'black' || o.hairColor === 'deep' ? '#261a16' : '#4a3126';
-      const slant = (R() - .5) * 3.2;
-      function drawEye(side) {
-        const cx = 64 + side * eyeGap;
-        x.save(); x.translate(cx, eyeY); x.rotate(slant * side * .025);
-        // 眼白
-        x.beginPath(); x.ellipse(0, 0, eyeW / 2, eyeH / 2, 0, 0, Math.PI * 2); x.fillStyle = 'rgba(242,238,229,.94)'; x.fill();
-        // 虹膜 + 瞳孔 + 高光
-        const ir = Math.min(eyeW, eyeH) * .33; x.beginPath(); x.arc(0, 0, ir, 0, Math.PI * 2); x.fillStyle = iris; x.fill();
-        x.beginPath(); x.arc(0, 0, ir * .46, 0, Math.PI * 2); x.fillStyle = '#120c0a'; x.fill();
-        x.beginPath(); x.arc(-ir * .35, -ir * .38, ir * .24, 0, Math.PI * 2); x.fillStyle = 'rgba(255,255,255,.88)'; x.fill();
-        // 上眼线与睫毛
-        x.beginPath(); x.ellipse(0, 0, eyeW / 2, eyeH / 2, 0, Math.PI * 1.04, Math.PI * 1.96); x.lineWidth = o.gender === 'f' ? 2.2 : 1.5; x.strokeStyle = '#2a1b17'; x.stroke();
-        if (o.gender === 'f') { x.beginPath(); x.moveTo(side * eyeW * .46, -eyeH * .18); x.lineTo(side * eyeW * .68, -eyeH * .62); x.lineWidth = 1.4; x.strokeStyle = '#2a1b17'; x.stroke(); }
-        // 眼袋/细纹
-        if (o.ageLabel === 'elder' || o.ageLabel === 'middle') { x.beginPath(); x.ellipse(0, eyeH * .22, eyeW * .44, eyeH * .35, 0, .15, Math.PI - .15); x.lineWidth = 1; x.strokeStyle = 'rgba(96,66,52,.42)'; x.stroke(); }
-        if (o.ageLabel === 'elder') { x.beginPath(); x.moveTo(side * eyeW * .55, 0); x.lineTo(side * (eyeW * .82 + 4), -4); x.moveTo(side * eyeW * .55, 2); x.lineTo(side * (eyeW * .88 + 3), 4); x.lineWidth = 1; x.strokeStyle = 'rgba(96,66,52,.38)'; x.stroke(); }
-        // 双眼皮
-        if (o.gender === 'f' || o.ageLabel === 'young') { x.beginPath(); x.ellipse(0, -1.2, eyeW * .46, eyeH * .48, 0, Math.PI * 1.12, Math.PI * 1.88); x.lineWidth = 1; x.strokeStyle = 'rgba(117,75,58,.42)'; x.stroke(); }
-        x.restore();
-      }
-      drawEye(-1); drawEye(1);
-      // 眉毛
-      for (const side of [-1, 1]) {
-        const bx = 64 + side * (eyeGap + (R() - .5) * 1.5), by = eyeY - eyeH - 11 - R() * 2, bw = eyeW * .78, tilt = (R() - .5) * 2.4 + (o.gender === 'f' ? side * 1.6 : -side * .4);
-        x.beginPath(); x.moveTo(bx - side * bw, by + tilt); x.quadraticCurveTo(bx, by - (o.gender === 'f' ? 3.4 : 2.6), bx + side * bw, by - tilt); x.lineWidth = o.gender === 'f' ? 3.4 : 4.2; x.lineCap = 'round'; x.strokeStyle = browCol; x.stroke();
-      }
-      // 鼻子（立体鼻之外，画鼻梁阴影/鼻翼）
-      x.beginPath(); x.moveTo(63, eyeY + 4); x.quadraticCurveTo(59, eyeY + 19, 56 + R() * 2, eyeY + 28); x.moveTo(65, eyeY + 4); x.quadraticCurveTo(70, eyeY + 20, 73 - R() * 2, eyeY + 28); x.lineWidth = 1.2; x.strokeStyle = 'rgba(112,73,54,.3)'; x.stroke();
-      x.beginPath(); x.ellipse(60, eyeY + 30, 2.2, 1.2, .2, 0, Math.PI * 2); x.ellipse(68, eyeY + 30, 2.2, 1.2, -.2, 0, Math.PI * 2); x.fillStyle = 'rgba(78,48,37,.45)'; x.fill();
-      // 嘴
-      const mouthY = 114 + Math.floor(R() * 4) - 2, mouthW = (o.gender === 'f' ? 25 : 27) + R() * 5, smile = (R() - .35) * 3;
-      x.beginPath(); x.moveTo(64 - mouthW / 2, mouthY); x.quadraticCurveTo(64, mouthY + smile - 4, 64 + mouthW / 2, mouthY); x.quadraticCurveTo(64, mouthY + 8 + smile, 64 - mouthW / 2, mouthY); x.closePath();
-      x.fillStyle = o.gender === 'f' ? 'rgba(172,88,84,.92)' : o.ageLabel === 'elder' ? 'rgba(137,94,82,.86)' : 'rgba(155,98,85,.9)'; x.fill();
-      x.beginPath(); x.moveTo(64 - mouthW / 2, mouthY); x.quadraticCurveTo(64, mouthY + 2.5 + smile, 64 + mouthW / 2, mouthY); x.lineWidth = 1.6; x.strokeStyle = 'rgba(88,48,44,.75)'; x.stroke();
-      if (o.gender === 'f') { x.beginPath(); x.ellipse(64, mouthY + 3, mouthW * .2, 1.6, 0, 0, Math.PI * 2); x.fillStyle = 'rgba(255,190,180,.35)'; x.fill(); }
-      // 脸颊腮红 / 雀斑 / 痣
-      if (o.gender === 'f' || o.ageLabel === 'child') { for (const side of [-1, 1]) { const g = x.createRadialGradient(64 + side * 45, 96, 1, 64 + side * 45, 96, 17); g.addColorStop(0, 'rgba(218,115,102,.28)'); g.addColorStop(1, 'rgba(218,115,102,0)'); x.fillStyle = g; x.fillRect(24 + (side > 0 ? 45 : 0), 76, 44, 40); } }
-      if (R() < .32) { for (let i = 0; i < 10; i++) { x.beginPath(); x.arc(39 + R() * 15 + (i % 2) * 38, 92 + R() * 11, .9 + R() * .6, 0, Math.PI * 2); x.fillStyle = 'rgba(108,69,48,.42)'; x.fill(); } }
-      if (R() < .25) { x.beginPath(); x.arc(64 + (R() < .5 ? -1 : 1) * (29 + R() * 12), 86 + R() * 15, 1.5 + R() * .8, 0, Math.PI * 2); x.fillStyle = 'rgba(68,43,32,.72)'; x.fill(); }
-      // 皱纹（中年 / 老年）
-      if (o.ageLabel === 'middle' || o.ageLabel === 'elder') {
-        const n = o.ageLabel === 'elder' ? 4 : 2; x.strokeStyle = 'rgba(104,70,54,.34)'; x.lineWidth = 1;
-        for (let i = 0; i < n; i++) { x.beginPath(); x.moveTo(44 + i * 3, 30 + i * 4); x.quadraticCurveTo(64, 27 + i * 4, 84 - i * 3, 30 + i * 4); x.stroke(); }
-        for (const side of [-1, 1]) { x.beginPath(); x.moveTo(64 + side * 14, 99); x.quadraticCurveTo(64 + side * 22, 107, 64 + side * 17, 119); x.stroke(); }
-      }
-      // 胡须（男性）
-      if (o.gender === 'm' && o.ageLabel !== 'child' && (o.ageLabel === 'elder' || o.ageLabel === 'middle' || R() < .4)) {
-        const beard = R();
-        x.fillStyle = o.hairColor === 'white' || o.ageLabel === 'elder' ? 'rgba(145,138,128,.55)' : 'rgba(44,33,27,.62)';
-        if (beard < .45) { x.beginPath(); x.ellipse(64, mouthY - 7, 19, 3.6, 0, Math.PI, Math.PI * 2); x.fill(); }
-        else if (beard < .8) { x.beginPath(); x.ellipse(64, mouthY - 7, 20, 3.5, 0, Math.PI, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(64, mouthY + 17, 12 + R() * 7, 9 + R() * 5, 0, 0, Math.PI * 2); x.fill(); }
-        else { x.beginPath(); x.ellipse(64, 136, 30, 16, 0, 0, Math.PI * 2); x.fill(); }
-      }
-      // 眼镜
-      if (o.glasses) {
-        x.strokeStyle = o.glassesColor || '#2a2420'; x.lineWidth = 2.2; x.fillStyle = 'rgba(160,205,225,.15)';
-        for (const side of [-1, 1]) { const cx = 64 + side * eyeGap; x.beginPath(); x.roundRect ? x.roundRect(cx - eyeW / 2 - 4, eyeY - eyeH / 2 - 5, eyeW + 8, eyeH + 10, 6) : x.rect(cx - eyeW / 2 - 4, eyeY - eyeH / 2 - 5, eyeW + 8, eyeH + 10); x.fill(); x.stroke(); }
-        x.beginPath(); x.moveTo(64 - eyeGap + eyeW / 2 + 4, eyeY); x.quadraticCurveTo(64, eyeY - 4, 64 + eyeGap - eyeW / 2 - 4, eyeY); x.stroke();
-      }
-      const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding || tex.encoding; tex.needsUpdate = true; FACE_TEX_CACHE[key] = tex; return tex;
-    }
-    function makePedestrian(color, pantsColor, seed, look) {
-      seed = Number(seed) || 0; look = look || {}; const R = mulberry((seed + 7) * 2654435761 + 12345); const pick = arr => arr[Math.abs(Math.floor(R() * arr.length)) % arr.length];
-      const gear = ((seed % 12) + 12) % 12;
-      let gender = (seed + Math.floor(seed / 12)) % 2 === 0 ? 'f' : 'm';
-      let ageLabel = gear <= 1 ? 'child' : gear <= 4 ? 'young' : gear <= 8 ? 'adult' : gear <= 10 ? 'middle' : 'elder';
-      if (look.gender === 'f' || look.gender === 'm') gender = look.gender;
-      if (['child', 'young', 'adult', 'middle', 'elder'].includes(look.age)) ageLabel = look.age;
-      const child = ageLabel === 'child', female = gender === 'f', elder = ageLabel === 'elder', middle = ageLabel === 'middle', young = ageLabel === 'young', adult = ageLabel === 'adult';
-      let height = child ? 1.06 + R() * .3 : elder ? 1.48 + R() * .11 : female ? 1.55 + R() * .12 : 1.64 + R() * .15;
-      let build = child ? .92 : elder ? .93 : middle ? (female ? .98 : 1.08) + R() * .08 : (female ? .88 : .94) + R() * .1;
-      if (look.height) height = look.height; if (look.build) build = look.build;
-      const skinTones = [0xf2d2b6, 0xe8c3a0, 0xd9ad86, 0xc89468, 0xb47d52, 0x9c6842, 0xf5dcc4]; const skinTone = pick(skinTones);
-      const topPalette = child ? [0xe7a94f, 0x6fa8c9, 0xd97b7b, 0x88be86, 0xf0cf77] : female ? [0xb64f5a, 0xd98a6c, 0xe7c28f, 0x6d9e9a, 0x8875a8, 0x7195bb, 0xc39a6b, 0x546e7a, 0xd1ad9c] : [0x355069, 0x4a5e4a, 0x6b4a3b, 0x2e3b45, 0x7a6b54, 0x394a5c, 0x8b5b44, 0x59636a, 0x48404d];
-      const pantsPalette = [0x232a33, 0x2c3540, 0x3d4650, 0x5b5045, 0x6b6456, 0x39404a, 0x505b68, 0x4c3c31, 0x1e2026];
-      const hairBase = elder ? pick([0xb8b3ae, 0x8c8782, 0xd4cec6]) : child ? pick([0x2a1c16, 0x4a2f1f, 0x6a4527]) : pick([0x1e1714, 0x2b1d17, 0x3b271b, 0x52341f, 0x6b4526, 0x8a6038, 0x3b2a3a, 0x5a2f2a]);
-      let topColor = (color !== undefined && R() < .25) ? color : pick(topPalette);
-      let pantsColor2 = (pantsColor !== undefined && R() < .35) ? pantsColor : pick(pantsPalette);
-      let shoeColor = pick([0x1d1c1c, 0x302823, 0x3a3f46, 0xd2cbbb, 0x5a3b2b, 0x1f2b38]); const shoeMat = lam(shoeColor);
-      if (look.topColor != null) topColor = look.topColor; if (look.pantsColor != null) pantsColor2 = look.pantsColor; if (look.shoeColor != null) shoeColor = look.shoeColor;
-      const g = new THREE.Group(); g.name = 'city-person-' + seed;
-      const S = new THREE.Group(); S.scale.setScalar(build); g.add(S); // 体型缩放（身高在最后统一缩放）
-      const skin = lam(skinTone), topMat = lam(look.cropTop ? 0xf2efe6 : topColor), pantsMat = lam(pantsColor2), hairMat = lam(look.hairColor != null ? look.hairColor : hairBase);
-      const legMats = pantsMat;
-      // 腿：每条腿一个髋关节组，内含裤腿/裙裤与鞋
-      const legPX = (female ? .078 : .088) * (child ? .85 : 1);
-      const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(-legPX, .84, 0); legR.position.set(-legPX, .84, 0); legL.position.x = -legPX; legR.position.x = legPX;
-      const legY = child ? .82 : .84;
-      for (const [lg, side] of [[legL, -1], [legR, 1]]) {
-        const thighR = female ? .066 : .074, thighR2 = female ? .051 : .058;
-        cyl(lg, thighR * build, thighR2 * build, .42, legMats, 0, -.21, 0, 8);
-        if (look.flare) { cyl(lg, (female ? .05 : .058) * build, (female ? .084 : .092) * build, .37, legMats, 0, -.585, 0, 10); box(lg, .017, .17, .016, skin, 0, -.665, .08); } else cyl(lg, (female ? .048 : .055) * build, (female ? .036 : .043) * build, .37, legMats, 0, -.585, 0, 8);
-        box(lg, (female ? .088 : .1) * build, .07, (female ? .215 : .235), shoeMat, 0, -.775, .045); if (look.sneakers) box(lg, (female ? .094 : .106) * build, .024, (female ? .224 : .244), lam(0xf0efe9), 0, -.817, .045);
-      }
-      S.add(legL); S.add(legR);
-      // 髋与裙装 / 裤腰
-      const dress = female && (young || middle || adult) && R() < .42;
-      const skirtCol = dress ? (R() < .5 ? topColor : pick([0x3d5366, 0x6b3e45, 0x504160, 0x6b5945, 0x2d403f])) : null;
-      sph(S, female ? .158 : .166, dress ? lam(skirtCol) : pantsMat, 0, .86, 0, 1.0, .52, .74);
-      if (dress) { cyl(S, .145 * build, .245 * build, .36, lam(skirtCol), 0, .66, 0, 12); box(S, .34, .02, .3, lam(skirtCol), 0, .5, 0); }
-      // 躯干：圆肩 + 收腰/腹部
-      const shoulderW = (female ? .19 : .218) * build, torsoTop = (female ? .155 : .178) * build, torsoBottom = (female ? .118 : .145) * build;
-      if (look.cropTop) { cyl(S, .128, .14, .135, skin, 0, .995, 0, 12); cyl(S, torsoTop, .126, .3, topMat, 0, 1.215, 0, 12); } else cyl(S, torsoTop, torsoBottom, .44, topMat, 0, 1.135, 0, 12);
-      if (!dress) { const beltMat2 = lam(look.beltColor != null ? look.beltColor : 0x1f1c1a); const beltR = look.cropTop ? .148 : torsoBottom + .016; cyl(S, beltR, beltR, .05, beltMat2, 0, .95, 0, 12); if (look.beltRings) { box(S, .03, .032, .014, lam(0xc9ccd2), -.02, .95, beltR + .004); box(S, .03, .032, .014, lam(0xc9ccd2), .02, .95, beltR + .004); } else box(S, .052, .034, .014, lam(0xc9ccd2), 0, .95, beltR + .004); }
-      sph(S, (female ? .176 : .2) * build, (look.openJacket && look.jacketColor != null) ? lam(look.jacketColor) : topMat, 0, 1.36, 0, 1.08, .44, .66);
-      if (middle || elder) sph(S, (female ? .135 : .158) * build, topMat, 0, 1.04, .025, 1.0, .72, .88);
-      if (female && (young || adult)) { sph(S, .062, topMat, -.066, 1.26, .095, 1, 1.0, .6); sph(S, .062, topMat, .066, 1.26, .095, 1, 1.0, .6); }
-      // 领口 / 内搭 / 外套翻领 / 纽扣
-      const shirtMat = lam(look.cropTop ? 0xf2efe6 : look.openCollar ? topColor : pick([0xe9e2d3, 0xd8dee4, 0xbcc8d2, 0x8e343c, 0x3f5e72, 0xe6c379]));
-      cyl(S, .075, .062, .055, shirtMat, 0, 1.43, 0, 10);
-      if (look.openCollar) { box(S, .05, .11, .014, skin, 0, 1.35, .152); const cf = lam(topColor); const cf1 = box(S, .048, .13, .016, cf, -.05, 1.37, .155); cf1.rotation.z = .42; const cf2 = box(S, .048, .13, .016, cf, .05, 1.37, .155); cf2.rotation.z = -.42; }
-      let hasJacket = !child && R() < .45; if (look.jacket != null) hasJacket = !!look.jacket;
-      const jacketColorVal = look.jacketColor != null ? look.jacketColor : pick([0x2d3945, 0x4a3d32, 0x3f4a3f, 0x5b3138, 0x26303a, 0x6b5d45]);
-      if (hasJacket) {
-        const jacket = lam(jacketColorVal);
-        if (look.openJacket) { const lp1 = box(S, .07, .17, .02, jacket, -.085, 1.29, .142); lp1.rotation.z = .48; lp1.rotation.y = .18; const lp2 = box(S, .07, .17, .02, jacket, .085, 1.29, .142); lp2.rotation.z = -.48; lp2.rotation.y = -.18; }
-        const jH = look.jacketCropped ? .32 : .42, jY = look.jacketCropped ? 1.19 : 1.13, jW = look.openJacket ? .115 : .085, jX = look.openJacket ? .066 : .072; box(S, jW, jH, .02, jacket, -jX, jY, .145); box(S, jW, jH, .02, jacket, jX, jY, .145);
-        box(S, .045, .28, .018, shirtMat, 0, 1.22, .151);
-        for (let i = 0; i < 3; i++) sph(S, .012, bas(0xb89a63), .025, 1.03 + i * .11, .154, 1, 1, .5);
-      } else if (!dress) {
-        for (let i = 0; i < 2; i++) sph(S, .012, bas(0xd9c9aa), 0, 1.04 + i * .13, .148, 1, 1, .5);
-      }
-      // 手臂（肩关节组：上臂 + 小臂 + 手；袖长随人）
-      const armL = new THREE.Group(), armR = new THREE.Group(); const armY = 1.355;
-      for (const [arm, side] of [[armL, -1], [armR, 1]]) {
-        arm.position.set(side * (shoulderW + .036), armY, 0); arm.rotation.z = side * -.055;
-        const sleeveMat = hasJacket ? lam(jacketColorVal) : topMat;
-        const shortSleeve = !look.rollSleeves && (dress || young || child || R() < .35) && !hasJacket, roll = !!look.rollSleeves || R() < .3;
-        cyl(arm, .058 * build, .047 * build, shortSleeve ? .19 : .3, shortSleeve ? sleeveMat : sleeveMat, 0, shortSleeve ? -.105 : -.15, 0, 8);
-        cyl(arm, .046 * build, .035 * build, .27, (shortSleeve || roll) ? skin : sleeveMat, 0, shortSleeve ? -.36 : -.42, 0, 8);
-        sph(arm, .041, skin, 0, -.575, 0, .82, 1.15, .7);
-        if (look.watch && side === -1) { box(arm, .052, .03, .04, lam(0x1a1a1c), 0, -.5, 0); box(arm, .03, .022, .012, bas(0xdfe4ea), 0, -.5, .026); }
-        if (roll) cyl(arm, .05 * build, .05 * build, .035, sleeveMat, 0, -.235, 0, 8);
-        S.add(arm);
-      }
-      // 颈与头部组
-      cyl(S, .052, .058, .1, skin, 0, 1.455, 0, 8);
-      if (look.necklace) { cyl(S, .057, .057, .012, lam(0xc9ccd2), 0, 1.5, 0, 10); sph(S, .013, lam(0xdfe4ea), 0, 1.472, .056, 1, 1.3, .7); }
-      const head = new THREE.Group(); head.position.set(0, 1.59, 0); S.add(head);
-      const headK = child ? 1.22 : 1.0;
-      sph(head, .134 * headK, skin, 0, 0, 0, .94, 1.06, .98);
-      sph(head, .089 * headK, skin, 0, -.074, .026, .88, .72, .86);
-      sph(head, .02 * (child ? .75 : elder ? 1.18 : 1), skin, 0, -.012, .132 * headK, .85, 1.5, .95);
-      if (!elder || R() < .6) for (const side of [-1, 1]) sph(head, .031 * headK, skin, side * .131, .003, .0, .5, 1.0, .8);
-      // 脸部贴图（眼、眉、鼻翼、嘴、胡须、皱纹、雀斑、眼镜）
-      const glasses = !look.noExtras && (middle || elder || R() < .18) && R() < .55, glassesColor = pick(['#2a2420', '#5c4b3a', '#3a4048', '#8b6c43']);
-      const faceTex = personFaceTexture(seed, { gender, ageLabel, hairColor: hairBase === 0x1e1714 || hairBase === 0x2b1d17 || hairBase === 0x3b271b ? 'black' : hairBase === 0x6b4526 || hairBase === 0x8a6038 ? 'brown' : elder && hairBase > 0x888888 ? 'white' : 'deep', glasses, glassesColor });
-      const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); const face = new THREE.Mesh(new THREE.PlaneGeometry(.196 * headK, .245 * headK), faceMat); face.position.set(0, -.005, .139 * headK); head.add(face);
-      // 发型：短发 / 波波头 / 长发 / 马尾 / 丸子头 / 光头 / 帽子
-      const hairColMat = hairMat; const style = look.hairStyle || (female ? pick(['long', 'bob', 'ponytail', 'bun', 'long', 'short']) : (elder && R() < .45 ? 'bald' : child ? pick(['short', 'bowl']) : pick(['short', 'short', 'short', 'buzz', 'side'])));
-      if (style !== 'bald') sph(head, .145 * headK, hairColMat, 0, .038, -.042, 1.02, .93, .9);
-      if (style === 'short' || style === 'buzz' || style === 'side') {
-        if (style !== 'buzz') box(head, .16 * headK, .042, .055, hairColMat, (style === 'side' ? .025 : 0), .09, .085);
-        for (const side of [-1, 1]) box(head, .028, .075, .085, hairColMat, side * .126, .012, -.02);
-      } else if (style === 'bowl') { box(head, .2 * headK, .05, .075, hairColMat, 0, .088, .075); for (const side of [-1, 1]) box(head, .04, .1, .1, hairColMat, side * .118, .0, -.005); }
-      else if (style === 'bob') { for (const side of [-1, 1]) { box(head, .055, .19 * headK, .13, hairColMat, side * .116, -.065, -.015); sph(head, .065 * headK, hairColMat, side * .085, -.115, -.03, 1, .95, 1); } sph(head, .12 * headK, hairColMat, 0, -.07, -.092, 1.03, .9, .62); box(head, .165 * headK, .05, .05, hairColMat, 0, .083, .083); }
-      else if (style === 'long') { for (const side of [-1, 1]) { box(head, .052, .3 * headK, .1, hairColMat, side * .12, -.13, -.02); box(head, .035, .22 * headK, .04, hairColMat, side * .112, -.06, .062); } sph(head, .125 * headK, hairColMat, 0, -.22, -.075, 1.06, 1.65, .56); box(head, .17 * headK, .045, .045, hairColMat, .012, .083, .085); }
-      else if (style === 'ponytail') { for (const side of [-1, 1]) box(head, .04, .09 * headK, .09, hairColMat, side * .125, .015, -.02); cyl(head, .045 * headK, .03 * headK, .27 * headK, hairColMat, 0, -.11, -.135, 8).rotation.x = .24; sph(head, .05 * headK, hairColMat, 0, .105, -.09, 1, .9, 1); box(head, .1 * headK, .04, .045, hairColMat, 0, .093, .085); }
-      else if (style === 'bun') { for (const side of [-1, 1]) box(head, .033, .1 * headK, .085, hairColMat, side * .125, .005, -.02); sph(head, .06 * headK, hairColMat, 0, .115, -.09, 1, 1, 1); box(head, .14 * headK, .04, .045, hairColMat, 0, .09, .08); }
-      else if (style === 'bald') { for (const side of [-1, 1]) box(head, .024, .07, .08, hairColMat, side * .127, .03, -.04); }
-      if (look.messyHair) { [[-.07, .108, .05, -.2], [0, .122, .02, .15], [.065, .11, .045, .3], [-.02, .115, -.04, -.1], [.04, .118, -.05, .2]].forEach(p => box(head, .05, .045, .075, hairColMat, p[0], p[1], p[2], p[3])); }
-      if (look.bunPins) { [[-.045, .12, -.07], [.02, .135, -.085], [.055, .11, -.05], [-.01, .108, -.09]].forEach(p => sph(head, .014, lam(0xf4eee4), p[0], p[1], p[2], 1, 1, 1)); }
-      if (look.sunglassesHead) { const frame = lam(0xe793a8), lens = lam(0x2b2226); box(head, .075, .03, .018, frame, -.05, .152, .05, .18); box(head, .075, .03, .018, frame, .05, .152, .05, -.18); box(head, .055, .02, .012, lens, -.05, .152, .062, .18); box(head, .055, .02, .012, lens, .05, .152, .062, -.18); box(head, .03, .012, .014, frame, 0, .154, .055); box(head, .1, .01, .012, frame, -.085, .15, -.02, .5); box(head, .1, .01, .012, frame, .085, .15, -.02, -.5); }
-      // 帽子（一部分人物：鸭舌帽/渔夫帽/毛线帽）
-      const hat = look.noExtras ? null : (R() < .16 ? pick(['cap', 'bucket', 'beanie']) : null);
-      if (hat) {
-        const hatMat = lam(pick([0x2e4054, 0x563c32, 0x3e4d3c, 0x6e5b48, 0x8b353e, 0x2e2f36]));
-        if (hat === 'cap') { cyl(head, .132 * headK, .138 * headK, .085, hatMat, 0, .105, 0, 14); box(head, .18 * headK, .022, .13, hatMat, 0, .073, .14); sph(head, .022, hatMat, 0, .15, 0, 1, .6, 1); }
-        else if (hat === 'bucket') { cyl(head, .12 * headK, .16 * headK, .095, hatMat, 0, .105, 0, 14); cyl(head, .21 * headK, .215 * headK, .022, hatMat, 0, .062, 0, 16); }
-        else { sph(head, .14 * headK, hatMat, 0, .085, 0, 1.03, .75, 1.0); cyl(head, .135 * headK, .14 * headK, .04, hatMat, 0, .048, 0, 14); }
-      }
-      // 配饰：围巾 / 背包 / 单肩包 / 手提包 / 耳环 / 拐杖
-      const scarf = !look.noExtras && (elder || middle || young) && R() < .32;
-      if (scarf) { const scMat = lam(pick([0x8b3a3a, 0x3e566b, 0xa37b47, 0x4f6a58, 0x6f5a7e, 0xc7b089])); cyl(S, .098, .118, .075, scMat, 0, 1.445, 0, 12); box(S, .068, .3, .032, scMat, -.045, 1.27, .16); }
-      const backpack = !look.noExtras && (child || (young && R() < .4)) && R() < .75;
-      if (backpack) { const bpMat = lam(pick([0x3d5a73, 0x7a3f45, 0x4d6048, 0x8a6b46, 0x424a56])); box(S, .25, .31, .12, bpMat, 0, 1.17, -.175); box(S, .16, .13, .04, bpMat, 0, 1.05, -.245); for (const side of [-1, 1]) { box(S, .03, .27, .028, bpMat, side * .085, 1.28, .135); box(S, .03, .27, .028, bpMat, side * .085, 1.28, -.115); } box(S, .035, .045, .022, lam(0xb89a63), 0, 1.2, -.238); }
-      if (female && !backpack && !child && !look.noExtras && R() < .35) { const bagMat = lam(pick([0x6a3a2c, 0x3e3e46, 0x7b5b3b, 0x994b5a])); const bag = box(S, .18, .2, .075, bagMat, .27, .9, -.03); box(S, .025, .48, .028, bagMat, .225, 1.16, -.03).rotation.z = -.28; box(S, .025, .42, .028, bagMat, -.225, 1.16, -.03).rotation.z = .28; }
-      let cane = null;
-      if (elder && gender === 'm' && R() < .75) { cane = new THREE.Group(); cane.position.set(.32, .02, .06); cyl(cane, .015, .02, .86, lam(0x4d3525), 0, .44, 0, 7); sph(cane, .036, lam(0x4d3525), 0, .88, 0, 1.1, .7, 1); S.add(cane); }
-      if (female && (look.earrings || R() < .4)) for (const side of [-1, 1]) sph(head, .012, lam(look.earrings ? 0xdfe4ea : 0xd7b15e), side * .136, -.035, .01, 1, 1.6, 1);
-      const walkFactor = child ? .9 : elder ? .68 : middle ? .86 : 1;
-      g.scale.setScalar(height / 1.7);
-      g.userData.legs = [legL, legR]; g.userData.arms = [armL, armR]; g.userData.head = head; g.userData.walkFactor = walkFactor; g.userData.person = { seed, gender, age: ageLabel, height: +height.toFixed(2), skinTone, hairStyle: style, topColor, pantsColor: pantsColor2, shoeColor, hat: hat || '', glasses, backpack, scarf, dress, cane: !!cane, preset: look.preset || '', acc: { belt: !dress, watch: !!look.watch, necklace: !!look.necklace, sunglassesHead: !!look.sunglassesHead, bunPins: !!look.bunPins, messyHair: !!look.messyHair, openCollar: !!look.openCollar, openJacket: !!look.openJacket, cropTop: !!look.cropTop, flare: !!look.flare, sneakers: !!look.sneakers, jacketCropped: !!look.jacketCropped, earrings: !!look.earrings, rollSleeves: !!look.rollSleeves, beltRings: !!look.beltRings } };
-      return g;
-    }
     function addFusionLamp(px, py, ry) {
       const lg = new THREE.Group(); lg.position.set(rwX(px), 0, rwZ(py)); lg.rotation.y = ry || 0;
       cyl(lg, .07, .11, 5.4, lam(0x394551), 0, 2.7, 0, 7);
@@ -1196,6 +1198,8 @@
     }
     function makeNightStall(px, py, accent, seed) {
       const sg = new THREE.Group(); sg.position.set(rwX(px), .02, rwZ(py));
+      // 面朝最近的街道（原先固定朝南，北街/文化街的摊位会背对马路面朝墙）
+      { let ry2 = 0, roadY = null, gapY = 1e9; for (const rr of D.REAL_ROADS) { if (rr.dir !== 'h') continue; const cy = (rr.y0 + rr.y1) / 2, gp = Math.abs(cy - py); if (gp < gapY) { gapY = gp; roadY = cy; } } if (roadY !== null && roadY < py) ry2 = Math.PI; sg.rotation.y = ry2; }
       box(sg, 2.35, .09, 1.48, lam(accent), 0, 2.38, 0);
       box(sg, .44, .095, 1.5, bas(0xfff0d1), -.82, 2.4, 0); box(sg, .26, .1, 1.5, bas(0xffe2b4), .86, 2.4, 0);
       for (const sx of [-1.05, 1.05]) { cyl(sg, .035, .045, 2.35, lam(0x3b2a21), sx, 1.18, .58, 6); cyl(sg, .03, .04, 2.35, lam(0x3b2a21), sx, 1.18, -.58, 6); }
@@ -1320,12 +1324,6 @@
         put(.2, .28, .2, bas(0xffd9a0), doorU + 1.75, 2.75, 5).userData.facade = 'lamp';
         const gp = P(doorU + 1.75, 2.75, 8); const lsp = glowSprite(0xffcf8a, 1.5, .5); lsp.position.set(gp[0], gp[1], gp[2]); g.add(lsp); dyn.glows.push({ sp: lsp, base: .5, ph: R2() * 6.28, size: 1.5 });
         put(.5, .3, .06, lam(0x8b929a), doorU - 1.75, 2.1, 4);
-      } else if (face !== 's') {
-        put(1.7, 2.4, .14, lam(0x241f1c), uMid, 1.2, 4);
-        put(2.1, .18, .5, frameMat, uMid, 2.55, 6);
-        put(.14, 2.4, .26, frameMat, uMid - 1.05, 1.2, 5); put(.14, 2.4, .26, frameMat, uMid + 1.05, 1.2, 5);
-        put(2.6, .14, .7, lam(0x565b61), uMid, .07, 12);
-        const gp2 = P(uMid + 1.3, 2.6, 7); const g2 = glowSprite(0xffcf8a, 1.3, .45); g2.position.set(gp2[0], gp2[1], gp2[2]); g.add(g2); dyn.glows.push({ sp: g2, base: .45, ph: R2() * 6.28, size: 1.3 });
       }
       // 5) 空调外机（玻璃/写字楼除外）
       if (!['glass', 'office'].includes(b.style) && spanPx > 240) {
