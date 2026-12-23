@@ -716,10 +716,15 @@ node tests/capture-ui.mjs        # 重新生成 docs/screenshots/ui-*.png（标�
 
 ## 代码定位与排查（BUILD 4.9 架构整理）
 
-- **文件内导航索引**：18 个运行时脚本头部都有一块 `/* >>CODE-MAP … <<CODE-MAP */` 索引（分区 / 小节 / 函数 → 行号），由 `node tools/code-map.mjs` 自动生成（`--check` 只检查是否过期）。改完代码（尤其增删函数）重跑一次即可，不必手改。`game.js` 的 3800+ 行 / 287 个函数现在可以从文件头直接跳行，不必全文搜索。
+- **文件内导航索引**：19 个运行时脚本头部都有一块 `/* >>CODE-MAP … <<CODE-MAP */` 索引（分区 / 小节 / 函数 → 行号），由 `node tools/code-map.mjs` 自动生成（`--check` 只检查是否过期）。改完代码（尤其增删函数）重跑一次即可，不必手改。`game.js` 的 3800+ 行 / 287 个函数现在可以从文件头直接跳行，不必全文搜索（剧情文本搬出后：代码约 3700 行，中文字符从 32925 → 19098，少了 42%）。
 - **调试开关（`core/debug.js`，必须第一个加载）**：历史上有 127 处空 `catch {}` 静默吞错，功能失效时没有线索。现在统一为 `catch (e) { __wdbg(e); }`：默认只写进内存环形缓冲（最近 200 条，不刷控制台）；控制台执行 `WMRSDebug.enable(true)` 后刷新即开始打印 `[wmrs:<文件>]`，`WMRSDebug.report()` 回看、`dump()` 取数组、`clear()` 清空。
 - **规则只写一份**：回响显形 `echoRevealed()` 与闸门 `gateOpen()` 已收拢到 `core/world.js`（纯函数），`game.js` 的 3D 世界与 `render-2d-fallback.js` 的 2D 回退都调它（顺带修了 2D 版缺等级 1.15× 射程 / 缺护身符 `gateForce` 临时开门的差异）；`node tests/core-rules.mjs` 可单独验。
 - **文档校新**：`项目结构.md` 新增「5 分钟上手路线」，并修正了「`backups/` 目录」「nv1/nan1 用 makePerson 回退」两处已过期描述。
+- **剧情文本层（`core/story.js`）**：`game.js` 里的选择式场景正文、选项文案、所有 `startDialog` 台词、楼长试炼四幕与镜神表情表全部搬到 `game/code/core/story.js`（`window.GameStory`）：
+  - `scene.<键>` = `{ kicker, title, body, choices:[{ label, desc }] }`；`dialog.<键>` = 台词数组（带数字插值的写成 `(参数) => [...]`）；`confirm.<键>` = 确认框标题/正文。键名就是使用它的 `game.js` 函数名（`dialog.finishTV` ↔ `function finishTV`）。
+  - `game.js` 只留触发条件、选项行为（`onPick`）与结算：选项用 `sceneChoice(ST.scene.<键>, i, { onPick })` 组装（行为留在代码里，文案去 story.js 改）。
+  - 音频索引按台词原文逐字匹配，所以搬移后文本一字未改：搬运时用「字面量多重集比对」验证改前改后 CJK 字符串完全一致，`tests/playthrough` / `voice` / `mechanics` / `systems` / `fusion` 全部重跑通过。
+  - `tests/validate-data.mjs` 新增 5 项断言：story.js 在 game.js 之前加载、结构完整、`game.js` 引用的 `ST.*` 都存在、story.js 没有没人用的孤立段落。
 
 ### 1044 支线 · 最后一班车
 自由探索时，3D 模式在房门内侧用 G 关门，按住 P 看走廊，松开恢复视角。1044 床头柜前按 K 拉开或推回抽屉（会发声，不要求先修缮），O 拾取照片，之后可以按 O 重新翻看、转动和放大。去床右黑盒按 K 输入密码，首次解锁获得 3 零件。照片与开锁进度保存在个人 v2 存档 neighbors.photo / caseOpen，旧档默认未取得，不与队友共享。

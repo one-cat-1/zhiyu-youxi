@@ -27,6 +27,7 @@ const END = '<<CODE-MAP */';
 export const TARGETS = [
   'game/code/core/game.js',
   'game/code/core/data.js',
+  'game/code/core/story.js',
   'game/code/core/fusion-rules.js',
   'game/code/core/state.js',
   'game/code/features/cinematics.js',

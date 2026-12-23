@@ -211,6 +211,37 @@ check(html.includes('id="vitalHud"') && html.includes('id="equipBar"') && html.i
   check(D.AVATARS.find(a => a.id === 'nv1').desc.includes('地球 Online') && D.AVATARS.find(a => a.id === 'nan1').desc.includes('地球 Online') && ['armR', 'armL', 'legL', 'legR', 'body', 'violin', 'hairBack'].every(k => src.includes("'" + k + "'")), '两个形象目录说明已标注地球 Online 来源，且两套模型具备肩/髋/躯干/小提琴/长发关节和攻击姿态函数');
 }
 
+// 剧情文本层（core/story.js）：加载顺序、结构完整、game.js 的引用不悬空、没有孤立的段落
+{
+  const storySrc = fs.readFileSync(path.join(ROOT, 'game/code/core/story.js'), 'utf8');
+  const sb = { window: {} };
+  vm.runInNewContext(storySrc, sb);
+  const ST = sb.window.GameStory;
+  check(html.indexOf('game/code/core/story.js') > 0 && html.indexOf('game/code/core/story.js') < html.indexOf('game/code/core/game.js'), '剧情文本层 core/story.js 在 game.js 之前加载');
+  check(!!ST && ST.scene && ST.dialog && ST.confirm && Array.isArray(ST.mirrorFaces) && Array.isArray(ST.trialStages), 'GameStory 暴露 scene / dialog / confirm / mirrorFaces / trialStages');
+  const badScene = Object.keys(ST.scene).filter(k => {
+    const s = ST.scene[k];
+    if (!s) return true;
+    const texts = Object.values(s).filter(v => typeof v === 'string');
+    if (!texts.length || texts.some(t => !t)) return true;       // 每段正文/标题都非空
+    if (s.choices && s.choices.some(c => !c || typeof c.label !== 'string' || !c.label)) return true;
+    return false;
+  });
+  check(badScene.length === 0, '每个选择式场景都有正文与非空选项文案', badScene.slice(0, 5));
+  const badLines = Object.keys(ST.dialog).filter(k => {
+    const v = ST.dialog[k];
+    if (typeof v === 'function') return false;
+    return !Array.isArray(v) || !v.length || v.some(x => typeof x !== 'string' || !x);
+  });
+  check(badLines.length === 0, '每条台词都是非空字符串数组（或带参数的函数）', badLines.slice(0, 5));
+  const used = new Set([...gameSrc.matchAll(/ST\.(scene|dialog|confirm)\.([A-Za-z_$][\w$]*)/g)].map(x => x[1] + '.' + x[2]));
+  const missing = [...used].filter(k => { const [kind, key] = k.split('.'); return !ST[kind][key]; });
+  check(missing.length === 0, 'game.js 引用的 ST.* 剧情段落全部存在', missing.slice(0, 8));
+  const orphan = [];
+  for (const kind of ['scene', 'dialog', 'confirm']) for (const k of Object.keys(ST[kind])) if (!used.has(kind + '.' + k)) orphan.push(kind + '.' + k);
+  check(orphan.length === 0, '剧情文本没有写好了却没人用的孤立段落', orphan.slice(0, 8));
+}
+
 console.log(`\n静态校验：${pass} 通过 / ${fail} 失败`);
 if (fail) { fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), 'FAIL\n' + errors.join('\n'), 'utf8'); process.exit(1); }
 fs.writeFileSync(path.join(ROOT, 'tests/validate-last.log'), `PASS ${pass} / FAIL ${fail}\n`, 'utf8');

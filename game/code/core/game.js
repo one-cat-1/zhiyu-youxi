@@ -3,73 +3,75 @@
    依据《我的治愈系游戏》第 1—100 章重构的同人互动作品
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：3910 行 · 分区 30 · 小节 8 · 函数 287
+   行号：3776 行 · 分区 31 · 小节 8 · 函数 288
    ── 分区 ──────────────────────────────────────────────────────
-   状态 101 · 存档 / 元数据 206 · 通用界面 235 · 画布与主循环 295 · 第一人称鼠标环视 / 指针锁定 / 准星与提示 333 · 移动、碰撞与镜头 425 · 无面鬼（楼梯间追逐） 483
-   融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 487 · 危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 725 · 实时探索 1037 · 可交互物 1162
-   数值、物品、提示 1286 · 精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1288 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1562
-   目标与 HUD 1674 · 对话系统 1813 · 模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1870 · 剧情场景：选择式规则怪谈 2272
-   镜神的游戏（表情记忆） 2609 · 楼长的记忆（管理者任务 · 试炼） 2705 · 终章：人体拼图与黑盒 2767 · 互动分发 2838 · NPC 与试镜 / 现实调查 3056 · 结局 3233
-   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3282 · 双人联机对接（GameMP 在 multiplayer.js） 3346
-   开始 / 继续 / 切世界 3446 · 键盘与点击 3566 · 测试 / 调试接口 3838 · 启动 3885
+   状态 104 · 存档 / 元数据 209 · 通用界面 238
+   剧情场景的选项：文案从 core/story.js 取（scene.choices[i]，或挂在场景上的具名选项，如 scene.talkLixue.chat）， 240 · 画布与主循环 304
+   第一人称鼠标环视 / 指针锁定 / 准星与提示 342 · 移动、碰撞与镜头 434 · 无面鬼（楼梯间追逐） 492 · 融合版：经营 / 时间 / 近战 / 驾驶（均由经典脚本全局对象提供） 496
+   危险临场系统：实时规则事件（自由移动 / 可主动退出 / 违规即死） 734 · 实时探索 1046 · 可交互物 1171 · 数值、物品、提示 1295
+   精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1297 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1571 · 目标与 HUD 1683 · 对话系统 1822
+   模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1879 · 剧情场景：选择式规则怪谈 2281 · 镜神的游戏（表情记忆） 2556
+   楼长的记忆（管理者任务 · 试炼） 2638 · 终章：人体拼图与黑盒 2683 · 互动分发 2746 · NPC 与试镜 / 现实调查 2953 · 结局 3106
+   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3155 · 双人联机对接（GameMP 在 multiplayer.js） 3219
+   开始 / 继续 / 切世界 3319 · 键盘与点击 3432 · 测试 / 调试接口 3704 · 启动 3751
    ── 小节 ──────────────────────────────────────────────────────
-   视角切换：第一人称（默认）↔ 第三人称 1531 · 属性加点面板（H / HUD「属性」） 1984 · 手记 1995 · 背包 2198 · 444 号聊天室 2245 · 不要回头 2382 · 徐琴的饭局 2446
-   1034 / 1021 拼图拾取 2559
+   视角切换：第一人称（默认）↔ 第三人称 1540 · 属性加点面板（H / HUD「属性」） 1993 · 手记 2004 · 背包 2207 · 444 号聊天室 2254 · 不要回头 2365 · 徐琴的饭局 2420
+   1034 / 1021 拼图拾取 2514
    ── 函数 ──────────────────────────────────────────────────────
-   clamp 95 · esc 96 · nl2br 97 · round 98 · getLookSens 123 · setLookSens 124 · calcLevel 132 · effectiveAttr 134
-   maxSanity 135 · levelTitle 136 · skillDef 137 · skillLevel 138 · unlockSkill 143 · skillName 144 · skillCooldownMs 145
-   cooldownLeft 150 · setCooldown 151 · charmDiscount 152 · charmHealBonus 153 · cookingHealBonus 154 · shopPrice 155
-   buffActive 162 · buffLeft 163 · playLevelUpFx 164 · playItemFx 171 · playPulseFx 177 · stageShake 183
-   playCine 184 · playCineOnce 185 · syncGrowth 186 · patchesCount 201 · patchById 202 · lightOn 203 · loadMeta 208
-   saveMeta 216 · hasSave 217 · saveGame 218 · loadGame 224 · showToast 237 · showBanner 246
-   showCaughtOverlay 256 · flashFade 263 · stairBlink 265 · formatTime 270 · formatClock 271 · locationInfo 273
-   updateTitleMeta 284 · resizeCanvas 298 · loop 304 · draw 310 · isDockedModal 336 · modalBlocksWorld 337
-   requestPointerLock 338 · releasePointerLock 346 · maybeResumePointerLock 351 · updatePointerHud 356
-   applyMouseLook 371 · update 407 · clearKeys 422 · gateOpen 427 · collidesAt 428 · pointBlocked 429 · hasLOS 430
-   computeThirdPersonCamera 432 · updateCamera 471 · isSprinting 480 · canOpenManagementPanel 490
-   watcherActive 563 · createWatchers 568 · syncWatchers 574 · resetWatchers 587 · setChaseState 588
-   chaseDrainMul 594 · childZoneMul 599 · updateWatchers 605 · tryButcherParry 677 · triggerCaught 690
-   triggerCollapse 702 · respawnToHome 716 · normAngle 730 · yawToPoint 731 · roomInfoAt 732 · tvSeatCheck 740
-   seatPlayerForTv 748 · startTvRitualLocal 753 · tvStage1Chosen 773 · triggerTvRiot 783 · cancelTvRitual 794
-   completeTvRitual 799 · updateTvRitual 810 · startHideEvent 859 · openDoorDeath 870 · triggerBrutalDeath 881
-   finishDeath 900 · triggerBlackboxPurge 919 · updateDangerEvents 946 · updateDangerPanel 986
-   handleDangerAction 1011 · resetDangerRuntime 1025 · updatePlaying 1039 · echoRevealed 1164 · isActive 1172
-   getLabel 1194 · isInteractableActiveById 1217 · nearestInteractable 1228 · interact 1255 · pickEcho 1275
-   damageMul 1289 · damageSanity 1305 · healSanity 1316 · markDoc 1317 · grantPatch 1325 · collectPatch 1335
-   itemDef 1343 · itemCount 1344 · ownedItemIds 1351 · isEquipped 1352 · nearestClosedGate 1353
-   ringPulseInfo 1359 · toggleEquip 1383 · grantActingBonus 1396 · useItem 1402 · buyItem 1518
-   toggleFlashlight 1526 · toggleCrouch 1530 · setViewMode 1532 · toggleViewMode 1546 · ringState 1550
-   attrEffectSummary 1564 · allocateAttr 1571 · upgradeSkill 1584 · assignSkillSlot 1597 · useSkill 1614
-   useSkillSlot 1665 · pendingReports 1676 · hasPendingReport 1685 · deepObjective 1686 · realObjective 1710
-   getObjective 1721 · updateEquipHud 1723 · cycleWeapon 1737 · updateHUD 1746 · updateVoiceTag 1815
-   speakDialogLine 1821 · lineOf 1827 · renderDialogLine 1828 · startDialog 1833 · updateDialog 1841
-   advanceDialog 1850 · endDialog 1857 · openModal 1872 · closeModal 1891 · showChoice 1905 · updateEventChip 1909
-   collapseChoice 1917 · restoreChoice 1926 · discardCollapsed 1934 · dismissDialog 1935 · openConfirm 1945
-   modalHead 1947 · choiceHTML 1950 · confirmHTML 1955 · helpHTML 1958 · galleryHTML 1971 · pauseHTML 1977
-   attrsHTML 1985 · questList 1996 · journalTasksHTML 2018 · journalProfileHTML 2023 · journalItemsHTML 2075
-   journalEchoesHTML 2090 · journalCluesHTML 2098 · journalHTML 2104 · mapHTML 2111 · shopHTML 2114
-   renderModal 2122 · openHelp 2178 · openGallery 2179 · openPause 2180 · openMap 2181 · openJournal 2182
-   openShop 2183 · toggleBackpack 2184 · openBackpack 2188 · openPhone 2189 · openChatRoom 2195 · openMpLobby 2196
-   backpackHTML 2199 · chatHTML 2246 · openTVScene 2274 · openTVScene2 2287 · finishTV 2298 · openKuScene 2320
-   openKuScene2 2331 · finishKu 2343 · openMengTruthDialog 2364 · startNoLookEvent 2383 · openNoLookStep1 2392
-   openNoLookStep2 2403 · openNoLookStep3 2414 · finishNoLook 2425 · openDinnerScene 2447 · finishDinner 2477
-   talkXuqinDynamic 2494 · openDenScene 2506 · finishDen 2517 · openNeedleScene 2533 · finishNeedle 2544
-   handleYingClue 2560 · openYingGiftScene 2577 · finishYing 2588 · genMirrorSeq 2618 · openMirrorGame 2619
-   mirrorHTML 2623 · updateMirror 2632 · updateMirrorDom 2650 · mirrorPick 2659 · finishMirror 2686
-   trialHTML 2713 · openTrialModal 2722 · trialPick 2726 · finishTrial 2740 · openFinaleScene 2769
-   startXiaobaDuel 2781 · openFinaleScene2 2791 · finishFinale 2802 · openBlackBoxChoice 2823 · enterIndoor 2840
-   exitIndoor 2858 · indoorAction 2869 · handleInteract 2898 · interactNpc 3058 · talkMeng 3067
-   openActingScene 3082 · finishActing 3093 · talkJiangyi 3109 · talkWei 3116 · talkChangshou 3128 · talkHuang 3132
-   talkLixue 3145 · chatLixueSmall 3162 · reportMeng 3170 · reportForest 3184 · reportYing 3199 · reportFinal 3215
-   chooseEnding 3235 · showEnding 3241 · endingHTML 3256 · continueAfterEnding 3264 · closeEndingToTitle 3272
-   avatarDef 3284 · getAvatar 3285 · avatarModelReady 3286 · avatarAnimated 3287 · openAvatarPicker 3288
-   avatarHTML 3293 · avatarPreviewHTML 3300 · chooseAvatar 3320 · refreshAvatarDom 3332 · triggerPlayerEmote 3337
-   mpBeginGame 3348 · mpCurrentEvent 3356 · mpAdvice 3366 · mpMergePeerFlags 3379 · mpTradable 3391
-   mpStripItem 3394 · mpGrantItem 3410 · mpExecuteTrade 3426 · beginNewGame 3447 · startNewGame 3461
-   enterWorldFromIntro 3465 · continueGame 3480 · returnToTitle 3495 · enterApartmentFromReal 3507
-   exitToRealworld 3548 · handleModalKey 3649 · applyLookSensInput 3735 · toggleVoiceFromButton 3740
-   handleEndingAction 3748 · handleModalAction 3753 · teleport 3840 · setLook 3853 · lookBy 3858
-   completeRelic 3859 · getSaveInfo 3860 · window.__WMRS__ 3862 · boot 3887
+   clamp 98 · esc 99 · nl2br 100 · round 101 · getLookSens 126 · setLookSens 127 · calcLevel 135 · effectiveAttr 137
+   maxSanity 138 · levelTitle 139 · skillDef 140 · skillLevel 141 · unlockSkill 146 · skillName 147 · skillCooldownMs 148
+   cooldownLeft 153 · setCooldown 154 · charmDiscount 155 · charmHealBonus 156 · cookingHealBonus 157 · shopPrice 158
+   buffActive 165 · buffLeft 166 · playLevelUpFx 167 · playItemFx 174 · playPulseFx 180 · stageShake 186
+   playCine 187 · playCineOnce 188 · syncGrowth 189 · patchesCount 204 · patchById 205 · lightOn 206 · loadMeta 211
+   saveMeta 219 · hasSave 220 · saveGame 221 · loadGame 227 · sceneChoice 242 · showToast 246 · showBanner 255
+   showCaughtOverlay 265 · flashFade 272 · stairBlink 274 · formatTime 279 · formatClock 280 · locationInfo 282
+   updateTitleMeta 293 · resizeCanvas 307 · loop 313 · draw 319 · isDockedModal 345 · modalBlocksWorld 346
+   requestPointerLock 347 · releasePointerLock 355 · maybeResumePointerLock 360 · updatePointerHud 365
+   applyMouseLook 380 · update 416 · clearKeys 431 · gateOpen 436 · collidesAt 437 · pointBlocked 438 · hasLOS 439
+   computeThirdPersonCamera 441 · updateCamera 480 · isSprinting 489 · canOpenManagementPanel 499
+   watcherActive 572 · createWatchers 577 · syncWatchers 583 · resetWatchers 596 · setChaseState 597
+   chaseDrainMul 603 · childZoneMul 608 · updateWatchers 614 · tryButcherParry 686 · triggerCaught 699
+   triggerCollapse 711 · respawnToHome 725 · normAngle 739 · yawToPoint 740 · roomInfoAt 741 · tvSeatCheck 749
+   seatPlayerForTv 757 · startTvRitualLocal 762 · tvStage1Chosen 782 · triggerTvRiot 792 · cancelTvRitual 803
+   completeTvRitual 808 · updateTvRitual 819 · startHideEvent 868 · openDoorDeath 879 · triggerBrutalDeath 890
+   finishDeath 909 · triggerBlackboxPurge 928 · updateDangerEvents 955 · updateDangerPanel 995
+   handleDangerAction 1020 · resetDangerRuntime 1034 · updatePlaying 1048 · echoRevealed 1173 · isActive 1181
+   getLabel 1203 · isInteractableActiveById 1226 · nearestInteractable 1237 · interact 1264 · pickEcho 1284
+   damageMul 1298 · damageSanity 1314 · healSanity 1325 · markDoc 1326 · grantPatch 1334 · collectPatch 1344
+   itemDef 1352 · itemCount 1353 · ownedItemIds 1360 · isEquipped 1361 · nearestClosedGate 1362
+   ringPulseInfo 1368 · toggleEquip 1392 · grantActingBonus 1405 · useItem 1411 · buyItem 1527
+   toggleFlashlight 1535 · toggleCrouch 1539 · setViewMode 1541 · toggleViewMode 1555 · ringState 1559
+   attrEffectSummary 1573 · allocateAttr 1580 · upgradeSkill 1593 · assignSkillSlot 1606 · useSkill 1623
+   useSkillSlot 1674 · pendingReports 1685 · hasPendingReport 1694 · deepObjective 1695 · realObjective 1719
+   getObjective 1730 · updateEquipHud 1732 · cycleWeapon 1746 · updateHUD 1755 · updateVoiceTag 1824
+   speakDialogLine 1830 · lineOf 1836 · renderDialogLine 1837 · startDialog 1842 · updateDialog 1850
+   advanceDialog 1859 · endDialog 1866 · openModal 1881 · closeModal 1900 · showChoice 1914 · updateEventChip 1918
+   collapseChoice 1926 · restoreChoice 1935 · discardCollapsed 1943 · dismissDialog 1944 · openConfirm 1954
+   modalHead 1956 · choiceHTML 1959 · confirmHTML 1964 · helpHTML 1967 · galleryHTML 1980 · pauseHTML 1986
+   attrsHTML 1994 · questList 2005 · journalTasksHTML 2027 · journalProfileHTML 2032 · journalItemsHTML 2084
+   journalEchoesHTML 2099 · journalCluesHTML 2107 · journalHTML 2113 · mapHTML 2120 · shopHTML 2123
+   renderModal 2131 · openHelp 2187 · openGallery 2188 · openPause 2189 · openMap 2190 · openJournal 2191
+   openShop 2192 · toggleBackpack 2193 · openBackpack 2197 · openPhone 2198 · openChatRoom 2204 · openMpLobby 2205
+   backpackHTML 2208 · chatHTML 2255 · openTVScene 2283 · openTVScene2 2296 · finishTV 2307 · openKuScene 2321
+   openKuScene2 2332 · finishKu 2344 · openMengTruthDialog 2357 · startNoLookEvent 2366 · openNoLookStep1 2375
+   openNoLookStep2 2386 · openNoLookStep3 2397 · finishNoLook 2408 · openDinnerScene 2421 · finishDinner 2451
+   talkXuqinDynamic 2460 · openDenScene 2472 · finishDen 2483 · openNeedleScene 2493 · finishNeedle 2504
+   handleYingClue 2515 · openYingGiftScene 2532 · finishYing 2543 · genMirrorSeq 2559 · openMirrorGame 2560
+   mirrorHTML 2564 · updateMirror 2573 · updateMirrorDom 2591 · mirrorPick 2600 · finishMirror 2627
+   trialHTML 2641 · openTrialModal 2650 · trialPick 2654 · finishTrial 2668 · openFinaleScene 2685
+   startXiaobaDuel 2697 · openFinaleScene2 2707 · finishFinale 2718 · openBlackBoxChoice 2729 · enterIndoor 2748
+   exitIndoor 2766 · indoorAction 2777 · handleInteract 2806 · interactNpc 2955 · talkMeng 2964
+   openActingScene 2979 · finishActing 2990 · talkJiangyi 3000 · talkWei 3007 · talkChangshou 3019 · talkHuang 3023
+   talkLixue 3036 · chatLixueSmall 3059 · reportMeng 3067 · reportForest 3076 · reportYing 3085 · reportFinal 3094
+   chooseEnding 3108 · showEnding 3114 · endingHTML 3129 · continueAfterEnding 3137 · closeEndingToTitle 3145
+   avatarDef 3157 · getAvatar 3158 · avatarModelReady 3159 · avatarAnimated 3160 · openAvatarPicker 3161
+   avatarHTML 3166 · avatarPreviewHTML 3173 · chooseAvatar 3193 · refreshAvatarDom 3205 · triggerPlayerEmote 3210
+   mpBeginGame 3221 · mpCurrentEvent 3229 · mpAdvice 3239 · mpMergePeerFlags 3252 · mpTradable 3264
+   mpStripItem 3267 · mpGrantItem 3283 · mpExecuteTrade 3299 · beginNewGame 3320 · startNewGame 3334
+   enterWorldFromIntro 3338 · continueGame 3353 · returnToTitle 3368 · enterApartmentFromReal 3380
+   exitToRealworld 3414 · handleModalKey 3515 · applyLookSensInput 3601 · toggleVoiceFromButton 3606
+   handleEndingAction 3614 · handleModalAction 3619 · teleport 3706 · setLook 3719 · lookBy 3724
+   completeRelic 3725 · getSaveInfo 3726 · window.__WMRS__ 3728 · boot 3753
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -77,6 +79,7 @@
   const __wdbg = window.WMRSDebug ? window.WMRSDebug.catcher('core/game') : function () {};
 
   const D = window.GameData, R = window.GameRender, A = window.GameAudio;
+  const ST = window.GameStory;    // 剧情文本（core/story.js）：场景正文/选项文案/台词都在那里，本文件只管触发条件与结算
   const SAVE_KEY = 'wmrs_save_v2', META_KEY = 'wmrs_meta_v2';
   const W = 1280, H = 720;
   const $ = id => document.getElementById(id);
@@ -234,6 +237,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 通用界面
   // ============================================================
+  // 剧情场景的选项：文案从 core/story.js 取（scene.choices[i]，或挂在场景上的具名选项，如 scene.talkLixue.chat），
+  // 行为（onPick / true 高分选项 / disabled）留在本文件。
+  function sceneChoice(sc, ref, patch) {
+    const c = (sc && (typeof ref === 'number' && Array.isArray(sc.choices) ? sc.choices[ref] : sc[ref])) || {};
+    return Object.assign({ label: c.label || '', desc: c.desc || '' }, patch || {});
+  }
   function showToast(text, kind, sub) {
     if (!toastsEl) return;
     while (toastsEl.children.length >= 5) toastsEl.removeChild(toastsEl.firstChild);
@@ -2275,23 +2284,23 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (state.flags.tv_done) return;
     if (!note) playCineOnce('tv44');
     showChoice({
-      kicker: 'G级新手任务 · 看电视', title: '44 台 · 阴间小剧场', lockClose: true,
-      body: '你关掉屋里所有的灯，把电视调到 44 台。\n屏幕里，一个身体残缺的小人一次次从黑色房子里逃出来，又一次次被无形的手拖回去，失去身体的一部分。\n身后传来锈门轴的响声。一只惨白的手搭上你的肩，屏幕里那团血肉上，浮出几张痛苦的脸——其中一张，是魏有福。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openTVScene.kicker, title: ST.scene.openTVScene.title, lockClose: true,
+      body: ST.scene.openTVScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '用魏有福的口吻，说出他的愧疚与承诺', desc: '“我不是怕死。我是怕阿美一直等不到我……我答应过她，要补办一场婚礼。”', true: true, onPick: tvStage1Chosen },
-        { label: '大喊：“我不是魏有福！别过来！”', desc: '你试图用声音把它吓退。', onPick: () => { damageSanity(6); openTVScene('你的声音在客厅里反弹回来。屏幕上的脸一齐转向你，屋里的温度又降了几分。'); } },
-        { label: '回头看清身后站着什么', desc: '你握紧遥控器。', onPick: () => { damageSanity(8); openTVScene('你刚偏过头，冰冷的手指就扣住了你的后颈。你只好假装只是换了个坐姿。'); } }
+        sceneChoice(ST.scene.openTVScene, 0, { true: true, onPick: tvStage1Chosen }),
+        sceneChoice(ST.scene.openTVScene, 1, { onPick: () => { damageSanity(6); openTVScene('你的声音在客厅里反弹回来。屏幕上的脸一齐转向你，屋里的温度又降了几分。'); } }),
+        sceneChoice(ST.scene.openTVScene, 2, { onPick: () => { damageSanity(8); openTVScene('你刚偏过头，冰冷的手指就扣住了你的后颈。你只好假装只是换了个坐姿。'); } })
       ]
     });
   }
   function openTVScene2() {
     showChoice({
-      kicker: '44 台 · 阴间小剧场', title: '相亲相爱一家人', lockClose: true,
-      body: '魏有福和阿美的脸慢慢平静下来。可其余五张脸猛地扑上来，撕咬着他们。你听见自己的肩膀在电视里发出同样的骨裂声。\n与此同时，防盗门外的声音停了。猫眼里只能看见一张惨白的脸贴在死角，手里握着尖刀。\n“系统提示：观看时长，还剩二十分钟。”',
+      kicker: ST.scene.openTVScene2.kicker, title: ST.scene.openTVScene2.title, lockClose: true,
+      body: ST.scene.openTVScene2.body,
       choices: [
-        { label: '打开门，把持刀的“邻居”拽进来', desc: '“欢迎加入幸福温暖大家庭。”', true: true, onPick: finishTV },
-        { label: '躲进卧室，等三十分钟自己过去', desc: '你缩回被子里，只留一条缝。', onPick: () => { damageSanity(6); openTVScene2('刚退半步，电视柜后的那双腿就伸了出来。你只能重新坐回沙发上。'); } },
-        { label: '按下退出键', desc: '系统不会允许的。', onPick: () => { damageSanity(4); openTVScene2('退出键是灰色的。屏幕上显示：你还没有完成任何任务。'); } }
+        sceneChoice(ST.scene.openTVScene2, 0, { true: true, onPick: finishTV }),
+        sceneChoice(ST.scene.openTVScene2, 1, { onPick: () => { damageSanity(6); openTVScene2('刚退半步，电视柜后的那双腿就伸了出来。你只能重新坐回沙发上。'); } }),
+        sceneChoice(ST.scene.openTVScene2, 2, { onPick: () => { damageSanity(4); openTVScene2('退出键是灰色的。屏幕上显示：你还没有完成任何任务。'); } })
       ]
     });
   }
@@ -2303,15 +2312,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (!state.equipped.ring) state.equipped.ring = 'ring';
     state.currency += 2; A.ui('good');
     if (window.GameFusionRules) { const sr = window.GameFusionRules.syncStoryRewards(state); if (sr.granted.length) showToast('武器与素材已入账', 'teal', sr.msgs.join(' · ')); }
-    startDialog('系统 / 44台', [
-      '“G级新手任务——看电视，已完成。”',
-      '“升级奖励：可分配属性点 +2、技能点 +1。物品「房东的戒指」「房东的钥匙」「小号人蛹」已放入背包——按 B 打开背包，装备戒指或使用道具。”',
-      '“编号0000玩家，当前等级：2。”',
-      '你松开沙发扶手。电视里的小人已经不动了，屏幕只剩雪花。身后的惨白手臂和电视柜后的腿，像潮水一样退回了最深处卧室。',
-      '你把六楼那个持刀邻居拽进客厅，反手关上门。他瞪着你，还没骂出口，黑暗里就伸出无数只手，把他拖进了最深处那扇卧室门。惨叫声很快停了。',
-      '你在他落下的旧衣里摸到一枚拇指大的硬壳虫蛹——布满血丝，像在呼吸。',
-      '最后，雪花屏幕上浮出一行反着的字。你辨认了很久：“帮帮她。”'
-    ], () => {
+    startDialog('系统 / 44台', ST.dialog.tvDone, () => {
       A.ui('chime'); showToast('获得：房东的戒指 / 房东的钥匙 / 小号人蛹', 'gold', '按 B 打开背包；按 4 释放灵视脉冲；去手记档案分配新获得的 2 点属性与 1 点技能点');
       saveGame(false); updateHUD(true);
     });
@@ -2319,24 +2320,24 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
 
   function openKuScene(note) {
     showChoice({
-      kicker: 'G级隐藏任务 · 寻找晨晨', title: '1034 · 蒙眼布', lockClose: true,
-      body: '门在你身后自己合上。屋里到处是符纸、白米和碎纸人，每一张纸人的背面都有名字。\n衣柜、电视后、沙发后、鞋柜、窗帘、被子里……许多惨白、只有眼白的小孩爬了出来，围着你说：“该你当鬼了。”\n一个孩子把蒙眼的布条递到你面前。角落里，一道矮矮的黑影正看着你。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openKuScene.kicker, title: ST.scene.openKuScene.title, lockClose: true,
+      body: ST.scene.openKuScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '不接眼罩，盯着角落里那个矮小黑影', desc: '“我不是来当鬼的。我是来找一个叫晨晨的孩子。”', true: true, onPick: () => openKuScene2(false) },
-        { label: '接过眼罩，先按他们说的做', desc: '护身符在胸口贴着皮肤，还是温的。', onPick: () => { damageSanity(12, 'child'); state.flags.talisman_broken = true; openKuScene2(true); } },
-        { label: '转身砸门冲出去', desc: '门没有上锁，却纹丝不动。', onPick: () => { damageSanity(8, 'child'); openKuScene('门把手空转着。你听见背后的小孩在笑，笑声越来越近。你只能转回身，面对那一屋子的眼睛。'); } }
+        sceneChoice(ST.scene.openKuScene, 0, { true: true, onPick: () => openKuScene2(false) }),
+        sceneChoice(ST.scene.openKuScene, 1, { onPick: () => { damageSanity(12, 'child'); state.flags.talisman_broken = true; openKuScene2(true); } }),
+        sceneChoice(ST.scene.openKuScene, 2, { onPick: () => { damageSanity(8, 'child'); openKuScene('门把手空转着。你听见背后的小孩在笑，笑声越来越近。你只能转回身，面对那一屋子的眼睛。'); } })
       ]
     });
   }
   function openKuScene2(bruised, note) {
     showChoice({
-      kicker: '1034 · 捉迷藏', title: '不如换个玩法', lockClose: true,
-      body: (bruised ? '眼罩蒙上的一瞬间，尖指甲就刺向你的眼睛。胸前的护身符发出“喀”的一声脆响，化作阴寒的白光，把面前的孩子震倒——布条掉在地上，你趁势退到墙边。\n' : '你没有接那块布。一个孩子尖叫着扑上来，指甲直取你的眼睛——护身符骤然发烫，爆发出一圈刺骨的寒光。孩子们的哭声一下低了下去。\n') +
-        '矮小黑影从灵坛上站起来。它没有手臂，身影也淡得几乎看不见，可满屋的小鬼都在等它一句话。\n你只有一次机会，让它相信：你比它更不好惹。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openKuScene2.kicker, title: ST.scene.openKuScene2.title, lockClose: true,
+      body: (bruised ? ST.scene.openKuScene2.bodyBruised : ST.scene.openKuScene2.bodyClean) +
+        ST.scene.openKuScene2.bodyTail + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '装出比鬼更兴奋的笑，反向下注', desc: '“一小时，你们来抓我。抓到了，这条命归你；抓不到——你替我办三件事。”', true: true, onPick: finishKu },
-        { label: '蹲下来说：“别哭别哭，我陪你玩。”', desc: '你想对它温柔一点。', onPick: () => { damageSanity(5, 'child'); openKuScene2(bruised, '你越温柔，那些孩子靠得越近。黑影慢慢抬起手——现在还不是心软的时候。你必须让它相信，你比它更恶。'); } },
-        { label: '趁它发呆，直接冲出房间', desc: '你摸到了门边。', onPick: () => { damageSanity(8, 'child'); openKuScene2(bruised, '门缝里灌进来的只有更深的黑。你被一股力气推回屋子中央，只能重新面对它。'); } }
+        sceneChoice(ST.scene.openKuScene2, 0, { true: true, onPick: finishKu }),
+        sceneChoice(ST.scene.openKuScene2, 1, { onPick: () => { damageSanity(5, 'child'); openKuScene2(bruised, '你越温柔，那些孩子靠得越近。黑影慢慢抬起手——现在还不是心软的时候。你必须让它相信，你比它更恶。'); } }),
+        sceneChoice(ST.scene.openKuScene2, 2, { onPick: () => { damageSanity(8, 'child'); openKuScene2(bruised, '门缝里灌进来的只有更深的黑。你被一股力气推回屋子中央，只能重新面对它。'); } })
       ]
     });
   }
@@ -2347,32 +2348,14 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     unlockSkill('hide'); if (state.equipped.amulet === 'talisman') state.equipped.amulet = null;
     state.sanity = clamp(state.sanity + 8, 0, maxSanity()); A.ui('good');
     playCineOnce('talisman');
-    startDialog('1034 · 散去的纸人', [
-      '你蹲下来，看进那两点白得发冷的眼睛：“别哭，别哭。到底发生什么事了？”',
-      '黑影怔在原地。它身后那些惨白的小孩像被风吹散的纸人，一个接一个地不见了。',
-      '你在翻倒的床铺旁找到了晨晨，还有昏迷的孟诗。晨晨攥着你的衣角，小声说：“它今天没有赢。”',
-      '“G级隐藏任务——寻找晨晨，已完成。”',
-      '“完成度：超过100%。追加双倍经验，唯一性奖励：专属被动技能「捉迷藏」。”',
-      '“孟诗友善度 +30。编号0000玩家，当前等级：3。聊天室功能已解锁。”',
-      '你抱起晨晨，扶着孟诗回到1031。关上门、打开灯的那一瞬，你第一次在这栋楼里听见了人的呼吸声。'
-    ], () => {
+    startDialog('1034 · 散去的纸人', ST.dialog.kuDone, () => {
       A.ui('pickup'); showToast('孟诗的护身符已经碎裂', 'red', '它替你挡下了致命的一击。获得被动「捉迷藏」——蹲行更难被发现，可在档案中用技能点强化');
       saveGame(false); updateHUD(true);
     });
   }
 
   function openMengTruthDialog() {
-    startDialog('孟诗', [
-      '“老三小时候，总爱一个人蹲在院子里看蚂蚁。后来……他开始烧它们，看它们挣扎。”',
-      '“他总说，自己脑子里有一只蝴蝶。翅膀一扇，他就控制不住想伤害什么。”',
-      '她领你进了那间上锁的卧室，掀开冰柜上蒙着的厚黑布。冷气扑面而来：一摞烂书下面，冻着一张人脸。',
-      '“那天晚上，我跟着他到了郊外的废弃别墅。我看见了……三个儿子围着一具尸体，扭打在一起。”',
-      '“老三说，是有人诱导他杀人的。他不能说出那个人的名字，只说，老城区很快会有很多人死。”',
-      '你想起那个爱用双手捧着咖啡杯的导演、那个总在镜头前微笑的永生制药高管——孟长安。',
-      '“孩子，你认识信得过的警察吗？……阿婆不想再替他了。阿婆只是怕。”',
-      '你答应她，现实里的事交给你。她抓着你的手，把《公寓楼生存守则》一字一句说给你听。',
-      '“五楼住着个叫徐琴的姑娘。别人都说她是疯子……可她把晨晨送回来过。你要是能跟她说上话，也许能多一个朋友。”'
-    ], () => {
+    startDialog('孟诗', ST.dialog.mengTruth, () => {
       state.flags.meng_truth = true; markDoc('rules', true); markDoc('meng', true);
       A.ui('chime'); showToast('获得线索：公寓楼生存守则 / 冰柜里的秘密', 'teal', '去表世界把孟诗的话告诉厉雪；五楼似乎有谁在等你');
       saveGame(false); updateHUD(true);
@@ -2391,34 +2374,34 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function openNoLookStep1(note) {
     showChoice({
-      kicker: 'G级隐藏任务 · 不要回头', title: '四楼与五楼之间', lockClose: true,
-      body: '凌晨三点零四分。\n你刚走到四楼与五楼的楼梯转角，身后的声控灯忽然亮了。\n“韩非……”\n那个声音无比熟悉、无比亲切，像是某个多年不见的老朋友在笑着叫你的名字。黏稠的液体滴在你的后颈上。\n“系统提示：十五分钟内，不论发生什么，不要下楼，不要回头。”' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openNoLookStep1.kicker, title: ST.scene.openNoLookStep1.title, lockClose: true,
+      body: ST.scene.openNoLookStep1.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '不回头，假装熟络地跟它寒暄', desc: '“居然能在这儿碰见你——最近过得怎么样？”', true: true, onPick: () => openNoLookStep2('你一边跟它闲聊，一边冷静下来：你从来没有过什么朋友。你甚至没有一个可以一起去吃火锅的人。\n它叫出的名字，是从你脑子里偷来的。') },
-        { label: '回头看清它到底是谁', desc: '只看一眼。', onPick: () => { triggerBrutalDeath('nolook', { reason: '你回头了' }); } },
-        { label: '转身往楼下跑', desc: '离开这个楼梯间。', onPick: () => { damageSanity(8); openNoLookStep1('楼下传来铁链落地的声音，黑暗像涨潮一样漫上来，堵死了退路。你只能退回楼梯转角。'); } }
+        sceneChoice(ST.scene.openNoLookStep1, 0, { true: true, onPick: () => openNoLookStep2('你一边跟它闲聊，一边冷静下来：你从来没有过什么朋友。你甚至没有一个可以一起去吃火锅的人。\n它叫出的名字，是从你脑子里偷来的。') }),
+        sceneChoice(ST.scene.openNoLookStep1, 1, { onPick: () => { triggerBrutalDeath('nolook', { reason: '你回头了' }); } }),
+        sceneChoice(ST.scene.openNoLookStep1, 2, { onPick: () => { damageSanity(8); openNoLookStep1('楼下传来铁链落地的声音，黑暗像涨潮一样漫上来，堵死了退路。你只能退回楼梯转角。'); } })
       ]
     });
   }
   function openNoLookStep2(note) {
     showChoice({
-      kicker: 'G级隐藏任务 · 不要回头', title: '1051 的门开着', lockClose: true,
-      body: '寒暄没能拖住它。\n十根苍白的手指像鱼钩一样扣进你的肩膀，戒指冷得几乎粘在皮肤上。\n“砰。”1044的门在身后自己合上了。退路断绝。\n面前的楼道里，只有1051的门敞着一道缝。里面比楼道更黑，像一张等着进食的嘴——黑暗深处，两点猩红慢慢睁开。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openNoLookStep2.kicker, title: ST.scene.openNoLookStep2.title, lockClose: true,
+      body: ST.scene.openNoLookStep2.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '退进1051，把身后这只“礼物”送过去', desc: '“姐姐，我给你背了个鬼过来。”', true: true, onPick: () => openNoLookStep3('你背对着身后的东西，朝那片更深的黑暗笑着说：“你饿了吧？今天给你带了个大的。”\n黑暗似乎听懂了，从门内伸出无数条黏稠的触须，缠住了你身后那东西的手臂。') },
-        { label: '拍打1052的门，喊徐琴救命', desc: '也许她会开门。', onPick: () => openNoLookStep3('“徐琴！开门！”你用力拍打1052。门没有开，整条楼道的门把手却一个接一个响了起来。\n身后的鬼分神了一瞬。1051的黑暗顺着门缝漫出来，把它往里拖——你只能退进旁边那间开着的屋子。') },
-        { label: '转身和它拼刀', desc: '你手里至少还有一把厨房菜刀。', onPick: () => { damageSanity(10); openNoLookStep2('你刚摸到腰间，就被它整个按在墙上。刀掉在地上，它冷冰冰地问：“你还是人吗？”……你只能重新往1051退。'); } }
+        sceneChoice(ST.scene.openNoLookStep2, 0, { true: true, onPick: () => openNoLookStep3('你背对着身后的东西，朝那片更深的黑暗笑着说：“你饿了吧？今天给你带了个大的。”\n黑暗似乎听懂了，从门内伸出无数条黏稠的触须，缠住了你身后那东西的手臂。') }),
+        sceneChoice(ST.scene.openNoLookStep2, 1, { onPick: () => openNoLookStep3('“徐琴！开门！”你用力拍打1052。门没有开，整条楼道的门把手却一个接一个响了起来。\n身后的鬼分神了一瞬。1051的黑暗顺着门缝漫出来，把它往里拖——你只能退进旁边那间开着的屋子。') }),
+        sceneChoice(ST.scene.openNoLookStep2, 2, { onPick: () => { damageSanity(10); openNoLookStep2('你刚摸到腰间，就被它整个按在墙上。刀掉在地上，它冷冰冰地问：“你还是人吗？”……你只能重新往1051退。'); } })
       ]
     });
   }
   function openNoLookStep3(note) {
     showChoice({
-      kicker: 'G级隐藏任务 · 不要回头', title: '最后三分钟', lockClose: true,
-      body: '1051的黑暗活了过来。它像一张嘴，咬住那只鬼的手臂，把它一点点拖进屋子。\n鬼疯狂挣扎，一只血淋淋的手还掐在你的脖子上。它尖叫着：“带我一起走！”\n你的手已经摸到了门把。任务倒计时在视野角落无声地跳动着。\n身后，全楼的门都关紧了。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openNoLookStep3.kicker, title: ST.scene.openNoLookStep3.title, lockClose: true,
+      body: ST.scene.openNoLookStep3.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '假装要拉它，趁它钻出门缝时猛地关门', desc: '它舍了大半个身子要挤出来。你咬紧牙，把门狠狠推回去。', true: true, onPick: finishNoLook },
-        { label: '真的伸手拉它一把', desc: '也许可以合谋。', onPick: () => { damageSanity(10); openNoLookStep3('你伸出手。它却借力缠住了你的手臂，要把你一起拖进黑暗里。你拼命挣开，重新扶住门把——不能信它。'); } },
-        { label: '松手，向楼下逃', desc: '完成任务的最后机会，你不想再赌了。', onPick: () => { damageSanity(8); openNoLookStep3('你刚退半步，黑暗就缠住了脚踝。1051不要你走——它还饿着。你被拽回门边。'); } }
+        sceneChoice(ST.scene.openNoLookStep3, 0, { true: true, onPick: finishNoLook }),
+        sceneChoice(ST.scene.openNoLookStep3, 1, { onPick: () => { damageSanity(10); openNoLookStep3('你伸出手。它却借力缠住了你的手臂，要把你一起拖进黑暗里。你拼命挣开，重新扶住门把——不能信它。'); } }),
+        sceneChoice(ST.scene.openNoLookStep3, 2, { onPick: () => { damageSanity(8); openNoLookStep3('你刚退半步，黑暗就缠住了脚踝。1051不要你走——它还饿着。你被拽回门边。'); } })
       ]
     });
   }
@@ -2428,16 +2411,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const f = state.flags; f.no_look_done = true; f.midnight_butcher = true; unlockSkill('butcher'); state.currency += 2;
     A.setTension(false); A.ui('good');
     playCineOnce('nolook');
-    startDialog('倒计时结束 / 你第一次回头', [
-      '“铛——”1051的门在你身后猛地合上，夹住了那只鬼的手。',
-      '系统提示在视野里亮起：“G级隐藏任务——不要回头，已完成。”',
-      '“完成度：超过100%。追加双倍经验。唯一性奖励：隐藏职业「午夜屠夫」的开启资格。”',
-      '你第一次回头。\n那是一个和你一模一样高矮、同样穿着深蓝外套的人形。它没有脸，一把尖刀从空白的面孔里贯穿出来，垂落在外的指尖像鱼钩。',
-      '“咔。”\n另一把刀从它的面门里补了进去。红眼女人不知何时站在了门前，惨白的手指握住刀柄，轻轻一挑。',
-      '无面鬼软倒在地。她把它残缺的头颅抱进怀里，拍了拍，声音又轻又甜：“宝宝，该吃饭了。”',
-      '她歪过头看你，红唇向上弯了一下：“吓着你了吗？……做得不错。姐姐很满意。”',
-      '她随手推开1052的门，烛光漏出来，桌上一盘盘菜正冒着热气。\n“进来吧。先吃饭。”'
-    ], () => {
+    startDialog('倒计时结束 / 你第一次回头', ST.dialog.nolookDone, () => {
       A.ui('chime'); showToast('徐琴友善度 +20 · 香火 +2 · 隐藏职业资格「午夜屠夫」', 'gold', '无面鬼已经被解决了。徐琴在1052等你——去赴她的饭局');
       saveGame(false); updateHUD(true);
     });
@@ -2448,44 +2422,36 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     if (step !== 2) playCineOnce('dinner');
     if (step === 2) {
       showChoice({
-        kicker: '五楼 1052 · 徐琴', title: '你叫什么名字？', lockClose: true,
-        body: '被诅咒的菜让舌根发麻，脑子却奇异地安静下来。\n徐琴坐在对面，双手托腮看你，猩红的眼睛一眨不眨：“姐姐的手艺怎么样？”\n“你叫什么名字？”' + (note ? '\n\n' + note : ''),
+        kicker: ST.scene.dinnerName.kicker, title: ST.scene.dinnerName.title, lockClose: true,
+        body: ST.scene.dinnerName.body + (note ? '\n\n' + note : ''),
         choices: [
-          { label: '“韩非。韩国的韩，非常的非。”', desc: '你放下筷子，认真地看着她。', true: true, onPick: finishDinner },
-          { label: '“那你呢？你叫什么？”', desc: '你想先知道她的名字。', true: true, onPick: finishDinner },
-          { label: '随便编一个假名', desc: '出门在外，总得留个心眼。', onPick: () => { damageSanity(8); openDinnerScene('她笑了，刀背贴上你的下巴：“说谎的时候，眼睛别往左看。姐姐最讨厌别人骗我。”', 2); } }
+          sceneChoice(ST.scene.dinnerName, 0, { true: true, onPick: finishDinner }),
+          sceneChoice(ST.scene.dinnerName, 1, { true: true, onPick: finishDinner }),
+          sceneChoice(ST.scene.dinnerName, 2, { onPick: () => { damageSanity(8); openDinnerScene('她笑了，刀背贴上你的下巴：“说谎的时候，眼睛别往左看。姐姐最讨厌别人骗我。”', 2); } })
         ]
       });
       return;
     }
     showChoice({
-      kicker: '五楼 1052 · 请吃饭的漂亮姐姐？', title: '餐盘里的“猪心”', lockClose: true,
-      body: '桌上铺着暗红的桌布，摆满人偶、被涂花的照片和纠缠的头发。徐琴把那颗还在冒着热气的猪心推到你面前，又把无面鬼的头提进了厨房。\n她坐在对面，咬破自己的小指，把血珠卷进嘴里，眼睛却亮亮地看着你。\n“宝宝，吃吧。看看姐姐的手艺。”' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.dinnerHeart.kicker, title: ST.scene.dinnerHeart.title, lockClose: true,
+      body: ST.scene.dinnerHeart.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '夹起一块吃下去，认真夸她手艺', desc: '你赌这桌菜里，至少没有活人的肉。', onPick: () => {
+        sceneChoice(ST.scene.dinnerHeart, 0, { onPick: () => {
           if (!state.flags.ate_pig_heart) {
             state.flags.ate_pig_heart = true; state.attrs.charm = Math.max(-20, state.attrs.charm - 1); healSanity(35); A.ui('pickup');
             showToast('你吃下了被诅咒的猪心', 'teal', '随机属性点落在了魅力上：魅力 -1 · 精神阈值 +35');
           }
           openDinnerScene('你把盘子吃得干干净净，连汤都喝了。徐琴托着腮看你，嘴角慢慢翘起来：“好吃吗？”', 2);
-        } },
-        { label: '夸她手艺好，但礼貌地没有动筷', desc: '实在下不去口。', onPick: () => openDinnerScene('徐琴看着你，把刀轻轻放回桌上，笑容没有变：“不喜欢？”\n你连忙说闻着就很香，只是还不饿。她盯了你几秒，忽然又笑了：“真会说话。”', 2) },
-        { label: '问她：“这……是人肉吗？”', desc: '话一出口你就后悔了。', onPick: () => { damageSanity(10); openDinnerScene('“笃”的一声，刀尖钉在你耳边的桌面上，刀身还在嗡嗡发抖。\n“姐姐从不拿人肉招待客人。”徐琴把刀拔出来，脸上的笑容淡了，“再问一遍试试？”', 1); } }
+        } }),
+        sceneChoice(ST.scene.dinnerHeart, 1, { onPick: () => openDinnerScene('徐琴看着你，把刀轻轻放回桌上，笑容没有变：“不喜欢？”\n你连忙说闻着就很香，只是还不饿。她盯了你几秒，忽然又笑了：“真会说话。”', 2) }),
+        sceneChoice(ST.scene.dinnerHeart, 2, { onPick: () => { damageSanity(10); openDinnerScene('“笃”的一声，刀尖钉在你耳边的桌面上，刀身还在嗡嗡发抖。\n“姐姐从不拿人肉招待客人。”徐琴把刀拔出来，脸上的笑容淡了，“再问一遍试试？”', 1); } })
       ]
     });
   }
   function finishDinner() {
     closeModal(true);
     const f = state.flags; f.xq_friend = true; f.explore5_done = true; A.ui('good');
-    startDialog('徐琴', [
-      '“徐琴。”她舔掉指尖的血珠，“……最近叫这个名字。”她没有再多说，眼里那点柔软很快被血色盖了过去。',
-      '你叫了一声“徐琴姐”。她愣了一下，像是很久很久没人这样叫过自己，然后别过头去，给你又盛了一碗汤。',
-      '“楼长以前也常来吃饭。后来他上了九楼，就再没下来。”她拨弄着桌角的一只人偶，“备用钥匙被人偷了。一群闻着血腥味的外来者混进六楼，个个身上带着黑线。”',
-      '“想上去，就带点礼物。1051那孩子胃口大，最喜欢吃鬼；至于六楼——我这两天没空，你先别去送死。”',
-      '“八楼是禁区，九楼别靠近。……除非，你想去送死。”',
-      '“徐琴友善度达到标准。恭喜你获得徐琴的友谊。”系统提示音在你们两个之间响了一下。',
-      '你抬头看见灶台上摞着红烛和药材，还有一只被擦得发亮的小砂锅。也许路上捡来的香火，在她这里能换到些保命的东西。'
-    ], () => {
+    startDialog('徐琴', ST.dialog.dinnerDone, () => {
       showToast('解锁：徐琴的餐桌 · 六楼楼梯口放开了', 'gold', '在1052的灶台可用香火换红烛、安神汤与招牌菜');
       saveGame(false); updateHUD(true);
     });
@@ -2494,23 +2460,23 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function talkXuqinDynamic() {
     const f = state.flags;
     let lines;
-    if (!f.six_explored) lines = ['徐琴把一把餐刀插在桌面上：“六楼那几只老鼠还没清干净？带点礼物上去，别硬拼。”', '“他们喜欢有血的蛹。你把那东西晃一晃，他们就会追着你跑。”她眯起眼睛笑了，“往五楼跑快点，别跑错门。”'];
-    else if (!f.mirror_done) lines = ['“七楼有一面镜子，照不出人。那是同类的味道。”徐琴用指甲刮着桌面，“听姐姐的，别砸它。它做什么，你就跟着做什么……总会有它学不会的东西。”'];
-    else if (!f.yingyue_done) lines = ['“八楼有间全是眼睛的屋子。那孩子可怜，比姐姐还可怜。”她用袖口擦了擦一把小刀，“别怕她。她只是想要回自己的生日礼物。”'];
-    else if (!f.warden_done) lines = ['“九楼的楼梯，姐姐也上不去。”徐琴咬破了下唇，又舔掉，“你如果真要去……记住自己是谁。别把名字忘了。”', '“你要是死在上面，我就把你的那份也吃了。”她顿了顿，“……别死。”'];
-    else if (!f.family_restored) lines = ['“七个拼图？都是些苦命人。”徐琴把一只空盘转了个方向，“还差几块，就再看看低层。……你看着我做什么？”', '“想请姐姐出去帮你打架？先把你家里那几口人拼完整再说。”'];
-    else lines = ['“今天不吃猪心？也行。”徐琴多摆了一副碗筷，又想了想，起身去拿第八副，“你家人真多。……以后他们要是都来吃饭，得换张大桌子。”', '“别急着谢我。”她拎起刀看了看寒光，“九楼和十楼的门已经开了。那面墙上的地图，姐姐看不懂。你去看看。”'];
+    if (!f.six_explored) lines = ST.dialog.xuqinSix;
+    else if (!f.mirror_done) lines = ST.dialog.xuqinMirror;
+    else if (!f.yingyue_done) lines = ST.dialog.xuqinYingyue;
+    else if (!f.warden_done) lines = ST.dialog.xuqinWarden;
+    else if (!f.family_restored) lines = ST.dialog.xuqinFamily;
+    else lines = ST.dialog.xuqinAll;
     startDialog('徐琴', lines);
   }
 
   function openDenScene(note) {
     showChoice({
-      kicker: '六楼 1064 · 外来者巢穴', title: '以蛹为饵', lockClose: true,
-      body: '你敲响1064的门，把那枚布满血丝的小号人蛹举到猫眼前晃了晃。\n门里传来粗重的喘息。一个枯瘦的疤脸男人拉开门，视线死死黏在虫蛹上；卫生间深处，还藏着一道近两米高的阴影，声音却阴柔得像女人。\n“兄弟，哪儿来的好东西？”瘦男人舔了舔唇，慢慢把背在身后的手挪到身前。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openDenScene.kicker, title: ST.scene.openDenScene.title, lockClose: true,
+      body: ST.scene.openDenScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '转身把虫蛹往五楼方向一抛，拔腿就跑', desc: '徐琴的双刀和1051的黑手，早就等在楼梯口了。', true: true, onPick: finishDen },
-        { label: '冲进去先解决瘦疤男', desc: '你只有一个人。', onPick: () => { damageSanity(10); openDenScene('你刚迈进门，虫楼的手就从卫生间里伸了出来。你连滚带爬地退出来，把虫蛹护在怀里——别硬拼，引它们下来。'); } },
-        { label: '把虫蛹交给它们，换一条命', desc: '它们会放你走吗？', onPick: () => { damageSanity(6); openDenScene('瘦疤男接过虫蛹，裂开嘴笑了。下一秒，他就举起了刀——你只能掉头逃命。'); } }
+        sceneChoice(ST.scene.openDenScene, 0, { true: true, onPick: finishDen }),
+        sceneChoice(ST.scene.openDenScene, 1, { onPick: () => { damageSanity(10); openDenScene('你刚迈进门，虫楼的手就从卫生间里伸了出来。你连滚带爬地退出来，把虫蛹护在怀里——别硬拼，引它们下来。'); } }),
+        sceneChoice(ST.scene.openDenScene, 2, { onPick: () => { damageSanity(6); openDenScene('瘦疤男接过虫蛹，裂开嘴笑了。下一秒，他就举起了刀——你只能掉头逃命。'); } })
       ]
     });
   }
@@ -2518,13 +2484,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     closeModal(true);
     const f = state.flags; f.six_1064_cleared = true; A.ui('good');
     playCineOnce('bait6');
-    startDialog('六楼 · 楼梯口', [
-      '你转身往五楼跑。身后脚步声越来越近，直到徐琴从1052的门边探出半个身子，双刀在烛光里亮了一下。',
-      '“跑什么？”她抬手把刀尖朝楼梯口一点，“姐姐刚好还没买菜。”',
-      '瘦疤男被两把餐刀钉在楼道里；虫楼退到1051门口，被从门内伸出的无数只黑手捂住了嘴。五分钟过去，楼道里那阵“咚咚”的脚步才渐渐远去。',
-      '你喘着气从地上捡起虫楼掉落的旧衣。内袋里有两样东西：一张天堂电影院工作证，一张被诅咒的十七人合照。',
-      '“别在这儿发呆。”徐琴甩了甩刀上的血，“1062那个拿针筒的还没死。他听见动静了。”'
-    ], () => {
+    startDialog('六楼 · 楼梯口', ST.dialog.denDone, () => {
       f.cinema_pass = true; f.cursed_photo = true; A.ui('pickup');
       showToast('获得：天堂电影院工作证 / 被诅咒的十七人合照', 'gold', '1062 的门缝里，似乎有人在偷看');
       saveGame(false); updateHUD(true);
@@ -2532,12 +2492,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function openNeedleScene(note) {
     showChoice({
-      kicker: '六楼 1062 · 门缝里的半张脸', title: '演技', lockClose: true,
-      body: '1062的门缝里探出半张阴柔的脸，一支细长的针筒正对着你。他显然也听见了楼道的动静，指节绷得发白。\n“谁？”门里的人压低声音问。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openNeedleScene.kicker, title: ST.scene.openNeedleScene.title, lockClose: true,
+      body: ST.scene.openNeedleScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '模仿虫楼那副阴柔的嗓音：“是我。开门。”', desc: '你垂下眼，把声音放软——这是你第一次觉得演技真的能救命。', true: true, onPick: finishNeedle },
-        { label: '直接踹门进去', desc: '先发制人。', onPick: () => { damageSanity(8, 'acting'); openNeedleScene('门后的人早有防备，一针擦着你的胳膊扎在门框上。你疼得退了半步，只好换一种办法。'); } },
-        { label: '下楼找徐琴帮忙', desc: '现在走，他可能会转移。', onPick: () => { damageSanity(4, 'acting'); openNeedleScene('你刚转身，身后就传来一阵冷笑。他以为你在诈他，把门缝合上了一半——你只好重新站到门前。'); } }
+        sceneChoice(ST.scene.openNeedleScene, 0, { true: true, onPick: finishNeedle }),
+        sceneChoice(ST.scene.openNeedleScene, 1, { onPick: () => { damageSanity(8, 'acting'); openNeedleScene('门后的人早有防备，一针擦着你的胳膊扎在门框上。你疼得退了半步，只好换一种办法。'); } }),
+        sceneChoice(ST.scene.openNeedleScene, 2, { onPick: () => { damageSanity(4, 'acting'); openNeedleScene('你刚转身，身后就传来一阵冷笑。他以为你在诈他，把门缝合上了一半——你只好重新站到门前。'); } })
       ]
     });
   }
@@ -2545,12 +2505,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     closeModal(true);
     const f = state.flags; f.six_1062_cleared = true; A.ui('good');
     grantActingBonus();
-    startDialog('六楼 1062', [
-      '门开了条缝。你模仿虫楼的声音又说了半句，他迟疑着把门拉开——你一拳砸偏他的下颌。',
-      '还没等他倒下，走廊尽头就传来拖鞋踩过血水的声音。徐琴提着空血袋和几瓶药剂走过来，看看地上的人，又看看你：“还行，没给姐姐丢人。”',
-      '“药和血袋归我，那些破罐子归你。1061和1063的储物柜也去搜搜吧——好像还有东西没搜干净。”',
-      '她弯下腰，从针筒男的口袋里摸出一串钥匙，随手抛给你。'
-    ], () => {
+    startDialog('六楼 1062', ST.dialog.needleDone, () => {
       showToast('六楼的两个麻烦都解决了', 'teal', '搜一搜 1061/1063 的杂物柜，拿回第三块拼图');
       saveGame(false); updateHUD(true);
     });
@@ -2560,9 +2515,9 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function handleYingClue(clue) {
     const f = state.flags;
     const map = {
-      bed: { flag: 'ying_bed_done', label: '床底的抓痕', lines: ['你趴进公主床底，手电的光落在床板上。密密麻麻的抓痕里，反复刻着同一句话：“它正在看着我！”', '下面还有一行更小的字：“闭上眼也没用。”\n这间屋子的前一个住户，曾被无处不在的眼睛逼到发疯。'] },
-      diary: { flag: 'ying_diary_done', label: '画册与日记', lines: ['画册上，一个看不见的小女孩总是被另一个女孩抢走娃娃、抢走爸爸妈妈。字迹歪歪扭扭：“只要我不说话，她就不知道是我。”', '日记里，一个温柔的女人每天记录着“今天又拿了点什么”：头发、耳塞、门锁、拖鞋……', '你意识到：这里住过的不止三口人。还有一个看不见的女孩——应月。'] },
-      doll: { flag: 'ying_doll_done', label: '头发人偶', lines: ['娃娃堆最底下，压着一只拇指大的布偶。它是用女孩的头发编的，背后贴着姓名和生日：应月。', '布偶被一根生锈的铁钉钉在地上。你的指尖刚碰到它，就听见许多恶毒的声音——“你为什么还不死？”“这里没人爱你。”', '你拔出铁钉，把发偶收进口袋。身后传来极轻的呼吸声。\n一个穿红裙的小女孩不知何时站在了娃娃堆旁。她的眼睛是两个空洞的黑。'] }
+      bed: { flag: 'ying_bed_done', label: '床底的抓痕', lines: ST.dialog.yingBed },
+      diary: { flag: 'ying_diary_done', label: '画册与日记', lines: ST.dialog.yingDiary },
+      doll: { flag: 'ying_doll_done', label: '头发人偶', lines: ST.dialog.yingDoll }
     }[clue];
     if (!map || f[map.flag]) return;
     f[map.flag] = true;
@@ -2576,12 +2531,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function openYingGiftScene(note) {
     showChoice({
-      kicker: 'G级隐藏任务 · 瞳屋', title: '生日礼物', lockClose: true,
-      body: '你把鱼缸轻轻放在应月面前。两条金鱼摆着尾巴，在小小的玻璃缸里转了一圈。\n“我的生日礼物呢？”应月蜷在毛绒玩具堆里，声音又细又空，“爸爸妈妈说，会给我留一份生日礼物……”\n她的眼眶里，无数只眼睛正在睁开。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openYingGiftScene.kicker, title: ST.scene.openYingGiftScene.title, lockClose: true,
+      body: ST.scene.openYingGiftScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '把鱼缸推近她：“这是你妈妈留给你的眼睛。他们一直看着你。”', desc: '你想起厉雪查到的角膜保存瓶，和那两条被养在鱼缸里的金鱼。', true: true, onPick: finishYing },
-        { label: '把明美纸人递给她：“欺负你的人，我替你记着。”', desc: '先给她一点复仇的甜头。', onPick: () => { damageSanity(8, 'child'); openYingGiftScene('应月盯着纸人看了很久，碎骨却从她身后猛地刺出来，扎进你的手腕。她尖叫着：“不是这个！不是这个！”\n她想要的不是复仇。'); } },
-        { label: '什么也不说，伸手去抱她', desc: '你想像抱一个普通孩子那样抱住她。', onPick: () => { damageSanity(8, 'child'); openYingGiftScene('满屋的眼睛同时睁开，血泪从墙缝、水龙头、娃娃的玻璃珠里流下来。你被一股无形的力量推出几步，只能先稳住自己。'); } }
+        sceneChoice(ST.scene.openYingGiftScene, 0, { true: true, onPick: finishYing }),
+        sceneChoice(ST.scene.openYingGiftScene, 1, { onPick: () => { damageSanity(8, 'child'); openYingGiftScene('应月盯着纸人看了很久，碎骨却从她身后猛地刺出来，扎进你的手腕。她尖叫着：“不是这个！不是这个！”\n她想要的不是复仇。'); } }),
+        sceneChoice(ST.scene.openYingGiftScene, 2, { onPick: () => { damageSanity(8, 'child'); openYingGiftScene('满屋的眼睛同时睁开，血泪从墙缝、水龙头、娃娃的玻璃珠里流下来。你被一股无形的力量推出几步，只能先稳住自己。'); } })
       ]
     });
   }
@@ -2591,15 +2546,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     unlockSkill('childking');
     grantPatch('p4', true); grantPatch('p5', true);
     playCineOnce('eyesClose');
-    startDialog('1084 · 应月', [
-      '金鱼摆着尾巴，游到鱼缸靠近她的那一边。应月伸出苍白的小手，贴在玻璃上。',
-      '“妈妈的眼睛……”她轻轻地说。满墙的眼睛一只接一只闭上，像被安抚的孩子。黑骨与黑影缩回穿红裙的小小身体里。',
-      '你把鱼缸搬到她的公主床旁。应月低头看着手心里皱巴巴的明美纸人，点了点头：“那……等你把欺负我的人带来，我就原谅她。”',
-      '“G级隐藏任务——瞳屋，已完成。”',
-      '“完成度：超过90%。唯一性奖励：专属被动「孩子王」。应月友善度 +25。”',
-      '娃娃堆滚出两件被布条裹着的东西：两块拼图——张灵梵与阿美。你把它们收好，回头看了一眼。\n应月抱着鱼缸，安静地坐在床上，像一个终于等到有人来接她放学的孩子。',
-      '你答应她：以后我来做你的家人。'
-    ], () => {
+    startDialog('1084 · 应月', ST.dialog.yingDone, () => {
       A.ui('pickup'); showToast('获得专属被动：孩子王', 'teal', '应月安静下来了 · 找回拼图 x2（5/7）· 孩子王已在档案中生效并可用技能点强化');
       saveGame(false); updateHUD(true);
     });
@@ -2608,13 +2555,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 镜神的游戏（表情记忆）
   // ============================================================
-  const MIRROR_FACES = [
-    { key: 'cry', name: '哭', glyph: '哭', hint: '眉尖拧起，眼眶泛红' },
-    { key: 'laugh', name: '笑', glyph: '笑', hint: '嘴角上扬，眼睛弯起' },
-    { key: 'anger', name: '怒', glyph: '怒', hint: '咬紧牙关，目光变硬' },
-    { key: 'fear', name: '惧', glyph: '惧', hint: '瞳孔收缩，嘴唇发白' },
-    { key: 'mercy', name: '悯', glyph: '悯', hint: '眉头轻蹙，眼底是温柔的难过' }
-  ];
+  const MIRROR_FACES = ST.mirrorFaces;
   function genMirrorSeq(len) { const arr = []; for (let i = 0; i < len; i++) arr.push(Math.floor(Math.random() * 4)); return arr; }
   function openMirrorGame() {
     ui.mirror = { round: 0, phase: 'show', seq: genMirrorSeq(3), showIdx: -1, showTimer: 0, inputIdx: 0, strikes: 0, msg: '先看它做。看清楚顺序。', lengths: [3, 4] };
@@ -2687,15 +2628,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     ui.mirror = null; closeModal(true);
     const f = state.flags; f.mirror_done = true; f.skill_mirror_bless = true; A.ui('good');
     unlockSkill('mirror'); playCineOnce('mirrorGod');
-    startDialog('1074 · 镜屋', [
-      '你做出“怜悯”的表情。眉头轻轻蹙起，眼底泛起一点潮意——那不是演出来的。',
-      '镜中人试着模仿，却怎么都学不像。它的嘴角抽动着，第一次露出了困惑，像一面终于照到光的镜子。',
-      '“G级隐藏任务——镜神的游戏，已完成。”',
-      '“自由技能点 +1。唯一性奖励：专属被动「镜神的祝福」——镜子类诅咒物品抗性 +30。”',
-      '“编号0000玩家，当前等级：5。”',
-      '你一边继续做表情麻痹它，一边慢慢退向门口。直到镜鬼被又一个“怜悯”难住，你才猛地拉开门冲出去。',
-      '身后传来灰手拍打门板的闷响。等它安静下来，你靠着墙喘气，听见楼梯间里拖沓的脚步声已经走远。\n七楼到八楼的台阶，通了。'
-    ], () => {
+    startDialog('1074 · 镜屋', ST.dialog.mirrorDone, () => {
       A.ui('chime'); showToast('获得：镜神的祝福 · 八楼台阶已放行', 'gold', '镜类抗性 +30：镜子里的东西，从此不那么容易伤到你');
       saveGame(false); updateHUD(true);
     });
@@ -2704,12 +2637,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   // 楼长的记忆（管理者任务 · 试炼）
   // ============================================================
-  const TRIAL_STAGES = [
-    { title: '第一幕 · 门框上的头颅', body: '你推开 1091 的门。门框上方悬着一颗女孩的头颅，湿发扫过你的额头，正等着在你进门的一瞬咬断你的脖子。\n屋里传出剁骨头的声音，还有小孩在玩具堆里哭。', options: [ { t: '抄起门边的火盆扣在头上，侧身撞进屋里', ok: true }, { t: '用菜刀砍向那颗头颅', ok: false, bad: '刀砍进头颅，它却像活物一样顺着刀柄爬上来，咬住了你的手腕。' }, { t: '退回楼梯，等天亮再进来', ok: false, bad: '身后的楼梯已经被黑暗吞没。你退了一步，就像掉进冰水里。' } ], okNote: '火盆挡住了那张嘴。你撞进客厅，身后的门“砰”地自己关上。' },
-    { title: '第二幕 · 厨房里的母亲', body: '厨房里，一个女人背对着你，正在砧板上剁着什么。腐烂的肉末溅到她褪色的围裙上。\n主卧的门锁着，钥匙应该在她身上。而沙发旁，一个穿病号服的男孩被绑在床腿上，昏迷不醒。', options: [ { t: '先摸清冰箱和卫生间里有什么', ok: false, bad: '冰箱里冻着一具无头的童尸，它抓住你的手腕，把你拖了进去。' }, { t: '抢下菜刀，从她围裙口袋里摸出主卧钥匙', ok: true }, { t: '躲进卫生间，反锁门喘口气', ok: false, bad: '水龙头里涌出的黑发缠住你的脚踝，把你拖进了洗手池。' } ], okNote: '你夺下菜刀，从她围裙口袋里摸出一把还带着体温的钥匙。' },
-    { title: '第三幕 · 谁是真的弟弟？', body: '你开了主卧的门。病床上的哥哥仍在昏睡，床边散落着病历与出院证明。\n倒退着回到次卧，玩具堆里坐着一个满脸疤痕的孩子，正哭着叫“哥哥”。\n可你低头时，看见床底下还趴着另一个同样毁容的孩子，正死死捂着嘴，浑身发抖。', options: [ { t: '玩具堆里那个，正冲你伸出手', ok: false, bad: '你蹲下去，它忽然笑了：“嘻嘻。”一把藏着的刀刺穿了你的手掌。' }, { t: '床底下那个，一直沉默的孩子', ok: true }, { t: '分不清哪个是真的，干脆都不管', ok: false, bad: '你犹豫的两秒，门后的细长手臂已经勒住了你的脖子。这里不允许出错。' } ], okNote: '你掀开玩具堆，把那个笑着的孩子引到门边；真正的弟弟从床底爬出来，抓住了你的衣角。' },
-    { title: '第四幕 · 最后的鬼', body: '黑发缠死了假弟弟，血衣在厨房的火里烧成灰，吊死鬼与桌下的阴魂都被清理干净。\n满屋的血腥味渐渐散去。病床上的哥哥眼皮动了动。\n“杀死这个房间里所有的鬼，并救下所有的人。”\n现在，只剩下最后一个了。\n它在哪里？', options: [ { t: '是厨房里那个还在剁肉的女人', ok: false, bad: '你走回厨房。她只是抱着菜刀，对着墙上的全家福流泪。她不是鬼，她也是被留在这段记忆里的人。' }, { t: '是卫生间镜子里那个没有脸的女人', ok: false, bad: '你砸碎了镜边，里面伸出无数只手。镜子里的女人只是替哥哥害怕另一个自己。' }, { t: '是此刻握着刀、站在屋子中央的你', ok: true } ], okNote: '你终于明白了——在这个家里，在哥哥的记忆里，那个最可怕的“鬼”，是举着刀的陌生人。' }
-  ];
+  const TRIAL_STAGES = ST.trialStages;
   function trialHTML() {
     const tr = ui.trial; if (!tr) return '';
     const st = TRIAL_STAGES[tr.stage]; if (!st) return '';
@@ -2745,19 +2673,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     grantPatch('p6', true); grantPatch('p7', true);
     A.ui('good');
     playCineOnce('wardenMemory');
-    startDialog('血丝房间 / 卖头盔的老人', [
-      '刀尖转向自己的一刻，整间屋子安静了。束缚着徐琴和木偶的血丝一根根断裂。',
-      '病床上的男孩走下来。每走一步，他就老去一岁。走到你面前时，已经成了那个在来生旧货店把头盔卖给她的白发老人。',
-      '“你还记得自己叫什么吗？”\n“韩非。”\n“那你记得，自己一共死了多少次吗？”\n“' + deaths + '次。”',
-      '“你刚才经历的，是我小时候的记忆。只有最不幸的人才会拥有黑盒。它选择了我，我又选择了你。”',
-      '“打开反面的盖子，可以彻底毁掉这个充满灾厄、不幸的世界。打开正面，能找到离开的路，救赎这里。我选了反面，失败了。”',
-      '“我想救赎这个世界。但我也觉得，有些东西应该被毁掉。”\n你双手抓住黑盒上下两面，同时掀开。',
-      '盒子里没有异变——里面还是黑盒。\n“每提升一级管理者，就能打开一层。走到最后的人，才知道里面藏着什么。”\n老人把黑盒放进你的心口，消失前的最后一句话是：“加快探索吧。在我当年找到的答案出现之前。”',
-      '“编号0000玩家，你已越阶完成F级管理者任务——楼长。”\n“获得F级管理者称号「楼长」。获得可成长F级管理者天赋「招魂」。当前等级：6。”',
-      '“招魂：有一定概率将拥有撞灵体质的玩家，以某种形式呼唤到身前。每个夜晚只能使用一次。”',
-      '徐琴就坐在你身边，餐刀上的血越擦越多。你如实告诉她：我是为了找你，才上的九楼，在那个梦里死了' + deaths + '次。\n她擦刀的手停了一下，没抬头，只轻轻“嗯”了一声。\n“徐琴友善度 +20。你和徐琴的邻里关系，升至友好。”',
-      '她告诉你，1094那个戴着面具的木偶是从游乐园逃出来的；最后两块拼图，就藏在九楼的角落。\n而十楼，那扇一直紧闭的门，终于为你打开了。'
-    ], () => {
+    startDialog('血丝房间 / 卖头盔的老人', ST.dialog.trialDone(deaths), () => {
       A.ui('chime'); showToast('获得：F级称号「楼长」 / 天赋「招魂」 / 九楼拼图 x2（7/7）', 'gold', '十楼已开放。去1101看看楼长留下的东西，然后回1044完成拼图');
       saveGame(false); updateHUD(true);
     });
@@ -2768,13 +2684,13 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   // ============================================================
   function openFinaleScene(note) {
     showChoice({
-      kicker: 'F级血色任务 · 人体拼图', title: '最后一块拼图', lockClose: true,
-      body: '你把七块残躯带回最深处卧室，按记忆里的位置，一块一块拼回魏有福的身上。可刚拼好，黑红的血就从缝隙里渗了出来——里面传来一个小女孩的哭声。\n七具躯体猛地暴起，黑线把它们绞成一团巨大的怪物。怪物的心口，浮出一张干净、无暇的脸。\n八号。\n最后一块拼图，不是碎片，而是一个完整的人。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openFinaleScene.kicker, title: ST.scene.openFinaleScene.title, lockClose: true,
+      body: ST.scene.openFinaleScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '一手拽出女孩，一手把拼图填回怪物胸口', desc: '第七块嵌进缺口，怪物的形状终于完整了。', true: true, onPick: openFinaleScene2 },
-        { label: '先把七块拼图拼回魏有福', desc: '你想先让那个总挡在别人前面的男人完整起来。', onPick: () => { damageSanity(8); openFinaleScene('血肉不肯融合。黑线从缺口里伸出来，把拼图又吐回了地上。先救那个女孩——她才是关键。'); } },
-        { label: '退出去，叫徐琴来帮忙', desc: '这张脸才是症结。', onPick: () => { damageSanity(6); openFinaleScene('你刚退到门口，房门就消失在墙里。七道痛苦的视线一齐落在你身上——这里没有退路。'); } },
-        { label: '以杀证道：不碰拼图，直接拔刀屠戮七魂', desc: '跳过合魂剧情，开启终章 BOSS 战。击杀小八后，拼图物证全部永久灰化，只能走向屠戮结局。', onPick: startXiaobaDuel }
+        sceneChoice(ST.scene.openFinaleScene, 0, { true: true, onPick: openFinaleScene2 }),
+        sceneChoice(ST.scene.openFinaleScene, 1, { onPick: () => { damageSanity(8); openFinaleScene('血肉不肯融合。黑线从缺口里伸出来，把拼图又吐回了地上。先救那个女孩——她才是关键。'); } }),
+        sceneChoice(ST.scene.openFinaleScene, 2, { onPick: () => { damageSanity(6); openFinaleScene('你刚退到门口，房门就消失在墙里。七道痛苦的视线一齐落在你身上——这里没有退路。'); } }),
+        sceneChoice(ST.scene.openFinaleScene, 3, { onPick: startXiaobaDuel })
       ]
     });
   }
@@ -2790,12 +2706,12 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function openFinaleScene2(note) {
     showChoice({
-      kicker: 'F级血色任务 · 人体拼图', title: '唯一的家人', lockClose: true,
-      body: '怪物完整了。可它没有平静下来，反而发出比刚才更响的哀鸣，屋里的寒意几乎把你的脚冻在地上。\n小八赤着脚，被黑线拖在半空。她没有看你，只是望着那团由七个人组成的怪物。\n她的眼睛那么干净。' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openFinaleScene2.kicker, title: ST.scene.openFinaleScene2.title, lockClose: true,
+      body: ST.scene.openFinaleScene2.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '让女孩自己去拥抱他们', desc: '她轻轻说：“这是我的家人。我唯一的家人。”', true: true, onPick: finishFinale },
-        { label: '冲上去把她从黑线里拽回来', desc: '你怕她再被吞进去。', onPick: () => { damageSanity(8); openFinaleScene2('黑线像有生命一样缠住你的手臂。小八回头看了你一眼，摇了摇头。\n她还想回到他们身边去。'); } },
-        { label: '举刀去砍那些黑线', desc: '蛮力解不开这些怨恨。', onPick: () => { damageSanity(8); openFinaleScene2('刀砍在黑线上，震得你虎口发麻，黑线却一根也没断。\n你想起上次碰到它时的绝望——得换个办法。'); } }
+        sceneChoice(ST.scene.openFinaleScene2, 0, { true: true, onPick: finishFinale }),
+        sceneChoice(ST.scene.openFinaleScene2, 1, { onPick: () => { damageSanity(8); openFinaleScene2('黑线像有生命一样缠住你的手臂。小八回头看了你一眼，摇了摇头。\n她还想回到他们身边去。'); } }),
+        sceneChoice(ST.scene.openFinaleScene2, 2, { onPick: () => { damageSanity(8); openFinaleScene2('刀砍在黑线上，震得你虎口发麻，黑线却一根也没断。\n你想起上次碰到它时的绝望——得换个办法。'); } })
       ]
     });
   }
@@ -2805,17 +2721,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     unlockSkill('touch');
     state.sanity = clamp(state.sanity + 30, 0, maxSanity()); A.ui('good');
     playCineOnce('reunion');
-    startDialog('1044 · 最深处卧室', [
-      '小八赤脚走过去，张开短短的手臂，抱住了那个比她高大许多的怪物。',
-      '怨气像被戳破的气球，一点点瘪了下去。黑线寸寸断裂，怪物裂开——七个人按着死亡的时间，一个接一个从里面爬出来。',
-      '魏有福第一个站起来。他的身体好完整，阴冷的气息却比从前更淡了。他看向你，苍白嘴唇抖了很久，说出两个字：“谢谢。”',
-      '“F级血色任务——人体拼图，已完成。”\n“三倍经验结算。自由技能点 +1。魏有福等八名受害者友善度 +10。”',
-      '“由于你亲自把死者的灵魂拼完整，获得稀有奖励：F级能力「触摸灵魂深处的秘密」。编号0000玩家，当前等级：7。”',
-      '“已获得魏有福的认可。你们的关系被定义为——家人。”',
-      '人生图谱的「家人」栏里，第一次出现了一串名字：魏有福、阿美、崔天赐、崔彩依、肖晴、张灵梵、谷烨，还有小八。',
-      '客厅的电视还开着。今晚的44台没有雪花，也没有阴间动画，只是一段很普通的家庭录像：好多人围着一桌热饭，笑得很吵。',
-      '你转过头，擦了擦脸。\n“原来这就是……有家人的感觉。”'
-    ], () => {
+    startDialog('1044 · 最深处卧室', ST.dialog.finaleDone, () => {
       A.ui('chime'); showToast('F级任务「人体拼图」完成 · 获得「触摸灵魂深处的秘密」', 'gold', f.real_truth ? '回到1044客厅，打开黑盒，做出最后的选择' : '去表世界找厉雪收网，再回1044打开黑盒');
       saveGame(false); updateHUD(true);
     });
@@ -2823,13 +2729,15 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function openBlackBoxChoice() {
     const ready = !!state.flags.real_truth;
     showChoice({
-      kicker: '终章 · 黑盒的两面', title: '你要打开哪一面？', lockClose: true,
-      body: '黑盒握在手里，比想象中要轻。\n上任楼长选了反面，失败了。他说，正面、反面的力量可能都想杀你。\n“我没有信心。但这和做选择又有什么关系？”\n\n' + (ready ? '（现实里，厉雪已经收网。三段真相、双生花的结局，都已经有了着落。）' : '（现实调查尚未完成。若能先把三段真相交给厉雪，或许你能同时打开两面。）'),
+      kicker: ST.scene.openBlackBoxChoice.kicker, title: ST.scene.openBlackBoxChoice.title, lockClose: true,
+      body: ST.scene.openBlackBoxChoice.body + (ready ? ST.scene.openBlackBoxChoice.bodyReady : ST.scene.openBlackBoxChoice.bodyPending),
       choices: [
-        { label: '正面 · 找到离开的路，救赎这个世界', desc: '更温和的一条路。你会醒来，但有些东西可能永远留在1044。', onPick: () => chooseEnding('front') },
-        { label: '反面 · 彻底毁掉这个充满灾厄的世界', desc: '和上任楼长一样的选择。没有人知道尽头是什么。', onPick: () => chooseEnding('back') },
-        ready ? { label: '两面皆开 · 救赎该救的，毁掉该毁的', desc: '“我想救赎这个世界。但我也觉得，有些东西应该被毁掉。”', true: true, onPick: () => chooseEnding('both') } : { label: '两面皆开（尚未满足条件）', desc: '先把现实里的三段真相交给厉雪，完成收网。', disabled: true },
-        { label: '收回手，先不打开', desc: '黑盒不会跑。也许还有没做完的事。', onPick: () => closeModal() }
+        sceneChoice(ST.scene.openBlackBoxChoice, 0, { onPick: () => chooseEnding('front') }),
+        sceneChoice(ST.scene.openBlackBoxChoice, 1, { onPick: () => chooseEnding('back') }),
+        ready
+          ? sceneChoice(ST.scene.openBlackBoxChoice, 2, { true: true, onPick: () => chooseEnding('both') })
+          : Object.assign({}, ST.scene.openBlackBoxChoice.lockedBoth, { disabled: true }),
+        sceneChoice(ST.scene.openBlackBoxChoice, 3, { onPick: () => closeModal() })
       ]
     });
   }
@@ -2913,51 +2821,45 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'npc': interactNpc(it.npc); break;
       case 'patch': {
         const pid = it.patchId, p = patchById(pid), lines = {
-          p1: ['你翻开储物间最底下的纸箱。童装的吊牌下面，压着一块已经发凉的指骨，还有半枚童模的纽扣。', '“第一块拼图。”\n你想不起这个孩子的名字，可电视上那张模糊的脸，忽然清晰了一瞬。'],
-          p2: ['灵坛已经碎了，白米和香灰下露出一个暗格。里面躺着一块裹着符纸的残躯，和一只睫毛上沾着纸灰的眼睛。', '“第二块拼图。”\n角落的纸人轻轻晃了晃，像是在说谢谢。'],
-          p3: ['杂物柜里堆着发臭的血袋和针管。你把它们拨开，摸出一个用黑布包着的小盒子。', '盒子里是一截腕骨。黑布背面绣着一个名字：肖晴。她本该站在讲台上的。']
+          p1: ST.dialog.patch_p1,
+          p2: ST.dialog.patch_p2,
+          p3: ST.dialog.patch_p3
         }[pid] || [p.desc];
         collectPatch(pid, lines, pid === 'p3' ? () => { f.six_explored = true; f.six_cleared = true; state.currency += 2; A.ui('good'); showToast('G级主线任务「探索六楼」已完成', 'teal', '六楼清空 · 香火 +2'); saveGame(false); updateHUD(true); } : null);
         break;
       }
       case 'fuse': {
         f.fuse_done = true; f.met_meng = true; state.currency += 1; A.ui('power');
-        startDialog('1031 · 保险丝盒', ['你拉下总闸，把烧断的保险丝换好。客厅的灯闪了两下，亮了起来。', '“好孩子，先别开灯。”孟诗从厨房探出头，手里端着一盘刚包好的饺子，“……阿婆眼神不好。过来，先吃口热的。”'], () => { showToast('孟诗友善度 +5', 'teal', '再和孟诗说说话，问问对面那扇贴满符纸的门'); saveGame(false); updateHUD(true); });
+        startDialog('1031 · 保险丝盒', ST.dialog.fuse, () => { showToast('孟诗友善度 +5', 'teal', '再和孟诗说说话，问问对面那扇贴满符纸的门'); saveGame(false); updateHUD(true); });
         break;
       }
       case 'icebox': {
-        if (!f.meng_truth) startDialog('上锁的卧室', ['门上挂着一把老式铜锁。孟诗说，那是她孩子的房间，谁也不能进。', '门缝里渗出一点冰冷的白气，像是有台老冰柜在昼夜不停地响。']);
-        else startDialog('冰柜与烂书', ['你掀开黑布。冰柜里仍是一摞冻得发硬的烂书，书下露出那张陌生人的脸。', '最上面那本叫《灵魂的蝴蝶》，封面印着一行字：神经灰质的花园里，灵魂像蝴蝶一样振翅。', '“我会让老三伏法的。”你在心里说。']);
+        if (!f.meng_truth) startDialog('上锁的卧室', ST.dialog.iceboxLocked);
+        else startDialog('冰柜与烂书', ST.dialog.iceboxOpened);
         break;
       }
       case 'ku': openKuScene(''); break;
       case 'tv': {
-        if (f.tv_done) { startDialog('44台', ['电视还在放。雪花里偶尔掠过一桌人吃饭的影子，碗筷碰在一起，热闹得像真的一样。', '你伸手拍了拍机壳。屏幕闪了一下，那些影子没有消失。']); break; }
-        if (!f.know_wei_wish) { startDialog('1044 · 老式电视', ['你在客厅找到一台老式方箱电视，调到 44 台时，雪花里传出一个男人的声音，断断续续地念着：“拆解、化蛹、解脱、美……”', '你忽然意识到：你连魏有福是谁、他想要什么都不知道。这样坐下去，只会被那张脸拖进屏幕里。', '该先醒过来，去现实里的北街21号院问问他的父亲。\n（也可以按 E 查看1044客厅里的头盔，退出游戏。）']); break; }
+        if (f.tv_done) { startDialog('44台', ST.dialog.tvAfter); break; }
+        if (!f.know_wei_wish) { startDialog('1044 · 老式电视', ST.dialog.tvNoWish); break; }
         openTVScene(''); break;
       }
       case 'bathmirror': {
-        if (!f.tv_done) { startDialog('水雾镜', ['卫生间的镜子蒙着厚厚的水雾。你伸手抹了一下，雾气又慢慢合拢。', '水声从身后传来。你决定先完成客厅里那件新手任务。']); break; }
+        if (!f.tv_done) { startDialog('水雾镜', ST.dialog.bathmirrorBefore); break; }
         if (!f.eight_song) {
           playCineOnce('song');
-          startDialog('1044 · 水雾镜', [
-            '镜子里的雾气忽然自己散开了。七道残缺的人影被黑线拆开、拉长，又缝成一个巨大的怪物。',
-            '怪物的胸口浮出一张陌生女孩的脸——十三四岁，赤裸着肩膀，一根黑线贯穿她的身体。她睁开了眼睛。',
-            '她不会说话，只看着电视里的画面，断断续续地哼起一首短歌：\n“爸爸把妈妈的长发，缝成我的新衣裳。\n乖孩子有糖吃，坏孩子要去食堂。\n哥哥姐姐去了远方，弟弟妹妹越来越少。\n爸爸说我缺一双翅膀——”',
-            '你看见水汽上浮现一行反字。辨认了很久：“那个孩子马上就要出现了。帮帮她。”',
-            '你用力记住歌里的词：森林、黑房子、新衣裳、翅膀。\n也许现实里的警察，能听懂这首歌。'
-          ], () => {
+          startDialog('1044 · 水雾镜', ST.dialog.bathmirrorSong, () => {
             f.eight_song = true; state.currency += 1; markDoc('song', true); A.ui('chime');
             showToast('获得线索：八号的短歌', 'teal', '把森林、黑房子、新衣服和翅膀告诉厉雪 · 香火 +1');
             saveGame(false); updateHUD(true);
           });
-        } else { startDialog('水雾镜', ['镜子里的雾气不再写字。', '可你每次经过，总觉得有一双干净的眼睛，在水汽后面安静地看着你。']); }
+        } else { startDialog('水雾镜', ST.dialog.bathmirrorAfter); }
         break;
       }
       case 'deep': {
-        if (f.family_restored) { startDialog('最深处卧室', ['七个人并排坐在床边，小八夹在中间，脚够不到地面。魏有福抬头看见你，朝旁边挪了挪，给你留出一个位置。', '阿美把手里的梳子递给你，崔彩依和崔天赐在抢一只玩具熊，肖晴在讲一个只有大学生才听得懂的笑话。', '“今晚的电视演什么？”魏有福问。', '你坐下来，第一次觉得，44 台的信号似乎也没那么差了。']); break; }
+        if (f.family_restored) { startDialog('最深处卧室', ST.dialog.deepFamily); break; }
         if (f.warden_done && patchesCount() >= 7 && !(state.fusion && state.fusion.xiaobaSlain)) { openFinaleScene(''); break; }
-        startDialog('最深处卧室的门', ['门缝里透出针一样的冷气。七道背影并排坐在床边，老式电视的声音从门板里渗出来。', '你下意识摸了摸口袋：拼图 ' + patchesCount() + ' / 7。' + (patchesCount() >= 7 ? '\n七块都齐了，可你总觉得还少一个关键。也许要先弄清楚楼长的事。' : '\n还不到时候。先把七块拼图找齐，再去会一会楼上的东西。')]);
+        startDialog('最深处卧室的门', ST.dialog.deepDoor(patchesCount()));
         break;
       }
       case 'bed': {
@@ -2977,33 +2879,28 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       }
       case 'helmet': {
         if (!f.tv_done) {
-          if (!f.know_wei_wish) { startDialog('游戏头盔 / 系统', ['退出键是灰色的。\n“游戏时长超过三小时，并且至少完成一件任务后，才可以退出游戏。”', '你低头看着手里那枚冰凉的头盔，忽然想起：你甚至不知道魏有福是谁，不知道他想要什么。', '先回现实，去北街21号院问问他的父亲吧。\n（你摘下头盔，把连接线一根根拔掉。）'], () => exitToRealworld()); }
-          else startDialog('游戏头盔 / 系统', ['退出键是灰色的。\n“游戏时长超过三小时，并且至少完成一件任务后，才可以退出游戏。”', '客厅里的44台还亮着。先去把那个“看电视”的新手任务完成。']);
+          if (!f.know_wei_wish) { startDialog('游戏头盔 / 系统', ST.dialog.helmetNoWish, () => exitToRealworld()); }
+          else startDialog('游戏头盔 / 系统', ST.dialog.helmetDoTask);
           break;
         }
         exitToRealworld(); break;
       }
       case 'blackbox': openBlackBoxChoice(); break;
       case 'npcspecial': interactNpc(it.npc); break;
-      case 'kitchen': { if (state.flags.xq_slain) { startDialog('1052 · 熄灭的灶台', ['灶台已经冷了。徐琴不在了，砂锅里只余一层发黑的药渣。', '这里再也没有人能换给你红烛和安神汤。']); break; } openShop(); break; }
+      case 'kitchen': { if (state.flags.xq_slain) { startDialog('1052 · 熄灭的灶台', ST.dialog.kitchenDead); break; } openShop(); break; }
       case 'eatroom': {
-        if (!f.no_look_done) startDialog('1051 · 吃人的房间', ['1051的门虚掩着。里面比楼道还要黑，像整间屋子的光都被吞干净了。', '黑暗深处，慢慢睁开两只猩红的眼睛。鼻尖同时涌来一股停尸房般的恶臭。', '你的戒指冻得发痛。你本能地退后——现在，最好别进去。']);
-        else startDialog('1051 · 吃人的房间', ['黑暗里的两点猩红慢慢眯了起来，像吃饱了的猫。', '它伸出一缕黑雾，把门边一只空盘子卷了回去。“咀嚼”声很轻，听着竟有点心满意足。', '你悄悄把1051的门掩上。至少今晚，它不会再饿了。']);
+        if (!f.no_look_done) startDialog('1051 · 吃人的房间', ST.dialog.eatroomDeny);
+        else startDialog('1051 · 吃人的房间', ST.dialog.eatroomDone);
         break;
       }
       case 'den': openDenScene(''); break;
       case 'needle': {
-        if (!f.six_1064_cleared) { startDialog('1062 · 门缝', ['1062的门缝里夹着一支用过的针筒，针尖还挂着血珠。', '窗户后面有道人影一闪而过。你听见1064那边传来粗重的呼吸声——现在过去，你可能会被两面夹击。']); break; }
+        if (!f.six_1064_cleared) { startDialog('1062 · 门缝', ST.dialog.needleBefore); break; }
         openNeedleScene(''); break;
       }
       case 'loot6': {
         if (!f.six_explored) {
-          collectPatch('p3', [
-            '1061和1063的杂物柜里塞满了血袋、针管和几件撕破的囚服。你把它们一件件拨开，摸出一个用黑布包着的小盒子。',
-            '盒子里是一截腕骨，黑布背面绣着一个名字：肖晴。',
-            '她二十岁，是女大学生，也是兼职家教。她本该站在讲台上，把粉笔字写得工工整整。',
-            '“第三块拼图。”你把盒子收进怀里。六楼的四间房，终于都搜干净了。'
-          ], () => {
+          collectPatch('p3', ST.dialog.loot6Patch, () => {
             f.six_explored = true; f.six_cleared = true; state.currency += 2; A.ui('good');
             showToast('G级主线任务「探索六楼」已完成', 'teal', '六楼清空 · 香火 +2');
             saveGame(false); updateHUD(true);
@@ -3012,36 +2909,36 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
         break;
       }
       case 'mirror': {
-        if (f.mirror_done) { startDialog('1074 · 镜屋', ['镜中人比上次更像你了。它冲你缓慢地笑了一下，像是在问：今天，还要玩吗？', '你答应过它，要回来告诉它什么叫真正的救赎。\n不是现在。但你会回来的。']); break; }
-        startDialog('1074 · 镜屋', ['1074的门锁早就被人弄坏了。你推门进去，客厅正中央立着一面等身镜，正对着门口。', '镜子里照不出你的人影，只有一行用血写下的字：擅动者死。', '身后传来沉重的脚步声——那些追你的东西，也上楼了。你的后背碰到了冰凉的镜面。', '系统提示音在耳边响起：“G级隐藏任务——镜神的游戏，已触发。”'], () => openMirrorGame());
+        if (f.mirror_done) { startDialog('1074 · 镜屋', ST.dialog.mirrorAfter); break; }
+        startDialog('1074 · 镜屋', ST.dialog.mirrorIntro, () => openMirrorGame());
         break;
       }
       case 'yingclue': handleYingClue(it.clue); break;
       case 'yinggift': {
-        if (!f.ying_clues) { startDialog('1084 · 空鱼缸', ['一个小小的鱼缸架在客厅角落，水已经干了，只剩几粒彩色石子。', '娃娃堆里传出很轻的声音：“我的生日礼物呢……”\n你应该先查清这间屋子的三条线索。']); break; }
-        if (!f.goldfish) { startDialog('1084 · 空鱼缸', ['空鱼缸。应月一直念着“生日礼物”。', '也许现实里的厉雪能查到那是什么。先把在这里看到的线索告诉她。']); break; }
-        if (f.yingyue_done) { startDialog('1084 · 应月', ['应月抱着鱼缸坐在床沿，两条金鱼在她指间游来游去。', '她抬起头，小声问：“你明天还会来吗？”\n“会。”你说。']); break; }
+        if (!f.ying_clues) { startDialog('1084 · 空鱼缸', ST.dialog.yingEmptyBefore); break; }
+        if (!f.goldfish) { startDialog('1084 · 空鱼缸', ST.dialog.yingEmptyWait); break; }
+        if (f.yingyue_done) { startDialog('1084 · 应月', ST.dialog.yingAfter); break; }
         openYingGiftScene(''); break;
       }
       case 'trial': {
-        if (f.warden_done) { startDialog('1091 · 楼长的记忆', ['1091又变回了普普通通的旧居。遗照上的脸不见了，火盆里的灰也冷透了。', '门后只剩下一条被血丝勒出的浅痕。你知道，前任楼长已经魂飞魄散。']); break; }
+        if (f.warden_done) { startDialog('1091 · 楼长的记忆', ST.dialog.trialAfter); break; }
         if (patchesCount() < 5) { startDialog('九楼 · 1091', ['九楼的楼道竟然异常普通。没有血，没有臭味，安静得像没人住过。', '你走到1091门前，戒指却忽然冷得发痛。门缝里传来许多声音：剁骨头的声音、小孩的哭声、头发摩擦瓷砖的沙沙声。', '你低头看口袋：拼图只有 ' + patchesCount() + ' / 7。\n至少得找回五块，才有资格推开这扇门。']); break; }
-        openConfirm({ title: 'F级管理者任务 · 楼长', body: '1091门后有楼长小时候的记忆，也是每任楼长都要走一遍的轮回。\n\n· 建议等级：Lv.6「见习楼长」；你当前 Lv.' + calcLevel() + (calcLevel() < 6 ? '，属于越阶挑战。' : '，已达标。') + '\n· 脑力属性与知识类技能会降低试炼失误时的精神损失（每 2 点脑力 -1，最低 1）。\n· 在记忆里死亡没有通常的死亡惩罚，但每次都会失去一部分记忆。\n· 进入后无法退出，直至通关。\n\n你要推开这扇门吗？', confirmLabel: '推开它', onConfirm: openTrialModal }); break;
+        openConfirm({ title: ST.confirm.trial.title, body: ST.confirm.trial.body(calcLevel()), confirmLabel: '推开它', onConfirm: openTrialModal }); break;
       }
       case 'muppet': {
-        if (!f.warden_done) { startDialog('1094 · 门缝', ['1094的门缝里，立着一只比人还高的木偶。它脸上的彩绘面具正对着门，胸口敞开着，堆着几颗早已腐烂的心脏。', '你的戒指冷得发烫。它似乎受了很重的伤，可你仍能听见胸腔里传来极轻的“咚、咚”。', '现在，最好不要靠近。']); break; }
-        startDialog('1094 · 戴面具的木偶', ['那只木偶靠在墙角，木制的关节上还缠着断裂的血丝。它脸上的面具摘不下来，面具后面没有五官。', '“它十几年前从附近的游乐园逃出来，被楼长收留了。”徐琴的声音从门口传来，“面具才是它的本体。以前楼长就是靠它巡楼的——那阵蹦蹦跳跳的脚步声，就是它。”', '你蹲下来，对木偶说：“等你好了，带我去那个游乐园看看。有人告诉我，迷宫最深处有一扇门。”', '木偶没有回答。它胸口的心脏轻轻跳了一下。']);
+        if (!f.warden_done) { startDialog('1094 · 门缝', ST.dialog.muppetBefore); break; }
+        startDialog('1094 · 戴面具的木偶', ST.dialog.muppetAfter);
         break;
       }
       case 'wallmap': {
-        startDialog('1101 · 墙上的手绘地图', ['1101干净得不像话。没有灰尘、霉味，也没有血。墙上挂着一幅手绘地图，用红笔圈起了周边好几栋建筑。', '最远的一角，画着一个歪歪扭扭的红问号：出口？\n地图西侧，一所学校被红笔反复圈了三遍——益民私立学院。', '你逐条把路线背下来。手指抚过墙面时，系统提示音响起：“已记录：已探索区域——幸福小区一号公寓。地图功能已解锁。”', '“每个提升一级管理者，就能打开一层。”\n你摸了摸心口。那里住着一只黑盒，还有下一只。'], () => {
+        startDialog('1101 · 墙上的手绘地图', ST.dialog.wallmap, () => {
           f.map_unlocked = true; A.ui('chime'); showToast('地图已解锁：幸福小区一号公寓', 'teal', '书桌上好像还放着前任楼长的遗物');
           saveGame(false); updateHUD(true);
         });
         break;
       }
       case 'desk1101': {
-        startDialog('1101 · 书桌', ['书桌上摆着一张教师工作证，和一本封皮发黑的习题册。', '“益民私立学院 · 教师工作证”——G级血色物品。佩戴可自由进入学院。地图上，它被红笔圈了三遍。', '那本习题册叫《被诅咒的课后作业》。每一页都写着新的题目，旧题被墨水涂掉，墨迹里隐约透出孩子的脸。', '你把它们收进怀里。系统提示：“这两件遗物已经跟随你。前任楼长把记忆撕成碎片，藏在了红圈标注的每一栋建筑里。”'], () => {
+        startDialog('1101 · 书桌', ST.dialog.desk1101, () => {
           f.loot_1101 = true; f.teacher_pass = true; f.cursed_homework = true; A.ui('pickup');
           showToast('获得：益民私立学院教师工作证 / 被诅咒的课后作业', 'gold', '这些是前一百章留下的线头——益民私立学院、游乐园与「出口？」');
           saveGame(false); updateHUD(true);
@@ -3066,27 +2963,27 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   }
   function talkMeng() {
     const f = state.flags;
-    if (!f.fuse_done) { startDialog('孟诗', ['“新搬来的？住 1044 吧……那屋子有些年头了，夜里别总开着灯。”', '她指了指客厅墙上的电闸盒，有些不好意思地笑了笑：“阿婆正想包点饺子，可家里的保险丝断了。”', '“你要是不嫌弃，帮阿婆看看？换好了，阿婆请你吃饺子。”']); return; }
+    if (!f.fuse_done) { startDialog('孟诗', ST.dialog.mengBeforeFuse); return; }
     if (!f.talisman_given) {
-      startDialog('孟诗', ['“亮堂多了。谢谢你，孩子。”孟诗端出一盘热腾腾的饺子，却没怎么动筷。', '“你住的那间屋子对面——1034，门上贴着符纸。那间屋子，以前总丢孩子。”', '“晨晨是阿婆的孙子。他总说，有个叫‘哭’的朋友在等他。昨天他又跑出去，到现在还没回来……”', '她从贴身的衣袋里取出一枚斑驳的玉坠，郑重地给你戴上：“这是阿婆的母亲留下的。夜里走道黑，戴着它，心里踏实。”', '“拿着。对面的门，开电灯是看不清的。要是遇见那些孩子……护身符会替你挡一下。就一下。”'], () => {
+      startDialog('孟诗', ST.dialog.mengGift, () => {
         f.talisman_given = true; f.met_meng = true; A.ui('pickup'); showToast('获得物品：孟诗的护身符', 'gold', '去三楼对面的 1034，把晨晨带回来');
         saveGame(false); updateHUD(true);
       }); return;
     }
-    if (!f.chenchen_saved) { startDialog('孟诗', ['“晨晨还在 1034……那扇门后有很多孩子，阿婆腿脚不好，进去只会添乱。”', '她替你理了理衣领，握住那枚玉坠：“握紧它。别怕，但也别逞强。”']); return; }
+    if (!f.chenchen_saved) { startDialog('孟诗', ST.dialog.mengChenchen); return; }
     if (!f.meng_truth) { openMengTruthDialog(); return; }
-    if (f.family_restored) { startDialog('孟诗', ['“阿婆听见你屋里有人笑了。还有个小姑娘，在唱歌。”', '她把饺子往你面前推了推，眼角弯起来：“快趁热吃。吃完了，就回家。”']); return; }
-    if (!f.case_meng) { startDialog('孟诗', ['“老三的事……阿婆已经告诉你了。可阿婆不知道，还能信任谁。”', '她看着你：“你如果认得信得过的警察，就告诉他们吧。十年了，该有个结局了。别学阿婆，一直等。”']); return; }
-    startDialog('孟诗', ['“那间屋子的事，你已经知道了。阿婆守着那个秘密十年，总怕说出口，就真的再也等不到他回来。”', '“可守着尸体等来的，不是孩子。”她抬起头，眼里很平静，“你忙你的去吧。这栋楼还有很多人，在等人把他们的结局写完。”']);
+    if (f.family_restored) { startDialog('孟诗', ST.dialog.mengFamily); return; }
+    if (!f.case_meng) { startDialog('孟诗', ST.dialog.mengCase); return; }
+    startDialog('孟诗', ST.dialog.mengAfter);
   }
   function openActingScene(note) {
     showChoice({
-      kicker: '老城区 · 北街15号院《恶之花》片场', title: '试镜 · 第二受害人魏有福', lockClose: false,
-      body: '姜义把剧本卷成一个筒，指了指楼道。“别演鬼。鬼人人都怕——我要你演一个人。”\n“魏有福，二十六岁，普通上班族，常年加班。那天深夜，他走在回家的楼道里，忽然觉得……身后有人。”\n“来，给我一段。”' + (note ? '\n\n' + note : ''),
+      kicker: ST.scene.openActingScene.kicker, title: ST.scene.openActingScene.title, lockClose: false,
+      body: ST.scene.openActingScene.body + (note ? '\n\n' + note : ''),
       choices: [
-        { label: '瞪大眼睛，尖叫着抱头乱跑', desc: '把恐惧全都摆在脸上。', onPick: () => openActingScene('姜义捏了捏眉心：“跑龙套的都比你像样。我让你演恐惧——不是让你扮演滑稽。”\n再想想：你刚才在楼下见过真正的六楼邻居。他害怕的时候，脸上是什么样子？') },
-        { label: '表情平静，手指却攥紧公文包，瞳孔慢慢收缩', desc: '恐惧不在大喊大叫里。它藏在那些忍着不发出声音的小动作里。', true: true, onPick: finishActing },
-        { label: '抱歉，我演不了，先走了', desc: '现在就离开片场。', onPick: () => closeModal() }
+        sceneChoice(ST.scene.openActingScene, 0, { onPick: () => openActingScene('姜义捏了捏眉心：“跑龙套的都比你像样。我让你演恐惧——不是让你扮演滑稽。”\n再想想：你刚才在楼下见过真正的六楼邻居。他害怕的时候，脸上是什么样子？') }),
+        sceneChoice(ST.scene.openActingScene, 1, { true: true, onPick: finishActing }),
+        sceneChoice(ST.scene.openActingScene, 2, { onPick: () => closeModal() })
       ]
     });
   }
@@ -3094,13 +2991,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     closeModal(true);
     const f = state.flags;
     playCineOnce('audition'); grantActingBonus();
-    startDialog('姜义 / 剧组', [
-      '你没有嚎叫，也没有跑。灯很亮，楼道里挤满人，你却像真的看见了什么——嘴角的肌肉先抽了一下，手指慢慢收紧，呼吸变浅，视线却死死定在半空。',
-      '片场安静了几秒。',
-      '“好。”姜义把卷成筒的剧本在手心一拍，“就你了。魏有福，你演。”',
-      '“别怪我把话说在前头：后面有场戏，家属要到场。他们不是来看我们怎么死的，是来看我们怎么活着的。”',
-      '你接过剧本。封面四个字，墨迹未干：《恶之花》。'
-    ], () => {
+    startDialog('姜义 / 剧组', ST.dialog.actingDone, () => {
       f.film_job = true; state.currency += 1; A.ui('chime');
       showToast('获得演出机会：《恶之花》魏有福', 'gold', '姜义认可了你的演技 · 香火 +1。记得常回片场看看');
       saveGame(false); updateHUD(true);
@@ -3109,36 +3000,36 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function talkJiangyi() {
     const f = state.flags;
     if (!f.film_job) { openActingScene(''); return; }
-    if (f.real_truth) { startDialog('姜义', ['“《双生花》定下来了。投资方看完剧本，一个字没改。”姜义把一沓新剧本拍在你怀里，封面上两个背靠背的背影：一个在阴影里，一个在阳光下。', '“孟长喜、孟长安，都给你演。”他说完，又补了一句，“演好点。别让那两个孩子，白来这世上一回。”', '“海报已经印了。你的名字，写在最上面。”']); return; }
-    if (f.case_meng) { startDialog('姜义', ['“剧本我看了，现实你比我会查。”姜义把原剧本翻到结局，“可你让我怎么拍？用凶手撒的谎，给观众一个假结局吗？”', '他把纸往桌上一拍：“先等警察有结论。你要真能把孟家那两个孩子演活，我让你一个人分饰两角。听见没有？”', '远处，原定的男主角还在抱着剧本等电话。姜义没再看他一眼。']); return; }
-    startDialog('姜义', ['“你来了。正好，我正想给魏有福加两场戏。”姜义指了指对面的摄影棚，“家属闹得厉害。我们拍的是人，不是血浆。”', '“你现在只是个镜头不多的配角，可戏不在多。”他递给你一瓶水，“去准备吧。下一场，是你从门外离开。”']);
+    if (f.real_truth) { startDialog('姜义', ST.dialog.jiangyiTruth); return; }
+    if (f.case_meng) { startDialog('姜义', ST.dialog.jiangyiCase); return; }
+    startDialog('姜义', ST.dialog.jiangyiAfter);
   }
   function talkWei() {
     const f = state.flags;
     if (!f.met_wei) {
-      startDialog('魏有福的父亲', ['老人正坐在北街21号院的台阶上，手里攥着一张旧照片。听见脚步，他慢慢抬起头。', '“你是……韩非？电视上那个，老姜剧组里的年轻人。”他笑了笑，眼角的皱纹像晒干的水渍，“我认得你。你那天，一直在看有福的照片。”', '“十年了。有福最大的心愿，就是给阿美一个家。他总说要补办一场婚礼，偷偷攒钱，连戒指都买好了……他还想抓住那个凶手。”', '老人把照片翻过来，背面是一对年轻夫妻憨厚又温柔的笑。', '“你要是真在查，就去查吧。有福……他嘴上不说，心里一直盼着有人替他讨个公道。”'], () => {
+      startDialog('魏有福的父亲', ST.dialog.weiFirst, () => {
         f.know_wei_wish = true; f.met_wei = true; A.ui('chime'); showToast('获得线索：魏有福的未了心愿', 'teal', '给阿美一个家 · 补办婚礼 · 抓住凶手。回里世界 1044 看 44 台吧');
         saveGame(false); updateHUD(true);
       }); return;
     }
-    if (f.family_restored) { startDialog('魏有福的父亲', ['“昨天晚上，我梦见有福了。”老人把旧照片贴在胸口，“他穿着结婚时的西装，牵着阿美，说他们办过婚礼了，让我别担心。”', '“我知道是梦。可那孩子笑得真高兴啊。”', '他抬头看你，眼睛红红的：“韩非，谢谢你。”']); return; }
-    if (f.meng_truth || f.case_meng) { startDialog('魏有福的父亲', ['“听说案子有眉目了？”老人递给你一杯晾温的白开水，“厉警官前几天来过，什么也没说，只让我好好吃药、等消息。”', '“我不急。有福等了十年，我也等了十年。”他把桌上那三支没点的烟理了理，“总该有个能去告诉他好消息的日子。”']); return; }
-    startDialog('魏有福的父亲', ['“有福爱拼乐高，也爱拼图。他说，再乱的东西，只要一块块对齐了，总能拼回原样。”', '“可人不是拼图，缺了哪一块，就再也回不来了。”', '老人看着墙上那张合影，不再说话。']);
+    if (f.family_restored) { startDialog('魏有福的父亲', ST.dialog.weiFamily); return; }
+    if (f.meng_truth || f.case_meng) { startDialog('魏有福的父亲', ST.dialog.weiCase); return; }
+    startDialog('魏有福的父亲', ST.dialog.weiDefault);
   }
   function talkChangshou() {
-    if (state.flags.real_truth) { startDialog('孟长寿', ['孟长寿坐在院里，低着头，手里捏着一张皱巴巴的传票。', '“老三不是一开始就坏的。他小时候只是……总被爸打。后来爸走了，他就更沉默了。”', '“妈说，哥要照顾弟弟。可我没照顾好他。”他抬起头，眼里布满血丝，“我有错，我知道。可妈和晨晨……那不是我。那真的不是我。”']); return; }
-    startDialog('孟长寿', ['“你找我妈？她早就不在了。”男人掐灭烟头，望向三楼，“这院子是她的。她说我们三个都忙，不用常回来。可后来她就再也没回来。”', '“老二自从妈走后就不见了。老三……老三在永生制药上班，很出息。”他说到“很出息”三个字时，手指不自觉地抖了一下。', '“你认识老三？”']);
+    if (state.flags.real_truth) { startDialog('孟长寿', ST.dialog.changshouTruth); return; }
+    startDialog('孟长寿', ST.dialog.changshouDefault);
   }
   function talkHuang() {
     const f = state.flags;
     if (!f.met_huang) {
-      startDialog('黄赢', ['“你也在玩《完美人生》？”穿白西装的男人自来熟地拍了拍你的肩，笑得露出一口白牙，“我叫黄赢，新沪男科医院副院长。其实我最讨厌正装，可家里非逼我来——这不，溜出来看看这款游戏。”', '“我是第六次内测的特邀测试员，编号 0999，刚十四级。”他凑近了些，“我们的游戏可好玩了，每天去医院实习、查房、追护士……深度世界？哈哈，那是谣言，开发方都辟谣了。”', '你问起“黑盒”。他眨了眨眼，压低声音：“你也听过那个彩蛋？老董事长的遗嘱里说，这世上有一只黑箱，装满了人世间的遗憾、怨念、仇恨和恶意。”', '“三条提示：它在世界的最深处、脑海的最深处、人心的最深处。”他摊了摊手，“可惜第三次内测以后，老董事长设计的剧情全被删了。没人找得到。”', '“对了，”他忽然想起来似的，“凌晨三点五十九，444号聊天室。我在那儿等你。嘘，别告诉别人。”'], () => {
+      startDialog('黄赢', ST.dialog.huangFirst, () => {
         f.met_huang = true; f.chat_444_hint = true; A.ui('chime'); showToast('获得线索：黑盒的三条提示', 'teal', '凌晨 03:59–04:01，444号聊天室（先完成新手任务、把等级升到3）');
         saveGame(false); updateHUD(true);
       }); return;
     }
-    if (!f.chat_444) { startDialog('黄赢', ['“444号聊天室啊。凌晨三点五十九，四分零一就灰了，跟灰姑娘似的。”', '“我每晚都去冒个泡，从没见过什么鬼。”他笑得很开心，“倒是你，叫什么？公测之后，咱们一起做任务啊。”']); return; }
-    startDialog('黄赢', ['“昨天凌晨你是不是去过444？”黄赢的眼睛亮了一下，“我就说那间房有点怪！别人都说我话多，只有你肯听。”', '“你说，会不会真有另一种完美人生？……算了。现在这样就挺好。”', '他拍了拍你的肩：“等公测，我带你去论坛里传的那几个隐藏任务。报酬最高的那种。”', '你看着他真诚的脸，忽然不知道，该羡慕他，还是该替他担心。']);
+    if (!f.chat_444) { startDialog('黄赢', ST.dialog.huangChat444); return; }
+    startDialog('黄赢', ST.dialog.huangAfter);
   }
 
   // —— 厉雪：三段真相与收网 ——
@@ -3146,36 +3037,37 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const f = state.flags;
     const reports = pendingReports();
     const opts = [];
-    const reportLabels = { meng: ['汇报：孟诗上锁卧室里的冰柜', '三个养子、一个流浪汉、一只脑中的“蝴蝶”，以及冬花造冰厂。', reportMeng], forest: ['汇报：八号的短歌', '森林、黑房子、新衣裳、翅膀。而韩非本人，也来自幸福福利院。', reportForest], ying: ['汇报：应月的三条线索', '发偶、画册、床底刻痕。她一直在等一份“生日礼物”。', reportYing], final: ['收网：把三段真相串起来', '孟家三兄弟、应青梅一家，还有那个叫“蝴蝶”的东西。', reportFinal] };
+    const RO = ST.scene.talkLixue.reportOptions;
+    const reportLabels = {
+      meng: [RO.meng.label, RO.meng.desc, reportMeng],
+      forest: [RO.forest.label, RO.forest.desc, reportForest],
+      ying: [RO.ying.label, RO.ying.desc, reportYing],
+      final: [RO.final.label, RO.final.desc, reportFinal]
+    };
     for (const k of ['meng', 'forest', 'ying', 'final']) {
       const r = reportLabels[k], block = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, k) : '';
       if (reports.includes(k)) opts.push({ label: r[0], desc: r[1], true: true, onPick: r[2] });
       else if (block && ((k === 'meng' && f.meng_truth && !f.case_meng) || (k === 'forest' && f.eight_song && !f.case_forest) || (k === 'ying' && f.ying_clues && !f.goldfish) || (k === 'final' && f.case_meng && f.case_forest && f.case_yingyue && !f.real_truth))) opts.push({ label: '线索缺失 · ' + r[0].slice(3), desc: block, disabled: true });
     }
-    opts.push({ label: '聊聊近况', desc: '案子之外，她也关心你最近有没有好好吃饭。', onPick: () => { closeModal(true); chatLixueSmall(); } });
-    opts.push({ label: '我先走了', desc: '合上手记，离开派出所门前。', onPick: () => closeModal() });
+    opts.push(sceneChoice(ST.scene.talkLixue, 'chat', { onPick: () => { closeModal(true); chatLixueSmall(); } }));
+    opts.push(sceneChoice(ST.scene.talkLixue, 'leave', { onPick: () => closeModal() }));
     const body = reports.length
-      ? '厉雪把摩托车停在路灯下，摘了头盔看你。“又梦见了什么？”她掏出小本子，语气半信半疑，手却已经准备记了。\n\n她相信你——至少，相信你每次说出口的，都不是胡话。'
-      : '厉雪正低头整理案卷。“有新进展我会告诉你。别一个人去招惹那些凶手，听见没有？”她抬眼看你，“你脸色不好。又熬夜了？”\n\n目前没有需要汇报的新线索。去游戏里再看看吧。';
-    showChoice({ kicker: '表世界 · 幸福路派出所', title: '厉雪', body, choices: opts });
+      ? ST.scene.talkLixue.bodyReports
+      : ST.scene.talkLixue.bodyIdle;
+    showChoice({ kicker: ST.scene.talkLixue.kicker, title: ST.scene.talkLixue.title, body, choices: opts });
   }
   function chatLixueSmall() {
     const f = state.flags;
     let lines;
-    if (f.real_truth) lines = ['“孟家三兄弟都控制住了。应青梅母女在押，她丈夫的通缉令也发出去了。”厉雪把一杯热水塞给你，“舆论很大，电影那边，姜义已经去找资方了。”', '“至于‘蝴蝶’……还没有下落。但这次，我们不会再等十年。”', '她顿了顿，别开脸：“你是第一个让我觉得，演员也能救人的人。”'];
-    else if (f.case_meng || f.case_forest || f.case_yingyue) lines = ['“你提供的线索还在查。老师那边也盯得很紧。”厉雪把摩托车钥匙在手里转了一圈，“我知道你急。但证据是一点点长出来的，不能像演戏一样跳着来。”', '“别再去那些危险的地方一个人扛了。”她看了你一眼，“……至少，把我当成你的人。能帮上忙的人。”'];
-    else lines = ['“你最近怎么总往老城区跑？脸色越来越差。”厉雪把一瓶水递给你，“再这样下去，不等凶手找你，你自己先倒下了。”', '“有事就给我打电话。”她别过头，声音低了一点，“别总是一个人。”'];
+    if (f.real_truth) lines = ST.dialog.lixueTruth;
+    else if (f.case_meng || f.case_forest || f.case_yingyue) lines = ST.dialog.lixueCase;
+    else lines = ST.dialog.lixueIdle;
     startDialog('厉雪', lines);
   }
   function reportMeng() {
     const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'meng') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
-    startDialog('厉雪', [
-      '“你是说……孟诗家冰柜里藏着一具男尸？而且是她的小儿子孟长安杀的？”厉雪飞快地记着，笔尖几乎戳破纸面。',
-      '“孟长安，永生制药临床研究高管。贺守业，北街福利院院长，十一年前就死了。孟长喜，失踪……还有那只‘蝴蝶’。”',
-      '她合上本子，抬头看你：“我老师一直保存着当年原始案宗。冬花造冰厂，我今晚就带人去查。”',
-      '“你回到游戏里，再帮我问问孟诗——孟长安小时候是什么样子。一个人不会一夜之间变成凶手。”'
-    ], () => {
+    startDialog('厉雪', ST.dialog.reportMeng, () => {
       state.flags.case_meng = true; markDoc('meng_case', true); A.ui('good');
       showToast('现实调查进展：冬花造冰厂', 'teal', '已记入线索 · 离开派出所前，如果有新发现，随时可以再找厉雪');
       saveGame(false); updateHUD(true); talkLixue();
@@ -3184,13 +3076,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function reportForest() {
     const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'forest') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
-    startDialog('厉雪', [
-      '“八号？那个身份查不到的女孩？”厉雪的表情一下严肃起来，“短歌里的森林、黑房子、新衣服、翅膀……”',
-      '“十年前案子刚发的时候，有人在郊区烂尾楼里发现过一个流浪汉。他叫江将，智力有些缺陷，总在拼图店门口转悠。后来他死了——是冰箱藏尸案的第一位死者。”',
-      '“他留下一幅画：黑色的树，黑色的房子，周围全是没有头的小人。当时没人能看懂，只当他心理阴暗。”',
-      '“还有，魏有福的二手车里有块带泥的童装碎布，和北街福利院一个失踪孩子当天穿的一样。”她抬眼，“福利院的院长叫贺守业。还有，韩非，你自己也是孤儿吧？幸福福利院？”',
-      '“……别紧张。”她把水递给你，“你告诉我们的是线索，不是自首。”'
-    ], () => {
+    startDialog('厉雪', ST.dialog.reportForest, () => {
       state.flags.case_forest = true; state.flags.heart_foster = true; markDoc('forest', true); A.ui('good');
       showToast('现实调查进展：黑色森林与童装', 'teal', '已记入线索 · 继续寻找下一段真相');
       saveGame(false); updateHUD(true); talkLixue();
@@ -3199,14 +3085,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
   function reportYing() {
     const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'ying') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
-    startDialog('厉雪', [
-      '“应月，七岁，红裙，眼疾，老城区北街失踪。”厉雪很快调出了寻人启事，“发布人叫应青梅——是她姨母。”',
-      '“画册、日记、头发人偶、床底刻痕……这些已经够立案了。我马上联系辖区把人控制住。”',
-      '过了十几分钟，她的手机震了震。厉雪看完，很久没有说话。',
-      '“应月的父母去世前签了器官捐献，把角膜留给女儿。应青梅一直拖着不让她手术。”她的声音有点哑，“角膜失效以后，医生偷偷把保存瓶送还给了应月。”',
-      '“可应青梅的女儿明美，把瓶子里的营养液倒进了鱼缸，又灌了鱼缸的水回去。”',
-      '“应月一直在等的那份‘生日礼物’，就是那两条被养在鱼缸里的金鱼。”她拿出一个用布包好的小玻璃缸，递给你，“我请示过了。这案子需要‘亲眼确认’——你带它回去吧。”'
-    ], () => {
+    startDialog('厉雪', ST.dialog.reportYing, () => {
       state.flags.case_yingyue = true; state.flags.goldfish = true; markDoc('ying', true); A.ui('pickup');
       showToast('获得物品：装着金鱼的鱼缸 · 现实调查进展：应月案', 'gold', '回里世界 1084，把生日礼物交给应月');
       saveGame(false); updateHUD(true); talkLixue();
@@ -3216,13 +3095,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     const b = window.GameFusionRules ? window.GameFusionRules.blockReasonForReport(state, 'final') : ''; if (b) { startDialog('厉雪', [b]); return; }
     closeModal(true);
     playCineOnce('raid');
-    startDialog('厉雪', [
-      '“孟长寿、孟长喜、孟长安，都已经控制住了。”厉雪把三份讯问笔录摆在桌上，神情疲惫又掩不住激动，“他们在生态保护林最深处挖出了一间‘伊甸之屋’。下面埋着的孩子，终于都有名字了。”',
-      '“孟长喜把‘蝴蝶’的事直播了出去。现在全网都在问，那到底是什么。”',
-      '“应青梅母女已被批捕，她丈夫还在追捕。‘蝴蝶’——我们还在找。但这次，不会再让任何人等十年。”',
-      '她拿起手机，拨通了姜义的电话。“嗯……他就在我旁边。改名字，改剧本，海报重印。”她把手机递给你，“姜导说，他要让你一个人演孟长喜和孟长安。一个人，两辈子。”',
-      '“你是第一个让我觉得，演员也能救人的人。”厉雪把一本新的笔录推到你面前，最下面签着她的名字，“剩下的，交给法律。”'
-    ], () => {
+    startDialog('厉雪', ST.dialog.reportFinal, () => {
       state.flags.real_truth = true; state.flags.film_upgraded = true; markDoc('truth', true); state.currency += 3; A.ui('chime');
       showToast('现实调查 · 收网完成', 'gold', '电影《双生花》定档 · 已具备同时打开黑盒两面的资格 · 香火 +3');
       saveGame(false); updateHUD(true); talkLixue();
@@ -3459,7 +3332,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     A.startAmbient(); A.setZone('home'); A.setTension(false);
   }
   function startNewGame() {
-    if (hasSave()) { openConfirm({ title: '开始新的夜晚？', body: '已有的进度会被新的游戏覆盖。结局图鉴会保留。下一步先选择你的玩家形象。', confirmLabel: '开始新的夜晚', danger: true, confirmAction: 'begin-new' }); return; }
+    if (hasSave()) { openConfirm({ title: ST.confirm.newGame.title, body: ST.confirm.newGame.body, confirmLabel: '开始新的夜晚', danger: true, confirmAction: 'begin-new' }); return; }
     openAvatarPicker('start');
   }
   function enterWorldFromIntro() {
@@ -3531,14 +3404,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
     updateHUD(true); saveGame(false);
     showBanner('幸福小区一号公寓', '欢迎来到完美人生', '里世界');
     if (first) {
-      startDialog('系统', [
-        '“欢迎来到完美人生，现在你可以选择属于自己的完美人生了。”',
-        '“生物文件、记忆文件上传成功。神经连接成功。初代管理员账号已激活。权限编号：00000。”',
-        '你在1044的客厅里睁开眼睛。墙壁泛黄，地板裂开，一台老式方箱电视横在沙发旁。窗外是永远不会亮起来的夜。',
-        '系统提示你是一名“编号0000玩家”。目前等级 1，可用技能只有演戏与厨艺。',
-        '“新手任务已发布：看电视。关闭屋内所有灯光，打开电视，观看任意频道满三十分钟。”',
-        state.flags.know_wei_wish ? '你想起魏有福父亲那双手。你知道该用什么话，去安抚屏幕里的那张脸。' : '只是你还不知道，该拿什么去安抚屏幕里的东西。也许该先退出游戏，去问问魏有福的父亲。'
-      ], () => { saveGame(false); updateHUD(true); });
+      startDialog('系统', ST.dialog.aptFirst(state.flags.know_wei_wish), () => { saveGame(false); updateHUD(true); });
     } else {
       const t = state.flags.family_restored ? '欢迎回家。' : '欢迎回来。';
       showToast('你戴上头盔，画面被血色吞没', 'red', t + ' 1044的电视还亮着');
@@ -3826,7 +3692,7 @@ let runtime = { cam: { x: 0, y: 0 }, watchers: [], prompt: null, nearest: null, 
       case 'skill-slot': assignSkillSlot(btn.dataset.skill, Number(btn.dataset.slot)); renderModal(); break;
       case 'chat-wait': state.worldMinutes = 238.6; runtime.chatNotified = false; A.ui('click'); closeModal(true); showToast('你在公寓里等到凌晨', 'teal', '时钟跳到了 03:58。继续等待，03:59 会响起提示音。'); saveGame(false); updateHUD(true); break;
       case 'return-title': returnToTitle(); break;
-      case 'restart': openConfirm({ title: '重新开始？', body: '当前这一夜的进度会被覆盖。结局图鉴仍会保留。', confirmLabel: '重新开始', confirmAction: 'restart', danger: true }); break;
+      case 'restart': openConfirm({ title: ST.confirm.restart.title, body: ST.confirm.restart.body, confirmLabel: '重新开始', confirmAction: 'restart', danger: true }); break;
       case 'ending-title': closeEndingToTitle(); break;
       case 'ending-continue': continueAfterEnding(); break;
       case 'ending-restart': closeModal(true); ui.ending = null; ui.screen = 'title'; openAvatarPicker('start'); break;
