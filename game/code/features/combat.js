@@ -4,9 +4,9 @@
    怪物伤害/击杀在本地结算；全部帧判定走主循环 rAF dt。
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：671 行 · 分区 0 · 小节 0 · 函数 4
+   行号：672 行 · 分区 0 · 小节 0 · 函数 4
    ── 函数 ──────────────────────────────────────────────────────
-   dot 22 · norm 23 · create 24 · window.GameCombat 669
+   dot 22 · norm 23 · create 24 · window.GameCombat 670
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -513,9 +513,10 @@
       if (rt.dying) { rt.combat.inCombatT = 0; return; }
       // 动作阶段在公寓/室内/城区都推进：现实世界也能真实挥砍与播放手部动作（怪物只在里世界结算）
       const ui = host.getUi();
-      // 体力回复：静止 18/s，未交战时慢走 9/s，奔跑或战斗中不回复
+      // 体力回复：基础回复 10/s 任何状态（含奔跑/交战/出招/格挡）都生效；原有静止 +18/s、未交战慢走 +9/s 作为额外回复保留（静止总 28/s，慢走总 19/s）
       const keys = (ui && ui.keys) || {};
       const sprinting = !!(keys.ShiftLeft || keys.ShiftRight) && !s.crouch && s.player.moving;
+      rt.stamina += 10 * dt;
       if (!c.action && !c.blocking && c.inCombatT <= 0) {
         if (!s.player.moving) rt.stamina += 18 * dt;
         else if (!sprinting) rt.stamina += 9 * dt;

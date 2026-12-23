@@ -18,10 +18,10 @@ try {
   await page.press('KeyE', 'e'); await sleep(250);
   const homeIn = await ev(`({map:__WMRS__.state.map,id:__WMRS__.state.indoorId,title:document.getElementById('zoneName')?.textContent||''})`);
   check(homeIn.map === 'indoor' && homeIn.id === 'home', '从北街出租屋门口按 E 回到自己的家（表世界 · 室内 home，不是里世界 apartment）', homeIn);
-  await ev(`(()=>{const w=__WMRS__,s=w.state; if(w.ui.dialog) w.dismissDialog(); if(w.ui.modal) w.closeModal(true); s.player.x=330; s.player.y=430; s.player.yaw=0; s.player.dirX=0; s.player.dirY=-1; s.sanity=35; s.worldMinutes=13*60; w.updateHUD(true); return 1;})()`); await sleep(200);
+  await ev(`(()=>{const w=__WMRS__,s=w.state; if(w.ui.dialog) w.dismissDialog(); if(w.ui.modal) w.closeModal(true); s.player.x=330; s.player.y=430; s.player.yaw=0; s.player.dirX=0; s.player.dirY=-1; s.sanity=35; s.battery=10; w.runtime.stamina=20; w.runtime.staminaMax=100; s.worldMinutes=13*60; w.updateHUD(true); return 1;})()`); await sleep(200);
   await page.press('KeyE', 'e'); await sleep(240);
-  const rested = await ev(`(()=>{const w=__WMRS__,s=w.state; return {map:s.map,id:s.indoorId,sanity:s.sanity,worldMinutes:s.worldMinutes,toast:document.getElementById('toasts').textContent.slice(-180),modal:w.ui.modal&&w.ui.modal.type,dialog:!!w.ui.dialog};})()`);
-  check(rested.map === 'indoor' && rested.id === 'home' && rested.sanity === 55 && rested.worldMinutes >= 13*60+30 && rested.worldMinutes < 13*60+31.6 && rested.toast.includes('休息了片刻') && !rested.dialog, '在家里床边按 E：正常休息（精神 35→55、时间 +30 分钟、提示「休息了片刻」），不再显示里世界不能休息', rested);
+  const rested = await ev(`(()=>{const w=__WMRS__,s=w.state,r=w.runtime; return {map:s.map,id:s.indoorId,sanity:s.sanity,max:w.maxSanity(),battery:s.battery,batteryMax:s.batteryMax,stamina:r.stamina,staminaMax:r.staminaMax,worldMinutes:s.worldMinutes,toast:document.getElementById('toasts').textContent.slice(-220),modal:w.ui.modal&&w.ui.modal.type,dialog:!!w.ui.dialog};})()`);
+  check(rested.map === 'indoor' && rested.id === 'home' && rested.sanity === rested.max && rested.battery >= rested.batteryMax - .25 && rested.battery <= rested.batteryMax && rested.stamina === rested.staminaMax && rested.staminaMax === 100 && rested.worldMinutes >= 13*60+30 && rested.worldMinutes < 13*60+31.6 && rested.toast.includes('状态已回满') && !rested.dialog, '在家里床边按 E：正常睡床休息并回满状态（精神 35→100、烛光 10→满、战斗体力 20→100、时间 +30 分钟），不再显示里世界不能休息', rested);
   await page.press('KeyY', 'y'); await sleep(260);
   const dayUI = await ev(`({type:__WMRS__.ui.modal&&__WMRS__.ui.modal.type,btn:!!document.querySelector('[data-op="wait-night"]'),note:document.querySelector('.fu-guide-note')?.textContent.slice(0,40)||''})`);
   await clickJS('[data-op="wait-night"]'); await sleep(260);

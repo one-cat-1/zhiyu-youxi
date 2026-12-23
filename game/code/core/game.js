@@ -3,7 +3,7 @@
    依据《我的治愈系游戏》第 1—100 章重构的同人互动作品
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：3860 行 · 分区 32 · 小节 8 · 函数 291
+   行号：3878 行 · 分区 32 · 小节 8 · 函数 291
    ── 分区 ──────────────────────────────────────────────────────
    状态 106 · 存档 / 元数据 211 · 通用界面 240
    剧情场景的选项：文案从 core/story.js 取（scene.choices[i]，或挂在场景上的具名选项，如 scene.talkLixue.chat）， 242 · 画布与主循环 306
@@ -12,9 +12,9 @@
    精神伤害减免：护身（护身符主动）、镜神的祝福、孩子王、演技、脑力（解谜类）、体力（被追） 1298 · 成长：属性加点 / 技能升级与技能槽 / 主动技能 1591
    当前代码的真实派生数值（属性面板/手记共用；与战斗、移速、暴击公式保持同一份口径） 1593 · 目标与 HUD 1760 · 对话系统 1900
    模态框：选择 / 确认 / 暂停 / 手记 / 地图 / 帮助 / 回廊 / 商店 / 结局 1957 · 剧情场景：选择式规则怪谈 2361 · 镜神的游戏（表情记忆） 2636
-   楼长的记忆（管理者任务 · 试炼） 2718 · 终章：人体拼图与黑盒 2763 · 互动分发 2826 · NPC 与试镜 / 现实调查 3033 · 结局 3186
-   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3235 · 双人联机对接（GameMP 在 multiplayer.js） 3299
-   开始 / 继续 / 切世界 3399 · 键盘与点击 3516 · 测试 / 调试接口 3788 · 启动 3835
+   楼长的记忆（管理者任务 · 试炼） 2718 · 终章：人体拼图与黑盒 2763 · 互动分发 2826 · NPC 与试镜 / 现实调查 3051 · 结局 3204
+   玩家形象选择（参考三视图；3D 模型由混元3D生成后放入 game/assets/models/players/） 3253 · 双人联机对接（GameMP 在 multiplayer.js） 3317
+   开始 / 继续 / 切世界 3417 · 键盘与点击 3534 · 测试 / 调试接口 3806 · 启动 3853
    ── 小节 ──────────────────────────────────────────────────────
    视角切换：第一人称（默认）↔ 第三人称 1560 · 属性加点面板（H / HUD「属性」） 2071 · 手记 2083 · 背包 2287 · 444 号聊天室 2334 · 不要回头 2445 · 徐琴的饭局 2500
    1034 / 1021 拼图拾取 2594
@@ -62,18 +62,18 @@
    mirrorHTML 2644 · updateMirror 2653 · updateMirrorDom 2671 · mirrorPick 2680 · finishMirror 2707
    trialHTML 2721 · openTrialModal 2730 · trialPick 2734 · finishTrial 2748 · openFinaleScene 2765
    startXiaobaDuel 2777 · openFinaleScene2 2787 · finishFinale 2798 · openBlackBoxChoice 2809 · enterIndoor 2828
-   exitIndoor 2846 · indoorAction 2857 · handleInteract 2886 · interactNpc 3035 · talkMeng 3044
-   openActingScene 3059 · finishActing 3070 · talkJiangyi 3080 · talkWei 3087 · talkChangshou 3099 · talkHuang 3103
-   talkLixue 3116 · chatLixueSmall 3139 · reportMeng 3147 · reportForest 3156 · reportYing 3165 · reportFinal 3174
-   chooseEnding 3188 · showEnding 3194 · endingHTML 3209 · continueAfterEnding 3217 · closeEndingToTitle 3225
-   avatarDef 3237 · getAvatar 3238 · avatarModelReady 3239 · avatarAnimated 3240 · openAvatarPicker 3241
-   avatarHTML 3246 · avatarPreviewHTML 3253 · chooseAvatar 3273 · refreshAvatarDom 3285 · triggerPlayerEmote 3290
-   mpBeginGame 3301 · mpCurrentEvent 3309 · mpAdvice 3319 · mpMergePeerFlags 3332 · mpTradable 3344
-   mpStripItem 3347 · mpGrantItem 3363 · mpExecuteTrade 3379 · beginNewGame 3400 · startNewGame 3414
-   enterWorldFromIntro 3418 · continueGame 3433 · returnToTitle 3448 · enterApartmentFromReal 3460
-   exitToRealworld 3497 · handleModalKey 3599 · applyLookSensInput 3685 · toggleVoiceFromButton 3690
-   handleEndingAction 3698 · handleModalAction 3703 · teleport 3790 · setLook 3803 · lookBy 3808
-   completeRelic 3809 · getSaveInfo 3810 · window.__WMRS__ 3812 · boot 3837
+   exitIndoor 2846 · indoorAction 2857 · handleInteract 2898 · interactNpc 3053 · talkMeng 3062
+   openActingScene 3077 · finishActing 3088 · talkJiangyi 3098 · talkWei 3105 · talkChangshou 3117 · talkHuang 3121
+   talkLixue 3134 · chatLixueSmall 3157 · reportMeng 3165 · reportForest 3174 · reportYing 3183 · reportFinal 3192
+   chooseEnding 3206 · showEnding 3212 · endingHTML 3227 · continueAfterEnding 3235 · closeEndingToTitle 3243
+   avatarDef 3255 · getAvatar 3256 · avatarModelReady 3257 · avatarAnimated 3258 · openAvatarPicker 3259
+   avatarHTML 3264 · avatarPreviewHTML 3271 · chooseAvatar 3291 · refreshAvatarDom 3303 · triggerPlayerEmote 3308
+   mpBeginGame 3319 · mpCurrentEvent 3327 · mpAdvice 3337 · mpMergePeerFlags 3350 · mpTradable 3362
+   mpStripItem 3365 · mpGrantItem 3381 · mpExecuteTrade 3397 · beginNewGame 3418 · startNewGame 3432
+   enterWorldFromIntro 3436 · continueGame 3451 · returnToTitle 3466 · enterApartmentFromReal 3478
+   exitToRealworld 3515 · handleModalKey 3617 · applyLookSensInput 3703 · toggleVoiceFromButton 3708
+   handleEndingAction 3716 · handleModalAction 3721 · teleport 3808 · setLook 3821 · lookBy 3826
+   completeRelic 3827 · getSaveInfo 3828 · window.__WMRS__ 3830 · boot 3855
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -1209,7 +1209,7 @@ let runtime = { quickSelected: null, cam: { x: 0, y: 0 }, watchers: [], prompt: 
       case 'tv_1044': return f.tv_done ? '再看一眼44台' : '打开老式电视（44台）';
       case 'mirror_1044': return f.eight_song ? '再看一眼水雾镜' : '查看卫生间的水雾镜';
       case 'deep_1044': return f.family_restored ? '看向最深处卧室（家人们在里面）' : '查看最深处卧室的门';
-      case 'bed_1044': return '在旧床上休息（存档）';
+      case 'bed_1044': return '在旧床上休息（回满状态并存档）';
       case 'icebox_1031': return f.meng_truth ? '查看冰柜与烂书' : '查看上锁的卧室';
       case 'ying_gift': return (f.ying_clues && f.goldfish && !f.yingyue_done) ? '把生日礼物交给应月' : f.yingyue_done ? '看看应月和金鱼' : '查看空鱼缸';
       case 'xuqin': return f.xq_friend ? '和徐琴聊聊' : '和徐琴说话';
@@ -2866,10 +2866,22 @@ let runtime = { quickSelected: null, cam: { x: 0, y: 0 }, watchers: [], prompt: 
         return;
       }
       case 'rest': {
-        state.sanity = Math.min(maxSanity(), state.sanity + 20);
+        // 表世界的床（出租屋/老宅/诊所静养床等带「床/卧榻」的休息点）睡一觉回满：精神、战斗体力、烛光全部回满；沙发/候车长椅等临时歇脚仍只恢复 +20 精神
+        const isBed = it.id === 'h_bed' || it.id === 'h_rest' || /床|卧榻/.test(String(it.label || ''));
+        const beforeS = state.sanity;
+        if (isBed) {
+          state.sanity = maxSanity(); state.battery = state.batteryMax;
+          const stMax = 100 + Math.floor(Math.max(0, effectiveAttr('body') - 4));
+          runtime.staminaMax = stMax; runtime.stamina = stMax;
+          if (runtime.combat) { runtime.combat.action = null; runtime.combat.blocking = false; runtime.combat.blockRecover = 0; runtime.combat.inCombatT = 0; }
+          runtime.heldVisual = null; runtime.quickSelected = null; runtime.heldVisualUntil = 0;
+        } else {
+          state.sanity = Math.min(maxSanity(), state.sanity + 20);
+        }
         state.worldMinutes = (state.worldMinutes + 30) % 1440; state.gameHour = Math.floor(state.worldMinutes / 60) % 24;
         try { A.ui('chime'); } catch (e) { __wdbg(e); }
-        showToast('休息了片刻', 'teal', `精神 +20 · 当前 ${Math.round(state.sanity)} / ${maxSanity()} · 时间 +30 分钟`);
+        if (isBed) showToast('在床上休息 · 状态已回满', 'gold', `精神 ${round(beforeS)} → ${maxSanity()} / ${maxSanity()} · 战斗体力 ${runtime.staminaMax} / ${runtime.staminaMax} · 烛光回满 · 时间 +30 分钟`);
+        else showToast('休息了片刻', 'teal', `精神 +20 · 当前 ${Math.round(state.sanity)} / ${maxSanity()} · 时间 +30 分钟`);
         saveGame(false); updateHUD(true); return;
       }
       case 'heal': {
@@ -2943,9 +2955,15 @@ let runtime = { quickSelected: null, cam: { x: 0, y: 0 }, watchers: [], prompt: 
         break;
       }
       case 'bed': {
-        const before = state.sanity, heal = calcLevel() >= 7 ? 40 : 20; // Lv.7「家人」：在 1044 旧床休息恢复翻倍
-        state.sanity = Math.min(maxSanity(), state.sanity + heal); A.ui('chime'); saveGame(false); updateHUD(true);
-        showToast('你在旧床上躺了一会儿', 'gold', `精神阈值 +${round(state.sanity - before)}${calcLevel() >= 7 ? '（家人特权：恢复翻倍）' : ''} · 进度已保存`);
+        // 里世界 1044 旧床：休息回满状态（精神/战斗体力/烛光全部回满）并保存进度
+        const before = state.sanity, beforeBat = state.battery;
+        state.sanity = maxSanity(); state.battery = state.batteryMax;
+        const stMax = 100 + Math.floor(Math.max(0, effectiveAttr('body') - 4));
+        runtime.staminaMax = stMax; runtime.stamina = stMax;
+        if (runtime.combat) { runtime.combat.action = null; runtime.combat.blocking = false; runtime.combat.blockRecover = 0; runtime.combat.inCombatT = 0; }
+        runtime.heldVisual = null; runtime.quickSelected = null; runtime.heldVisualUntil = 0;
+        A.ui('chime'); saveGame(false); updateHUD(true);
+        showToast('你在旧床上睡了一觉 · 状态已回满', 'gold', `精神 ${round(before)} → ${maxSanity()} / ${maxSanity()} · 战斗体力 ${stMax} / ${stMax} · 烛光 ${round(beforeBat)} → ${state.batteryMax} · 进度已保存`);
         break;
       }
       case 'headset': {

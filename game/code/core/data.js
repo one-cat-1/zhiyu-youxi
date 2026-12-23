@@ -444,7 +444,7 @@
       { id: 'tv_1044', kind: 'tv', x: 195, y: 3718, r: 74, label: '打开老式电视（44台）' },
       { id: 'mirror_1044', kind: 'bathmirror', x: 535, y: 3732, r: 68, label: '查看卫生间的水雾镜' },
       { id: 'deep_1044', kind: 'deep', x: 440, y: 3705, r: 78, label: '查看最深处卧室的门' },
-      { id: 'bed_1044', kind: 'bed', x: 410, y: 3940, r: 70, label: '在旧床上休息（存档）' },
+      { id: 'bed_1044', kind: 'bed', x: 410, y: 3940, r: 70, label: '在旧床上休息（回满状态并存档）' },
       { id: 'helmet_1044', kind: 'helmet', x: 290, y: 3945, r: 68, label: '查看游戏头盔' },
       { id: 'blackbox_final', kind: 'blackbox', x: 520, y: 3885, r: 72, label: '打开黑盒' },
       // ---------- 5F ----------
