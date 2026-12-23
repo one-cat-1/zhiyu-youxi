@@ -3,12 +3,12 @@
    只负责 DOM 模板、按钮分发与主循环挂接；纯数值规则在 core/fusion-rules.js
    ============================================================ */
 /* >>CODE-MAP 由 tools/code-map.mjs 生成，勿手改；改完代码重跑 node tools/code-map.mjs
-   行号：514 行 · 分区 1 · 小节 0 · 函数 10
+   行号：512 行 · 分区 1 · 小节 0 · 函数 10
    ── 分区 ──────────────────────────────────────────────────────
    模态模板 188
    ── 函数 ──────────────────────────────────────────────────────
    esc 19 · nl2br 20 · panelAllowedHere 40 · fmt 44 · bar 45 · resBox 49 · nav 52 · lockNote 60 · create 62
-   window.GameFusion 512
+   window.GameFusion 510
    <<CODE-MAP */
 (function () {
   'use strict';
@@ -54,7 +54,7 @@
     return `<div class="fu-nav">${tabs.map(([id, label]) => {
       if (id === active) return `<span class="fu-tab active" aria-current="page">${label}</span>`;
       const gd = GUIDE_BUILDINGS[id], inApt = state.map === 'apartment';
-      return `<button class="fu-tab guide" data-action="fusion" data-op="guide" data-modal="${id}" ${inApt ? 'disabled title="先回到表世界，再去对应房屋"' : 'title="前往对应房屋室内办理"'}>${label}${gd ? ' · ' + esc(gd[1].split(' · ')[0]) : ''}</button>`;
+      return `<button class="fu-tab guide" data-action="fusion" data-op="guide" data-modal="${id}" ${inApt ? 'disabled title="先回到表世界，再去对应房屋"' : 'title="在畅通导航中标出位置，需自己走过去或打车前往"'}>${label}${gd ? ' · ' + esc(gd[1].split(' · ')[0]) : ''}</button>`;
     }).join('')}<button class="fu-tab" data-action="fusion" data-op="close">返回探索</button></div>`;
   }
   function lockNote(reason) { return `<p class="fu-note warn">${esc(reason)}</p>`; }
@@ -192,12 +192,12 @@
       const obj = host.getObjective ? host.getObjective() : '';
       const settlement = s.fusion.recentSettlement;
       const inApt = s.map === 'apartment';
-      const mgr = (id, title, desc) => `<button class="fu-card-btn" data-action="fusion" data-op="guide" data-modal="${id}" ${inApt ? 'disabled' : ''}><strong>${title}</strong><span>${esc(desc)}</span><em>${inApt ? '先回到表世界，再去对应房屋' : '前往「' + esc((GUIDE_BUILDINGS[id] || ['', '对应房屋'])[1]) + '」室内办理 →'}</em></button>`;
+      const mgr = (id, title, desc) => `<button class="fu-card-btn" data-action="fusion" data-op="guide" data-modal="${id}" ${inApt ? 'disabled' : ''}><strong>${title}</strong><span>${esc(desc)}</span><em>${inApt ? '先回到表世界，再去对应房屋' : '在畅通导航中查看「' + esc((GUIDE_BUILDINGS[id] || ['', '对应房屋'])[1]) + '」所在位置 →'}</em></button>`;
       const weapon = R.getWeapon(s);
       const lostList = s.fusion.lastLoss ? `最近损失：${esc(s.fusion.lastLoss.message)}` : '今晚暂无死亡损失记录。';
       return host.modalHead('第 ' + s.fusion.day + ' 日 · ' + info.phase + ' ' + info.text, '现实休整 · 今日待办', '昼夜窗口：06:00–23:59 白昼 / 00:00–04:00 午夜黑盒 · 按 Y 随时回看', true) +
         `<div class="modal-body fu-body">${nav('dayplan', s)}${resBox(s)}
-        <p class="fu-guide-note"><b>这里只查看状态与今日待办，不能直接办理经营。</b> 事业、置业、车库、店铺、研发与档案都必须先走到对应房屋门口按 E 进入 3D 室内，再到柜台、展车、摄影机、终端或档案架旁按 E 办理；点下面的按钮只会把你送到那栋房子。</p>
+        <p class="fu-guide-note"><b>这里只查看状态与今日待办，不能直接办理经营。</b> 事业、置业、车库、店铺、研发与档案都必须先走到对应房屋门口按 E 进入 3D 室内，再到柜台、展车、摄影机、终端或档案架旁按 E 办理；点下面的按钮只会在畅通导航里标出那栋房子所在的位置，不会直接传送；请自己沿路线走过去或预约打车。</p>
         <div class="fu-three">
           <section class="fu-panel"><h4>主线目标</h4><p class="fu-main-obj">${esc(obj)}</p><p class="fu-small">第 ${ch} 章 · 已找回拼图 ${host.patchesCount()} / 7 · 里世界死亡 ${s.nightDeathCount || 0} 次</p>
             <div class="fu-actions"><button class="ghost-btn small" data-action="fusion" data-op="guide" data-modal="archive" ${inApt ? 'disabled' : ''}>前往旧书店 · 整理档案（${R.archiveComplete(s)}%）</button><button class="ghost-btn small" data-action="fusion" data-op="guide" data-modal="bestiary" ${inApt ? 'disabled' : ''}>前往旧校舍 · 怪物图鉴</button></div>
@@ -310,11 +310,11 @@
         const lv = v.mods[mod.id] || 0, cost = mod.cost * (lv + 1), can = v.owned && lv < 3 && s.career.cash >= cost;
         return `<div class="fu-item-card"><div class="fu-card-head"><b>${esc(mod.name)} · Lv.${lv}/3</b><span>${fmt(cost)} 现金</span></div><p>${esc(mod.effect)}</p><button class="ghost-btn small" data-action="fusion" data-op="vehicle-mod" data-mod="${mod.id}" ${can ? '' : 'disabled'}>${!v.owned ? '需要先购车' : lv >= 3 ? '已满级' : can ? '改装升级' : '现金不足'}</button></div>`;
       }).join('');
-      const destinations = Object.entries(R.COMMUTE_SPOTS).map(([id, d]) => `<button class="ghost-btn small" data-action="fusion" data-op="commute" data-dest="${id}" ${v.owned && v.fuel >= 10 ? '' : 'disabled'}>${esc(d.name)}</button>`).join('');
+      const destinations = Object.entries(R.COMMUTE_SPOTS).map(([id, d]) => `<button class="ghost-btn small" data-action="fusion" data-op="commute" data-dest="${id}" ${v.owned ? '' : 'disabled'}>${esc(d.name)}</button>`).join('');
       const districts = D.DISTRICTS.map(d => `<div class="fu-item-card ${ch >= d.chapter ? 'owned' : ''}"><div class="fu-card-head"><b>${esc(d.name)}</b><span>${ch >= d.chapter ? '已开放' : '第 ' + d.chapter + ' 章开放'}</span></div><p>${esc(d.desc)}</p></div>`).join('');
       const owned = v.owned ? `<section class="fu-panel"><h4>${esc(ownedDef.name)} · 耐久 ${v.condition}% · 燃油 ${v.fuel}%</h4>${bar('极速 / 加速', (v.mods.engine || 0) * 15 + (ownedDef.id === 'performance' ? 70 : ownedDef.id === 'safe' ? 42 : 28), 100, 'warm')}${bar('隐蔽 / 防护', vs.stealth + vs.protection, 100, 'cold')}
         <div class="fu-actions"><button class="ghost-btn small" data-action="fusion" data-op="vehicle-service" data-mode="fuel" ${v.fuel >= 100 ? 'disabled' : ''}>加油 · 80 现金</button><button class="ghost-btn small" data-action="fusion" data-op="vehicle-service" data-mode="repair" ${v.condition >= 100 ? 'disabled' : ''}>保养 · 200 现金</button><button class="solid-btn small" data-action="fusion" data-op="drive-start" ${v.fuel >= 5 && v.condition > 0 ? '' : 'disabled'}>亲自驾驶（3D 城区试驾）</button></div>
-        <h4 style="margin-top:12px">快速通勤 · 消耗 10 燃油 / 10 游戏分钟</h4><div class="fu-actions">${destinations}</div><p class="fu-note">车辆只服务现实通勤、撤离与物证转运，不直接换算成里世界战斗属性。</p></section>` : '<section class="fu-panel"><h4>还没有车辆</h4><p class="fu-small">购车后可在城区道路上驾驶：油门 / 转向 / 刹车 / 手刹漂移，并可通过快速通勤直接抵达北街地标。</p></section>';
+        <h4 style="margin-top:12px">城区出行 · 畅通导航 / 亲自驾驶</h4><div class="fu-actions">${destinations}</div><p class="fu-note">不再一键传送：点地点只会打开畅通导航标出它所在的位置，可叫车或按路线走过去；也可以在街道上使用驾驶模式亲自开车前往。车辆只服务现实通勤、撤离与物证转运，不直接换算成里世界战斗属性。</p></section>` : '<section class="fu-panel"><h4>还没有车辆</h4><p class="fu-small">购车后可在城区道路上驾驶：油门 / 转向 / 刹车 / 手刹漂移；也可以随时打开手机畅通导航叫车或查看步行路线。</p></section>';
       return host.modalHead('现实经营 · 车库', '车辆与城区出行', '通勤代步车第 2 章开放；改装安全车第 3 章；高性能车第 4 章。', true) +
         `<div class="modal-body fu-body">${nav('vehicle', s)}${resBox(s)}${owned}<section class="fu-panel"><h4>在售车型</h4><div class="fu-card-grid">${buyCards}</div>${ch < 2 ? lockNote('购车与出行在第 2 章开放。') : ''}</section><section class="fu-panel"><h4>改装件</h4><div class="fu-card-grid">${mods}</div></section><section class="fu-panel"><h4>城区片区开放</h4><div class="fu-card-grid">${districts}</div><p class="fu-note">五片区已按同一 6000×3000 路网建成 3D 城区：购车后点「亲自驾驶」直接进入同一 Three.js 世界（北街、邻里大道、文化大道、城郊环路与四条纵路均可行驶）。仅当 WebGL 不可用时才回退到 Canvas 2D 俯视驾驶。跨区出行会消耗燃油与游戏时间。</p></section></div>`;
     }
@@ -470,12 +470,10 @@
       if (op === 'vehicle-mod') { done(R.upgradeVehicleMod(s, btn.dataset.mod), 'good'); return; }
       if (op === 'vehicle-service') { done(R.serviceVehicle(s, btn.dataset.mode), 'good'); return; }
       if (op === 'commute') {
-        const res = R.commute(s, btn.dataset.dest);
-        if (!res.ok) { host.toast(res.reason, 'red'); return; }
-        host.closeModal(true);
-        host.teleport(res.x, res.y, 'realworld');
-        host.toast('驾车抵达 · ' + res.name, 'teal', '燃油 -10 · 游戏时间 +10 分钟 · 车辆只服务现实出行');
-        host.save(false); host.updateHUD(true); return;
+        // BUILD 4.9：不再一键传送/扣油扣时；改为打开畅通导航标出地标所在片区，由玩家打车或亲自走过去
+        const dest = R.COMMUTE_SPOTS[btn.dataset.dest]; if (!dest) { host.toast('未知目的地', 'red'); return; }
+        if (host.openNavTo) { host.openNavTo('home', dest.name); return; }
+        host.toast('地点：' + dest.name, 'teal', '请沿北街步行或打车前往。'); return;
       }
       if (op === 'drive-start') { host.closeModal(true); if (host.startDriving) host.startDriving(); else host.toast('驾驶模块未加载', 'red'); return; }
       if (op === 'drive-exit') { if (host.stopDriving) host.stopDriving(); else host.closeModal(); return; }

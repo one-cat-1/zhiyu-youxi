@@ -45,9 +45,11 @@ try {
   await clickJS('[data-action="fusion"][data-op="buy-vehicle"][data-id="commuter"]'); await sleep(160);
   let veh = await ev('({owned:__WMRS__.state.vehicle.owned, cash:__WMRS__.state.career.cash, txt:document.querySelector(".modal-card")?.textContent||""})');
   check(veh.owned === 'commuter' && veh.txt.includes('亲自驾驶'), '车库购入通勤代步车并出现亲自驾驶入口', veh);
-  await clickJS('[data-action="fusion"][data-op="commute"][data-dest="police"]'); await sleep(280);
-  let comm = await ev('({x:__WMRS__.state.player.x,y:__WMRS__.state.player.y,fuel:__WMRS__.state.vehicle.fuel,modal:__WMRS__.ui.modal})');
-  check(comm.x === 790 && comm.fuel === 90 && comm.modal === null, '驾车通勤抵达派出所：传送至目的地、燃油 -10、面板关闭', comm);
+  const beforeComm = await ev('({x:__WMRS__.state.player.x,y:__WMRS__.state.player.y,fuel:__WMRS__.state.vehicle.fuel})');
+  await clickJS('[data-action="fusion"][data-op="commute"][data-dest="police"]'); await sleep(320);
+  let comm = await ev('({x:__WMRS__.state.player.x,y:__WMRS__.state.player.y,fuel:__WMRS__.state.vehicle.fuel,modal:__WMRS__.ui.modal&&__WMRS__.ui.modal.type,app:__WMRS__.phone.view.app,map:!!document.querySelector(".nav-map")})');
+  check(comm.x === beforeComm.x && comm.y === beforeComm.y && comm.fuel === beforeComm.fuel && comm.modal === 'phone' && comm.app === 'nav' && comm.map, '车库地标出行不再传送：只打开畅通导航地图并定位北街（玩家位置、燃油、时间均未变化）', comm);
+  await ev(`(()=>{const w=__WMRS__; w.closeModal(true); return 1;})()`); await sleep(120);
   await ev('__WMRS__.state.fusion.timeUnlocked=true; __WMRS__.state.career.cash=40000; __WMRS__.state.career.rep=40; __WMRS__.state.flags.mirror_done=true;');
   await openModal('shop-store');
   await clickJS('[data-action="fusion"][data-op="open-store"][data-id="antique"]'); await sleep(180);
